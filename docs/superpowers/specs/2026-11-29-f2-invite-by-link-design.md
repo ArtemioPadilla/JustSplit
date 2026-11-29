@@ -144,7 +144,7 @@ admin cannot re-display a link (hence "create a new one").
 | `group_invites` | `uid = any(g.admin_ids)` for its group | `created_by = uid` ∧ `uid = any(g.admin_ids)` ∧ `uses = 0` ∧ `revoked_at is null` | admins of the group; `guard_group_invites` allows only `revoked_at` null → now() (`uses` changes only inside the definer function) | none (revoke instead; rows cascade with the group) |
 | `group_join_requests` | `uid = user_id` ∨ `uid = any(member_ids)` | **none for `authenticated`**: only `redeem_group_invite` inserts | none: only `decide_join_request` (definer) changes `status` | `uid = user_id` (withdraw) |
 
-### 4.2 Two `security definer` functions (the spec D10 amendment)
+### 4.2 Three `security definer` functions (the spec D10 amendment)
 
 Both use `stable`/`volatile` as needed, `set search_path = public, pg_temp`,
 `revoke execute … from public, anon`, `grant execute … to authenticated`. Both are rate-limited per caller
