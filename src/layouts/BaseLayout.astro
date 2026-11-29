@@ -127,6 +127,16 @@ const ogImage = new URL(withBase('/og-image.png'), Astro.site ?? SITE_ORIGIN).to
         }
         addEventListener('pageswap', quiet);
         addEventListener('pagereveal', quiet);
+        // A transition replaced by a newer navigation can reject a promise no event handed
+        // out; swallow exactly that DOMException (B21), never any other rejection.
+        addEventListener('unhandledrejection', function (event) {
+          var r = event && event.reason;
+          if (!r || typeof r.message !== 'string') return;
+          if ((r.name === 'InvalidStateError' && /^Transition was aborted/.test(r.message)) ||
+              (r.name === 'AbortError' && /^Transition was skipped/.test(r.message))) {
+            event.preventDefault();
+          }
+        });
       })();
     </script>
     <meta charset="UTF-8" />
