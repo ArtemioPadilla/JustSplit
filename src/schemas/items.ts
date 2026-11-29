@@ -12,7 +12,12 @@ import { MAX_AMOUNT } from '@/domain/currency';
 // zero-decimal currency (JPY/KRW, ADR 0020) is checked against its own unit by
 // `itemsToSplits`, which knows the currency. MAX_AMOUNT is numeric(14,2).
 const isCentExact = (n: number) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
-const money = z.number().finite().positive().max(MAX_AMOUNT).refine(isCentExact, 'At most two decimals');
+const money = z
+  .number()
+  .finite()
+  .positive()
+  .max(MAX_AMOUNT)
+  .refine(isCentExact, 'At most two decimals');
 
 export const MAX_ITEMS = 100;
 export const MAX_ITEM_NAME = 60;
@@ -28,10 +33,17 @@ export const ItemSchema = z
     // Per-user unit counts when a line is split by quantity.
     shares: z.record(z.string(), z.number().finite().nonnegative()).optional(),
   })
-  .refine((item) => !item.shares || Object.keys(item.shares).every((uid) => item.userIds.includes(uid)), {
-    message: 'shares may only name users in userIds',
-    path: ['shares'],
-  });
+  .refine((item) => new Set(item.userIds).size === item.userIds.length, {
+    message: 'Each person can be listed only once per item.',
+    path: ['userIds'],
+  })
+  .refine(
+    (item) => !item.shares || Object.keys(item.shares).every((uid) => item.userIds.includes(uid)),
+    {
+      message: 'shares may only name users in userIds',
+      path: ['shares'],
+    },
+  );
 export type Item = z.infer<typeof ItemSchema>;
 
 export const ItemExtraKindSchema = z.enum(['tax', 'tip', 'service', 'discount']);
@@ -44,9 +56,18 @@ export const ItemExtraSchema = z
     value: z.number().finite().positive(),
     distribution: z.enum(['proportional', 'equal']),
   })
-  .refine((e) => e.mode !== 'percent' || e.value <= 100, { message: 'A percentage is at most 100', path: ['value'] })
-  .refine((e) => e.mode !== 'amount' || isCentExact(e.value), { message: 'At most two decimals', path: ['value'] })
-  .refine((e) => e.mode !== 'amount' || e.value <= MAX_AMOUNT, { message: 'The amount is too large.', path: ['value'] });
+  .refine((e) => e.mode !== 'percent' || e.value <= 100, {
+    message: 'A percentage is at most 100',
+    path: ['value'],
+  })
+  .refine((e) => e.mode !== 'amount' || isCentExact(e.value), {
+    message: 'At most two decimals',
+    path: ['value'],
+  })
+  .refine((e) => e.mode !== 'amount' || e.value <= MAX_AMOUNT, {
+    message: 'The amount is too large.',
+    path: ['value'],
+  });
 export type ItemExtra = z.infer<typeof ItemExtraSchema>;
 
 export const ItemsSchema = z.array(ItemSchema).max(MAX_ITEMS);

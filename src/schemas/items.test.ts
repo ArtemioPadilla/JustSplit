@@ -6,7 +6,9 @@ const item = { id: 'i1', name: 'Wine', amount: 28, userIds: ['a', 'b'] };
 describe('ItemSchema', () => {
   it('accepts a minimal item and one split by quantity', () => {
     expect(ItemSchema.safeParse(item).success).toBe(true);
-    expect(ItemSchema.safeParse({ ...item, quantity: 3, shares: { a: 2, b: 1 } }).success).toBe(true);
+    expect(ItemSchema.safeParse({ ...item, quantity: 3, shares: { a: 2, b: 1 } }).success).toBe(
+      true,
+    );
   });
   it('rejects empty userIds, non-positive amounts and long names', () => {
     expect(ItemSchema.safeParse({ ...item, userIds: [] }).success).toBe(false);

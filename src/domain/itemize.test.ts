@@ -4,7 +4,8 @@ import {
   ItemizeDuplicateUserError,
   ItemizeSplitSumError,
   explainShare,
-  itemsToSplits, reconcile,
+  itemsToSplits,
+  reconcile,
   splitDifferenceEqually,
 } from './itemize';
 
@@ -15,9 +16,16 @@ const item = (id: string, amount: number, userIds: string[], extra: Partial<Item
   userIds,
   ...extra,
 });
-const service10: ItemExtra = { kind: 'service', mode: 'percent', value: 10, distribution: 'proportional' };
-const sum = (splits: { amount: number }[]) => Math.round(splits.reduce((s, x) => s + x.amount * 100, 0));
-const byUser = (splits: { userId: string; amount: number }[]) => Object.fromEntries(splits.map((s) => [s.userId, s.amount]));
+const service10: ItemExtra = {
+  kind: 'service',
+  mode: 'percent',
+  value: 10,
+  distribution: 'proportional',
+};
+const sum = (splits: { amount: number }[]) =>
+  Math.round(splits.reduce((s, x) => s + x.amount * 100, 0));
+const byUser = (splits: { userId: string; amount: number }[]) =>
+  Object.fromEntries(splits.map((s) => [s.userId, s.amount]));
 
 const dinner = [
   item('margherita', 12, ['A', 'B', 'C', 'D']),
@@ -33,7 +41,12 @@ describe('itemsToSplits: the dinner fixture', () => {
     expect(sum(r.splits)).toBe(5225);
   });
   it('reconciles to the receipt total', () => {
-    expect(reconcile(dinner, [service10], 52.25)).toEqual({ itemsTotal: 47.5, extrasTotal: 4.75, total: 52.25, difference: 0 });
+    expect(reconcile(dinner, [service10], 52.25)).toEqual({
+      itemsTotal: 47.5,
+      extrasTotal: 4.75,
+      total: 52.25,
+      difference: 0,
+    });
   });
 });
 
@@ -44,7 +57,12 @@ describe('itemsToSplits: extras', () => {
     expect(byUser(r.splits)).toEqual({ A: 12, B: 32 });
   });
   it('treats a discount as negative', () => {
-    const disc: ItemExtra = { kind: 'discount', mode: 'percent', value: 10, distribution: 'proportional' };
+    const disc: ItemExtra = {
+      kind: 'discount',
+      mode: 'percent',
+      value: 10,
+      distribution: 'proportional',
+    };
     const r = itemsToSplits([item('a', 10, ['A']), item('b', 30, ['B'])], [disc], 36, 'A');
     expect(byUser(r.splits)).toEqual({ A: 9, B: 27 });
     expect(reconcile([item('a', 10, ['A'])], [disc], 9).extrasTotal).toBe(-1);
@@ -53,7 +71,12 @@ describe('itemsToSplits: extras', () => {
 
 describe('itemsToSplits: quantity shares', () => {
   it('splits a line by per-user unit counts', () => {
-    const r = itemsToSplits([item('pizza', 30, ['A', 'B'], { quantity: 3, shares: { A: 2, B: 1 } })], [], 30, 'A');
+    const r = itemsToSplits(
+      [item('pizza', 30, ['A', 'B'], { quantity: 3, shares: { A: 2, B: 1 } })],
+      [],
+      30,
+      'A',
+    );
     expect(byUser(r.splits)).toEqual({ A: 20, B: 10 });
   });
 });
@@ -72,7 +95,12 @@ describe('itemsToSplits: rounding remainder', () => {
   });
   it('always sums exactly across awkward fractions', () => {
     const items = [item('x', 10, ['A', 'B', 'C']), item('y', 0.01, ['A', 'B'])];
-    const tax: ItemExtra = { kind: 'tax', mode: 'percent', value: 7.5, distribution: 'proportional' };
+    const tax: ItemExtra = {
+      kind: 'tax',
+      mode: 'percent',
+      value: 7.5,
+      distribution: 'proportional',
+    };
     const rec = reconcile(items, [tax], 0);
     const r = itemsToSplits(items, [tax], rec.total, 'D');
     expect(sum(r.splits)).toBe(Math.round(rec.total * 100));
@@ -93,7 +121,12 @@ describe('mismatch handling', () => {
   });
   it('resolves a surplus with an equal discount and leaves a match alone', () => {
     const fixed = splitDifferenceEqually(dinner, [service10], 50.25);
-    expect(fixed.at(-1)).toMatchObject({ kind: 'discount', mode: 'amount', value: 2, distribution: 'equal' });
+    expect(fixed.at(-1)).toMatchObject({
+      kind: 'discount',
+      mode: 'amount',
+      value: 2,
+      distribution: 'equal',
+    });
     expect(splitDifferenceEqually(dinner, [service10], 52.25)).toEqual([service10]);
   });
 });
@@ -130,7 +163,12 @@ describe('B21 money rules (ADR 0018 no negative split, ADR 0020 currency units)'
 
   it('rounds a percentage extra to whole yen', () => {
     const items = [item('ramen', 999, ['A', 'B'])];
-    expect(reconcile(items, [service10], 1099, 'JPY')).toEqual({ itemsTotal: 999, extrasTotal: 100, total: 1099, difference: 0 });
+    expect(reconcile(items, [service10], 1099, 'JPY')).toEqual({
+      itemsTotal: 999,
+      extrasTotal: 100,
+      total: 1099,
+      difference: 0,
+    });
     const r = itemsToSplits(items, [service10], 1099, 'A', 'JPY');
     expect(r.splits.every((s) => Number.isInteger(s.amount))).toBe(true);
     expect(r.splits.reduce((s, x) => s + x.amount, 0)).toBe(1099);
@@ -141,7 +179,11 @@ describe('B21 money rules (ADR 0018 no negative split, ADR 0020 currency units)'
   });
 
   it('keeps cents for a two-decimal currency by default', () => {
-    expect(byUser(itemsToSplits([item('x', 10, ['A', 'B', 'C'])], [], 10, 'A').splits)).toEqual({ A: 3.34, B: 3.33, C: 3.33 });
+    expect(byUser(itemsToSplits([item('x', 10, ['A', 'B', 'C'])], [], 10, 'A').splits)).toEqual({
+      A: 3.34,
+      B: 3.33,
+      C: 3.33,
+    });
   });
 });
 
