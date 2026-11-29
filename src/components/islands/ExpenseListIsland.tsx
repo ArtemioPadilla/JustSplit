@@ -214,7 +214,7 @@ function buildColumns({ names: userNames, events, convert, displayCurrency, show
       accessorKey: 'description',
       header: 'Description',
       cell: ({ row }) => (
-        <a href={withBase(`/expenses/${row.original.id}`)} className="underline underline-offset-2">
+        <a href={withBase(`/expenses/${row.original.id}`)} className="underline underline-offset-2 wrap-anywhere">
           {row.original.description}
         </a>
       ),

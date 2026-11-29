@@ -157,8 +157,8 @@ function GroupDetailLoaded({ group }: { group: ExpenseGroup }) {
     <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-semibold text-foreground">{group.name}</h2>
-          {group.description && <p className="mt-1 text-muted-foreground">{group.description}</p>}
+          <h2 className="font-display text-2xl font-semibold text-foreground wrap-anywhere">{group.name}</h2>
+          {group.description && <p className="mt-1 text-muted-foreground wrap-anywhere">{group.description}</p>}
         </div>
         {isAdmin && <DeleteGroupDialog groupId={group.id} name={group.name} write={write} />}
       </div>
@@ -205,8 +205,8 @@ function GroupDetailLoaded({ group }: { group: ExpenseGroup }) {
           <ul className="flex flex-col gap-2">
             {groupExpenses.map((expense) => (
               <li key={expense.id} className="flex items-center justify-between gap-4 rounded-md border border-border px-4 py-3 text-sm">
-                <div className="flex flex-col">
-                  <a href={withBase(`/expenses/${expense.id}`)} className="underline underline-offset-2">
+                <div className="flex min-w-0 flex-col">
+                  <a href={withBase(`/expenses/${expense.id}`)} className="underline underline-offset-2 wrap-anywhere">
                     {expense.description}
                   </a>
                   <span className="text-muted-foreground">{parseCalendarDate(expense.date).toLocaleDateString()}</span>
