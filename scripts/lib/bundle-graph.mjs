@@ -12,7 +12,7 @@
  *   reduction that merely moves weight behind a lazy boundary stays visible).
  *
  * Regexes match Vite's minified output (`from"./x.js"`, `import"./x.js"`,
- * `import("./x.js")`), with either a bare or a base-prefixed asset URL
+ * `import("./x.js")` or `import(`./x.js`)`), with either a bare or a base-prefixed asset URL
  * (`/_astro/x.js` and `/JustSplit/_astro/x.js`).
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -60,7 +60,8 @@ export function directEntries(html) {
 }
 
 const STATIC_IMPORT = /(?:from|import)\s*["']\.\/([A-Za-z0-9._-]+\.js)["']/g;
-const DYNAMIC_IMPORT = /import\(\s*["']\.\/([A-Za-z0-9._-]+\.js)["']\s*\)/g;
+// Vite 8 (Rolldown) writes the specifier of a dynamic import as a template literal: import(`./x.js`).
+const DYNAMIC_IMPORT = /import\(\s*["'`]\.\/([A-Za-z0-9._-]+\.js)["'`]\s*\)/g;
 
 function readChunk(dist, name) {
   const path = join(dist, '_astro', name);

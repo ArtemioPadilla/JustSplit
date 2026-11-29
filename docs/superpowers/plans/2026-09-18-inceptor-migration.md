@@ -3172,7 +3172,7 @@ with TDD in its own worktree, validated by centinela, and the twelve were integr
   - `tsconfig.tsbuildinfo` untracked;
   - stray screenshots ignored.
 - [ ] **Deferred, with reasons in each package's PR notes:**
-  - astro 7 (the only fix for the remaining astro, vite and sharp advisories; build-time exposure only);
+  - ~~astro 7~~ (done in B21o);
   - Prettier across the repo (489 files, after the packages);
   - email confirmation and custom SMTP on the hosted project (owner, before launch);
   - a contact mailbox for deletion requests;
@@ -3196,6 +3196,34 @@ Sequencing: after B21a–B21l, before B20. Four template fixes, adapted to JustS
       `docs/runbooks/ci-cost.md`. Not ported: draft fail-fast and push-only-on-`main` (branch pushes drive the
       Cloudflare previews), the daily budget breaker and the opt-in push hook.
 - [x] **ThemeToggle** (Inceptor #324): skipped, B21i already ships a constant label with `aria-pressed`.
+
+### B21o. Upgrade to Astro 7 (`tdd-tier:strict`; dependency and config migration, `Tdd-Red-Verified: inline`)
+Sequencing: after B21m. B21l found production advisories (astro critical, including XSS in `define:vars`, plus vite,
+sharp, esbuild) that no 5.x release fixes. Read the Astro 6 and 7 upgrade guides first and applied what touches this repo:
+- [x] **Versions**: astro 5.18.2 → 7.4.13 (Vite 6 → 8.4 on Rolldown/Oxc, sharp 0.34 → 0.35), `@astrojs/react` 5 → 7.1.9,
+      `@astrojs/check` 0.9.12, `@astrojs/sitemap` 3.7.6, `@vite-pwa/astro` 1 → 2.0.5 (its generator is
+      `@vite-pwa/workbox-build`; plain `workbox-build` is gone). `esbuild` is a devDependency so the lockfile does not keep
+      a vulnerable optional peer. `npm audit --omit=dev`: 7 advisories (1 critical, 5 high, 1 low) → 2 high, both the
+      zod 3 inside the vendored `@cyber-eco/auth` tarball (no fix without a hub release; the tarballs install and run).
+- [x] **Node**: Astro 7 and `@astrojs/react` 7 require Node >= 22.23.4. `.nvmrc`, `engines`, `scripts/doctor.sh`, SETUP.md
+      say so; the workflows keep `node-version: '22'` (latest 22.x).
+- [x] **PWA**: `AstroPWAIntegration` is a named export; `pwa.config.mjs` → `pwa-options.config.mjs` (v2 auto-loads a file with
+      that exact name as an external config and crashed on a named-exports module); `workbox:` → `generateSW:`;
+      `includeAssets` and the manifest-icon auto-include dropped (they duplicated the glob's entries; the precache goes
+      from 254 to 241 entries, same bytes). `pwa-config.test.ts` drives `@vite-pwa/workbox-build` and the swkit
+      `PrecacheRoute`/`NavigationRoute`.
+- [x] **Build guards**: the minified worker (template literals, aliased classes) and `import(`./x.js`)` dynamic imports
+      needed `check-dist`, `bundle-graph`, `check-charts-bundle` and `check-auth-bundle` updated; the minifier folds
+      `import.meta.env.X === 'true'` but not a call to `isGoogleSignInEnabled()`, so `LoginForm` compares the flag inline
+      (otherwise the Google copy shipped with the flag off).
+- [x] **Behaviour kept**: `compressHTML: true` (Astro 7 defaults to `'jsx'` whitespace). The 25 built pages are
+      structurally identical to the Astro 5 build; sitemap, llms and manifest are byte-identical; `_headers` CSP hashes are
+      recomputed over the new inline scripts. `manualChunks`, `assetsInlineLimit`, `pureCyberEcoAuthSchemas`, the 404
+      shell, `client:only` islands and the `astro:build:done` hook all work unchanged.
+- [x] **Budgets**: no budget raised. Statically loaded gz JS falls on every app page (`/` 234.8 → 228.1 kB, `/expenses/new`
+      271.3 → 262.5, `/settlements` 251.0 → 244.0); marketing pages grow 3.3 → 4.0 kB (workbox-window is bundled into the
+      layout script), far under their 40 kB budget.
+- [x] Acceptance: `npm run check`, `check:a11y`, `check:offline`, `test:rls`, `test:contract:live` and `test:live` pass.
 
 ### B20. Cutover PR `inceptor → main` and Firebase deletion (`risk:high`)
 Amended 2026-10-03 by the owner decisions recorded in B20a / [ADR 0016](../../decisions/0016-cloudflare-pages-at-split-cybere-co.md):

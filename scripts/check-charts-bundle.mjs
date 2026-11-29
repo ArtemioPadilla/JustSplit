@@ -89,7 +89,12 @@ if (!existsSync(ASTRO_DIR)) {
     failures.push('no dist/_astro/*.js chunk contains the Recharts marker at all — did DashboardCharts.lazy.tsx move or lose its ui/charts imports?');
   } else {
     const dynamicallyReferenced = rechartsChunks.some((chunk) =>
-      allChunks.some((other) => other !== chunk && readFileSync(join(ASTRO_DIR, other), 'utf8').includes(`import("./${chunk}")`)),
+      allChunks.some((other) => {
+        if (other === chunk) return false;
+        const src = readFileSync(join(ASTRO_DIR, other), 'utf8');
+        // Vite 8 (Rolldown) writes the specifier as a template literal; older output used a string.
+        return src.includes(`import("./${chunk}")`) || src.includes(`import(\`./${chunk}\`)`);
+      }),
     );
     if (!dynamicallyReferenced) {
       failures.push(`Recharts chunk(s) (${rechartsChunks.join(', ')}) exist but no chunk reaches them via a dynamic import("./...") — the lazy boundary may be missing`);

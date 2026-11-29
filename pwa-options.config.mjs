@@ -68,15 +68,13 @@ export function pwaOptions(base) {
     // waits, `UpdateToast` offers "Reload", and the user picks the moment.
     registerType: 'prompt',
     strategies: 'generateSW',
-    includeAssets: [
-      'favicon.svg',
-      'favicon.ico',
-      'apple-touch-icon.png',
-      'icons/pwa-192.png',
-      'icons/pwa-512.png',
-      'icons/pwa-maskable-512.png',
-      'icons/logo-source.svg',
-    ],
+    // No `includeAssets`: `globPatterns` below already precaches every icon, favicon and
+    // apple-touch file by extension, and @vite-pwa/astro 2 reports (and ships) a duplicate
+    // entry for each name listed twice. The manifest's own icons are globbed too, so the
+    // plugin's `includeManifestIcons` (which adds them again, as `/icons/...` URLs that
+    // ignore the worker's scope) is off. app-icons.test.ts keeps the icons covered.
+    includeManifestIcons: false,
+    includeManifestShortcutIcons: false,
     manifest: {
       id: dir,
       name: 'JustSplit',
@@ -114,7 +112,7 @@ export function pwaOptions(base) {
         { name: 'Settle up', short_name: 'Settle up', url: assetUrl(base, 'settlements/'), icons: [shortcutIcon] },
       ],
     },
-    workbox: {
+    generateSW: {
       globPatterns: ['**/*.{js,css,html,svg,png,ico,webp,woff2}'],
       // The maskable SVG is only the source `npm run icons` renders the maskable and
       // apple-touch PNGs from; nothing references it at runtime, so it is not precached.

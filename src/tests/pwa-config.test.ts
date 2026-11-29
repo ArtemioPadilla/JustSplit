@@ -7,18 +7,19 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 /**
  * Plan B19: the Workbox configuration, tested as pure config. Nothing here starts
  * a service worker (`scripts/offline-smoke.mjs` does that in a real browser).
- * Instead the real config is fed to `workbox-build`'s generateSW over a synthetic
+ * Instead the real config is fed to `@vite-pwa/workbox-build`'s generateClassicSW (the
+ * generator `@vite-pwa/astro` 2 runs; plain `workbox-build` is no longer installed) over a synthetic
  * `dist/`, the emitted worker's precache manifest and routes are read back, and
  * Workbox's OWN matching code (URL variations for the precache route,
  * NavigationRoute's allow/deny lists) decides what each request would get, in the
  * order the generated worker registers its routes: precache, navigation shell,
  * runtime routes.
  */
-const MOD = pathToFileURL(resolve(__dirname, '../../pwa.config.mjs')).href;
+const MOD = pathToFileURL(resolve(__dirname, '../../pwa-options.config.mjs')).href;
 
 interface PwaOptions {
   registerType: string;
-  workbox: Record<string, unknown>;
+  generateSW: Record<string, unknown>;
   manifest: {
     name: string;
     short_name: string;
@@ -99,8 +100,9 @@ function parseSw(text: string): ParsedSw {
     const group = balanced(after, found + 'registerRoute'.length);
     // registerRoute(<matcher>,new s.<Strategy>(...),"GET")
     const inner = group.slice(1, -1);
-    const strategy = /new [a-z]\.([A-Za-z]+)/.exec(inner)?.[1] ?? 'unknown';
-    const matcherText = inner.slice(0, inner.indexOf(',new '));
+    // The generator aliases the strategy class (`new NetworkOnly()`); older output used `new s.NetworkOnly(...)`.
+    const strategy = /new (?:[a-z]\.)?([A-Za-z]+)/.exec(inner)?.[1] ?? 'unknown';
+    const matcherText = inner.slice(0, inner.search(/,\s*new /));
     runtime.push({ matcher: literal(matcherText), strategy });
     from = found + group.length;
   }
@@ -113,7 +115,7 @@ const built = new Map<string, ParsedSw>();
 async function buildFor(base: string): Promise<ParsedSw> {
   const cached = built.get(base);
   if (cached) return cached;
-  const { generateSW } = await import('workbox-build');
+  const { generateClassicSW } = await import('@vite-pwa/workbox-build');
   const { pwaOptions } = await cfg();
   const dist = join(workDir, base.replace(/\W/g, '_') || 'root');
   const put = (rel: string, body: string) => {
@@ -136,13 +138,15 @@ async function buildFor(base: string): Promise<ParsedSw> {
   put('icons/logo-maskable.svg', '<svg/>');
   put('images/old-justsplit-logo.png', 'png');
   put('images/favicon.ico', 'ico');
-  const workbox = pwaOptions(base).workbox;
-  await generateSW({
+  const workbox = pwaOptions(base).generateSW;
+  await generateClassicSW({
     ...(workbox as object),
     globDirectory: dist,
     swDest: join(dist, 'sw.js'),
     // what @vite-pwa/astro adds around the user's options
     dontCacheBustURLsMatching: /_astro\//,
+    // readable output: parseSw reads the worker back as text
+    minify: false,
   } as never);
   const parsed = parseSw(readFileSync(join(dist, 'sw.js'), 'utf8'));
   built.set(base, parsed);
@@ -157,20 +161,29 @@ async function decide(base: string, path: string, opts: { navigate?: boolean; or
   const g = globalThis as unknown as Record<string, unknown>;
   g.self ??= globalThis;
   Object.defineProperty(globalThis, 'location', { value: new URL(swUrl), configurable: true });
-  const { generateURLVariations } = await import('workbox-precaching/utils/generateURLVariations.js');
-  const { NavigationRoute } = await import('workbox-routing');
+  const { PrecacheController, PrecacheRoute } = await import('@vite-pwa/workbox-swkit/precaching');
+  const { NavigationRoute } = await import('@vite-pwa/workbox-swkit/routing');
 
   const url = new URL(path, origin);
   const keys = new Map(sw.manifest.map((entry) => [new URL(entry.url, swUrl).href, entry.url]));
 
   // 1. precacheAndRoute: same-origin GET only
   if (url.origin === ORIGIN) {
-    for (const variation of generateURLVariations(url.href, {
+    // The worker's own PrecacheRoute (URL variations: directoryIndex, cleanURLs, ignored query strings)
+    // over a controller holding the generated manifest.
+    const controller = new PrecacheController();
+    controller.addToCacheList(sw.manifest as never);
+    const route = new PrecacheRoute(controller, {
       directoryIndex: sw.precacheOptions.directoryIndex,
       ignoreURLParametersMatching: sw.precacheOptions.ignoreURLParametersMatching ?? [/^utm_/, /^fbclid$/],
       cleanURLs: sw.precacheOptions.cleanURLs ?? true,
-    } as never)) {
-      const hit = keys.get(variation);
+    } as never);
+    const found = route.match({ url, request: { url: url.href } as Request, event: {} as never, sameOrigin: true }) as { cacheKey: string } | undefined;
+    if (found) {
+      // revisioned entries are keyed `<url>?__WB_REVISION__=<rev>`
+      const cacheKey = new URL(found.cacheKey);
+      cacheKey.searchParams.delete('__WB_REVISION__');
+      const hit = keys.get(cacheKey.href);
       if (hit !== undefined) return { kind: 'precache', key: hit };
     }
   }
@@ -309,11 +322,11 @@ describe.each(['/JustSplit', '/'])('service worker for base %s', (base) => {
     const { pwaOptions } = await cfg();
     const options = pwaOptions(base);
     expect(options.registerType).toBe('prompt');
-    expect(options.workbox.clientsClaim).toBe(true);
-    expect(options.workbox.skipWaiting).toBe(false);
+    expect(options.generateSW.clientsClaim).toBe(true);
+    expect(options.generateSW.skipWaiting).toBe(false);
     const sw = await buildFor(base);
     // skipWaiting only on the page's explicit SKIP_WAITING message (UpdateToast's Reload), never unconditionally
-    expect(sw.text).toMatch(/"SKIP_WAITING"===\w+\.data\.type&&self\.skipWaiting\(\)/);
+    expect(sw.text).toMatch(/\w+\.data\.type\s*===\s*"SKIP_WAITING"\)\s*self\.skipWaiting\(\)/);
     expect(sw.text).not.toMatch(/self\.skipWaiting\(\)\s*,/);
   });
 });

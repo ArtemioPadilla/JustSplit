@@ -23,7 +23,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { LoginSchema, type LoginValues } from '@/schemas/login';
-import { isGoogleSignInEnabled } from '@/lib/auth-providers';
 import { consumeSessionExpiredNotice } from '@/lib/session-expiry';
 import { signInErrorMessage, withAuthTimeout } from '@/lib/auth-errors';
 import { safeNext, withBase } from '@/lib/href';
@@ -68,7 +67,11 @@ function LoginFormInner({
   const [googleStatus, setGoogleStatus] = useState<GoogleStatus>('idle');
   // A build-time constant: with the flag off nothing about Google renders (no button,
   // no divider, no gap) and the handler below is dead code.
-  const googleEnabled = isGoogleSignInEnabled();
+  // Written out here, not through `isGoogleSignInEnabled()` (src/lib/auth-providers.ts,
+  // same rule: only the exact string 'true'): Vite 8's minifier folds the comparison but
+  // does not inline a function call, so the helper would leave the Google copy in the
+  // chunk with the flag off (check:dist fails on it).
+  const googleEnabled = import.meta.env.PUBLIC_AUTH_GOOGLE === 'true';
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(LoginSchema),

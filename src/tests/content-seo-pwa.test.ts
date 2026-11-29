@@ -21,7 +21,7 @@ import { routeTitle } from '../lib/document-title';
 const ROOT = resolve(__dirname, '..', '..');
 // Plain .mjs configs are loaded by a computed path (no type declarations needed).
 const { sitemapFilter } = (await import(resolve(ROOT, 'site.config.mjs'))) as { sitemapFilter: (page: string) => boolean };
-const { pwaOptions } = (await import(resolve(ROOT, 'pwa.config.mjs'))) as {
+const { pwaOptions } = (await import(resolve(ROOT, 'pwa-options.config.mjs'))) as {
   pwaOptions: (base: string) => { manifest: { description: string; orientation: string; shortcuts: { icons?: unknown[] }[] } };
 };
 const read = (p: string) => readFileSync(resolve(ROOT, p), 'utf8');

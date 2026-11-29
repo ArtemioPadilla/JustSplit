@@ -1,12 +1,12 @@
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@astrojs/react';
-import AstroPWA from '@vite-pwa/astro';
+import { AstroPWAIntegration as AstroPWA } from '@vite-pwa/astro';
 import sitemap from '@astrojs/sitemap';
 // Single-sourced canonical origin — see site.config.mjs for the rationale.
 import { SITE_ORIGIN, sitemapFilter } from './site.config.mjs';
 import { assetsInlineLimit, manualChunks, pureCyberEcoAuthSchemas } from './build.config.mjs';
-import { pwaOptions } from './pwa.config.mjs';
+import { pwaOptions } from './pwa-options.config.mjs';
 import { pagesHeaders } from './pages-headers.config.mjs';
 
 // Subpath the site is served under. Production (Cloudflare Pages, split.cybere.co,
@@ -27,11 +27,14 @@ export default defineConfig({
   // Dev and Cloudflare Pages must agree on trailing slashes; 'ignore' serves both
   // /expenses/list and /expenses/list/ (Pages redirects /x to /x/ itself).
   trailingSlash: 'ignore',
+  // Astro 7 defaults to 'jsx' whitespace rules (`<b>a</b> <i>b</i>` loses its space). Keep the
+  // HTML-aware compression every page was written against; revisit with a visual pass.
+  compressHTML: true,
   integrations: [
     // Marketing pages only (site.config.mjs): the rest is noindex or sits behind sign-in.
     sitemap({ filter: sitemapFilter }),
     react(),
-    // Manifest, offline shell and Workbox rules: pwa.config.mjs (plan B19).
+    // Manifest, offline shell and Workbox rules: pwa-options.config.mjs (plan B19).
     AstroPWA(pwaOptions(BASE)),
     // dist/_headers: HSTS, the enforced CSP with the inline-script hashes, cache rules
     // (plan B20a, ADR 0016). Last, so it hashes the final HTML.

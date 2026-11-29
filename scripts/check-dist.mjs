@@ -126,16 +126,32 @@ const sw = 'dist/sw.js';
 need(existsSync(sw), `${sw} is missing (the PWA integration did not run)`);
 if (existsSync(sw)) {
   const text = readFileSync(sw, 'utf8');
-  const fallback = /createHandlerBoundToURL\("([^"]+)"\)/.exec(text)?.[1];
+  // @vite-pwa/astro 2 emits a minified worker: template-literal strings and the Workbox classes
+  // under one-letter aliases (`new n(i(`/404.html`),{denylist:[...]})`). So these checks match
+  // the shape, and the NetworkOnly route is traced through the alias to the runtime class.
+  const q = '[`"\']';
+  const nq = '[^`"\']+';
+  const fallback = new RegExp(`new \\w+\\(\\w+\\(${q}(${nq})${q}\\),\\{denylist`).exec(text)?.[1];
   need(fallback === at('/404.html'), `${sw}: navigateFallback is ${fallback}, expected ${at('/404.html')}`);
   need(
-    /\{url:"404\.html",/.test(text),
+    new RegExp(`\\{url:${q}404\\.html${q},`).test(text),
     `${sw}: 404.html is not precached under that exact URL, so createHandlerBoundToURL would throw and no worker would install (vite-pwa's directory handler renames it to "404")`,
   );
   need(text.includes('ignoreURLParametersMatching:[/.*/]'), `${sw}: ignoreURLParametersMatching is not [/.*/] (a query string would miss the precache)`);
-  need(/NetworkOnly/.test(text) && text.includes('supabase\\.co'), `${sw}: no NetworkOnly route for *.supabase.co`);
+  // The *.supabase.co route: `e(/^https:\/\/[^/]+\.supabase\.co\//,new a,`GET`)`; `a` is the runtime's
+  // export key `t`, which must be a bare network strategy (timeout option, no cache write).
+  const supabaseRoute = new RegExp(`\\w+\\(/\\^https:[^,]*supabase\\\\\\.co[^,]*,new (\\w+),${q}GET${q}\\)`).exec(text);
+  const strategyKey = supabaseRoute ? new RegExp(`\\b(\\w+):\\s*${supabaseRoute[1]}\\b`).exec(/var \{([^}]*)\} = ?self\.workbox\.workbox/.exec(text)?.[1] ?? '')?.[1] : undefined;
+  const workboxFile = readdirSync('dist').find((f) => /^workbox-.*\.js$/.test(f));
+  const runtime = workboxFile ? readFileSync(join('dist', workboxFile), 'utf8') : '';
+  const strategyIdent = strategyKey ? new RegExp(`[{,]\\s*${strategyKey}: (\\w+)`).exec(runtime.slice(runtime.lastIndexOf('self.workbox.workbox')))?.[1] : undefined;
+  const strategyBody = strategyIdent ? new RegExp(`\\b${strategyIdent}=class extends \\w+\\{(.{0,600})`, 's').exec(runtime)?.[1] : undefined;
+  need(
+    strategyBody !== undefined && strategyBody.includes('_networkTimeoutSeconds') && strategyBody.includes('no-response') && !/cachePut|cacheName|\.put\(/.test(strategyBody),
+    `${sw}: no NetworkOnly route for *.supabase.co (the route, or the runtime class it uses, is not a cache-free network strategy)`,
+  );
   need(!/self\.skipWaiting\(\)\s*,/.test(text), `${sw}: skipWaiting runs unconditionally; an update must wait for the user (UpdateToast)`);
-  const precached = [...text.matchAll(/\{url:"([^"]+)"/g)].length;
+  const precached = [...text.matchAll(new RegExp(`\\{url:${q}(${nq})${q}`, 'g'))].length;
   need(precached > 100, `${sw}: only ${precached} precache entries (the glob found nothing: a wrong outDir?)`);
 }
 const manifestPath = 'dist/manifest.webmanifest';
