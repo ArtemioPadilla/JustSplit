@@ -1,6 +1,6 @@
 -- migrate:up
 -- ============================================================================
--- Plan B21a (risk:high; ADR 0017) — database integrity.
+-- Plan B21a (risk:high; ADR 0021) — database integrity.
 --
 -- RLS decides WHO may write a row; nothing decided WHAT a row may say, so the
 -- app's zod validation was the only guard on the numbers. Five holes, one
