@@ -127,10 +127,11 @@ describe('buildCsp (plan B20a, ADR 0016)', () => {
     expect(value).not.toMatch(/\*(?!\.googleusercontent)/); // no wildcard but the Google avatar hosts
   });
 
-  it("style-src keeps 'unsafe-inline' (server-rendered style attributes and Astro's inlined <style>) and Google Fonts only", async () => {
+  it("style-src keeps 'unsafe-inline' (server-rendered style attributes and Astro's inlined <style>) and names no font host (fonts are self-hosted, B21m)", async () => {
     const value = await csp();
-    expect(directive(value, 'style-src')).toBe("style-src 'self' 'unsafe-inline' https://fonts.googleapis.com");
-    expect(directive(value, 'font-src')).toBe("font-src 'self' https://fonts.gstatic.com");
+    expect(directive(value, 'style-src')).toBe("style-src 'self' 'unsafe-inline'");
+    expect(directive(value, 'font-src')).toBe("font-src 'self'");
+    expect(value).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
   });
 
   it('img-src: self, data:, blob:, the project (signed storage URLs) and Google avatars', async () => {
