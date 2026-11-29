@@ -1,4 +1,4 @@
-# 0021 — An append-only `activity` audit table, written only by definer triggers
+# 0027 — An append-only `activity` audit table, written only by definer triggers
 
 ## Status
 
@@ -107,7 +107,7 @@ else in D10 changes.
 erased by clients; deletes stop vanishing silently; storage is bounded.
 
 **Negative** — one extra insert per business row change; D10 gains a second named exception (after
-any accepted [ADR 0017](./0017-group-invite-links.md)); a person removed from a row keeps seeing
+any accepted [ADR 0023](./0023-group-invite-links.md)); a person removed from a row keeps seeing
 that row's later entries only up to the edit that removed them, and the whitelisted fields of rows
 they once shared; after account deletion, `actor_id` remains a bare uid unless question 3 adds a
 scrub (names stop resolving and render as "A former member").
@@ -142,5 +142,5 @@ None. **Amends** spec D10 ("Server-side code is limited to …") by adding `log_
 - Roadmap: `docs/planning/2026-12-feature-roadmap.md` §4, §6 item 3
 - Spec D10: `docs/superpowers/specs/2026-09-18-inceptor-migration-design.md`
 - [ADR 0012](./0012-profile-and-account-settings.md) (profile and account settings), [ADR 0014](./0014-settlements-ledger.md)
-  ("recorded a payment" wording), [ADR 0017](./0017-group-invite-links.md)
+  ("recorded a payment" wording), [ADR 0023](./0023-group-invite-links.md)
 - Issue #65

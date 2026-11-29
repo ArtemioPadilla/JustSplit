@@ -1,4 +1,4 @@
-# 0020 — Payment details on an own-row table, read by co-members through `find_payment_methods`
+# 0026 — Payment details on an own-row table, read by co-members through `find_payment_methods`
 
 ## Status
 

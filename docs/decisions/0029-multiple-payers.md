@@ -1,4 +1,4 @@
-# 0023 — Multiple payers: an RLS-checked `expenses.payers` column and proportional ledger pairing
+# 0029 — Multiple payers: an RLS-checked `expenses.payers` column and proportional ledger pairing
 
 ## Status
 

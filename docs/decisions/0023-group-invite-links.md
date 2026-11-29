@@ -1,4 +1,4 @@
-# 0017 — Join a group with an admin-minted invite link, through definer functions
+# 0023 — Join a group with an admin-minted invite link, through definer functions
 
 ## Status
 

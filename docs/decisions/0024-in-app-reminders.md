@@ -1,4 +1,4 @@
-# 0018 — In-app reminder notes: one per pair per week, dismissible, an attestation by the sender
+# 0024 — In-app reminder notes: one per pair per week, dismissible, an attestation by the sender
 
 ## Status
 

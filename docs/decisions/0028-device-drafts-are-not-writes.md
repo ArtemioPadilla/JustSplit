@@ -1,4 +1,4 @@
-# 0022 — A device-local draft that is never sent automatically is not a write (addendum to ADR 0015)
+# 0028 — A device-local draft that is never sent automatically is not a write (addendum to ADR 0015)
 
 ## Status
 

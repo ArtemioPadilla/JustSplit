@@ -1,4 +1,4 @@
-# 0019 — Recurring expenses live on an `expense_templates` table; a unique index stops double-adding
+# 0025 — Recurring expenses live on an `expense_templates` table; a unique index stops double-adding
 
 ## Status
 
