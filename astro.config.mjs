@@ -27,6 +27,9 @@ export default defineConfig({
   // Dev and Cloudflare Pages must agree on trailing slashes; 'ignore' serves both
   // /expenses/list and /expenses/list/ (Pages redirects /x to /x/ itself).
   trailingSlash: 'ignore',
+  // Astro 7 defaults to 'jsx' whitespace rules (`<b>a</b> <i>b</i>` loses its space). Keep the
+  // HTML-aware compression every page was written against; revisit with a visual pass.
+  compressHTML: true,
   integrations: [
     // Marketing pages only (site.config.mjs): the rest is noindex or sits behind sign-in.
     sitemap({ filter: sitemapFilter }),
