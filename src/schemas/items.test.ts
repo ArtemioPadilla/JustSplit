@@ -19,6 +19,14 @@ describe('ItemSchema', () => {
     expect(ItemSchema.safeParse({ ...item, amount: 1.005 }).success).toBe(false);
     expect(ItemSchema.safeParse({ ...item, shares: { z: 1 } }).success).toBe(false);
   });
+  it('rejects the same person listed twice, in plain English', () => {
+    const r = ItemSchema.safeParse({ ...item, userIds: ['a', 'a'] });
+    expect(r.success).toBe(false);
+    if (!r.success) {
+      expect(r.error.issues[0]?.message).toBe('Each person can be listed only once per item.');
+      expect(r.error.issues[0]?.path).toEqual(['userIds']);
+    }
+  });
 });
 
 describe('ItemExtraSchema', () => {

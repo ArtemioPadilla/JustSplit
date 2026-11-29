@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Item, ItemExtra } from '@/schemas/items';
-import { explainShare, itemsToSplits, reconcile, splitDifferenceEqually } from './itemize';
+import {
+  ItemizeDuplicateUserError,
+  ItemizeSplitSumError,
+  explainShare,
+  itemsToSplits, reconcile,
+  splitDifferenceEqually,
+} from './itemize';
 
 const item = (id: string, amount: number, userIds: string[], extra: Partial<Item> = {}): Item => ({
   id,
@@ -136,5 +142,20 @@ describe('B21 money rules (ADR 0018 no negative split, ADR 0020 currency units)'
 
   it('keeps cents for a two-decimal currency by default', () => {
     expect(byUser(itemsToSplits([item('x', 10, ['A', 'B', 'C'])], [], 10, 'A').splits)).toEqual({ A: 3.34, B: 3.33, C: 3.33 });
+  });
+});
+
+describe('callers that bypass the schema (F5a)', () => {
+  it('refuses a duplicated userId instead of silently losing money', () => {
+    const dup = { id: '1', name: 'x', amount: 10, userIds: ['a', 'a'] };
+    expect(() => itemsToSplits([dup], [], 10, 'a')).toThrow(ItemizeDuplicateUserError);
+    expect(() => itemsToSplits([dup], [], 10, 'a')).toThrow(/only once/i);
+  });
+
+  it('has a typed error for splits that do not add up to the receipt', () => {
+    const e = new ItemizeSplitSumError(500, 1000, 2);
+    expect(e).toBeInstanceOf(Error);
+    expect(e.name).toBe('ItemizeSplitSumError');
+    expect(e.message).toMatch(/5\.00.*10\.00/);
   });
 });
