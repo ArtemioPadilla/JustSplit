@@ -109,7 +109,11 @@ Lisbon trip: 112.50 EUR from Beto to Ana (as of 29 Nov 2026), per JustSplit.
 "What I owe" (debtor → creditor): `Lisbon trip: I owe you 112.50 EUR (as of 29 Nov 2026). Sending it
 soon.` The last sentence is removable in the edit step.
 
-Rules: amounts use `formatters.ts` (Intl) in the scope's display currency. Names come from
+Rules: amounts use `Intl.NumberFormat` with the viewer's locale and the ISO code, in the currency's own
+decimals (`decimalsFor`, ADR 0020: "124,000 JPY", never "124,000.00 JPY"). Totals and balances are in the
+scope's display currency. A suggested payment, a reminder and a "What I owe" note whose debt is in one
+currency (`PairwiseSuggestion.native`, ADR 0021) state **that** currency and amount, which is what the payment
+dialog records, with the display value in brackets ("2,000 JPY (about 13.40 USD)"). Names come from
 `find_profiles_by_ids` (already loaded by the island). Dates use the viewer's locale. A summary
 **never contains a URL to the app's data**. "Shared from JustSplit" is plain text, not a link, so
 there is no tracking and no deep link that would expose ids (an id-free marketing link to the
@@ -127,7 +131,9 @@ After a reminder for a pair is shared, the device remembers `justsplit:reminded:
 the date (localStorage, try/catch). For **7 days** the Remind button stays available but shows a
 quiet line under it: "You reminded Beto on 26 Nov." The cool-down informs; it does not block. The
 person stays in control (ethics item 3), and an over-eager reminder is visible to its sender before
-it is sent again. It is per device and never synced, and the copy says so in the help page.
+it is sent again. It is per device and never synced, and the copy says so in the help page. The key carries the signed-in
+user's id and is removed by `signOut()` and "Reset local data" with the rest of that person's local state
+(ADR 0019: nothing of one person survives on a shared device for the next).
 
 ### 3.6 Optional phase 2: in-app reminder notes (F1c, owner decision §11.2)
 

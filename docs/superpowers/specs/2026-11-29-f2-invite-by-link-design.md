@@ -177,6 +177,15 @@ mutates `expense_groups.member_ids`. Proposed ADR 0023 records:
   admin could perform directly. It bypasses exactly one rule, "a new member must be an accepted friend of the
   acting admin", and replaces it with "a new member holds an admin-minted, unexpired, unrevoked
   token".
+- **How it passes `guard_expense_groups` (B21a, ADR 0018).** The guard runs with the caller's JWT even inside a
+  definer function, and since migration 018 it refuses any non-admin change to `members[]` as well as to
+  `member_ids`/`admin_ids`, and checks the friend rule for every added id. The functions therefore need a
+  narrow guard exception, for example a transaction-local flag set only inside them
+  (`set_config('justsplit.invite_redeem', '<group id>:<uid>', true)`) that the guard accepts for exactly one
+  change: `<uid>` appended to `member_ids` and one matching `members[]` entry with
+  `role: 'member'`, nothing else on the row. `members[]` must still equal `member_ids` (the B21a CHECK), so both
+  are written in the same statement, and the redeem refuses a full group (`MAX_GROUP_MEMBERS` = 50 in the app;
+  the database bound is 200). The guard change and its RLS tests are part of F2a.
 - **What it deliberately does not do.** It creates no friendships (the joiner and members become
   co-members, not friends; ungrouped expenses between them still require a friendship, ADR 0006).
   It writes no expense, settlement or event. It grants no admin role. It shares no past rows (§3.3
@@ -184,8 +193,9 @@ mutates `expense_groups.member_ids`. Proposed ADR 0023 records:
 
 ### 4.3 Downstream RLS facts (unchanged policies, re-verified by tests)
 
-- After a direct join, the joiner passes `uid = any(member_ids)` on the group, so the group row is readable and
-  updatable like any member's (the existing member-wide `expense_groups_update` + guard).
+- After a direct join, the joiner passes `uid = any(member_ids)` on the group, so the group row is readable like
+  any member's. Like every plain member since B21a (ADR 0018), the joiner cannot change the group's name,
+  currency, settings or member list: those are admin-only in `guard_expense_groups`.
 - Expenses and events with `group_id` use the membership mirror (`member_ids <@ g.member_ids`), so
   the joiner can immediately create group expenses with any member. That is the whole point.
 - `find_profiles_by_ids` already returns co-members via `expense_groups.member_ids`, so the joiner's

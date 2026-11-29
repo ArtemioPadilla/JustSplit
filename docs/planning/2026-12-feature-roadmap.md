@@ -88,7 +88,7 @@ OCR (F5 §11.2); anything open-source or community-facing (closed source).
 ## 4. Proposed sequence
 
 ```
-Now ──► audit fixes (other session, src/) ── cutover gates (B21, B22)
+Now ──► audit fixes (B21a–B21l, merged as #72) ── cutover gates (B20, B21, B22)
           │
 Wave 1 ── F1a → F1b                    (no schema; can start right after the audit merges)
           F9a → F9b                    (no schema; small; parallel)
@@ -110,7 +110,9 @@ opportunistically and do not depend on them.
 
 **Working-tree discipline.** Every issue above touches `src/`, so none starts until the parallel audit
 session's fixes merge. Each spec was written against `inceptor` at `d5ca1a8`, and paths are re-checked when
-the issue is filed.
+the issue is filed. The audit fixes merged on 2026-11-29 (#72, `180bc67`); the specs were then aligned with
+them: currency decimals and amount bounds (ADR 0020), settling in the debt currency (ADR 0021), admin-only
+group settings and `members[]` = `member_ids` (ADR 0018), and per-user local state (ADR 0019).
 
 ### ADR numbers proposed (0009 and 0010 stay reserved by the migration plan)
 

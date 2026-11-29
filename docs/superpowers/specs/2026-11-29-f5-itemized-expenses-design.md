@@ -92,9 +92,14 @@ They do not inspect `extra` (ADR 0002). Items are therefore **descriptive and un
 The trust statement (ADR 0002/0014: overflow keys are attestations by whoever wrote them) is added to
 the help copy for items.
 
-Rounding (`itemize.ts`): per-person totals are computed in cents and rounded half-even. The remainder
-cents go to the payer's share if the payer is a participant, otherwise to the largest share (the
-same rule as the equal split). Tested to sum exactly to `amount`.
+Rounding (`itemize.ts`): per-person totals are computed in the currency's smallest unit (cents, or whole
+yen and won: `decimalsFor`, ADR 0020) with largest-remainder rounding. The remainder units go to the payer's
+share if the payer is a participant, otherwise to the largest share (the same rule as the equal split).
+Tested to sum exactly to `amount`. An amount finer than the unit (half a yen) is refused, not rounded away.
+**No negative share** (ADR 0018, ADR 0020): an equal discount larger than someone's items would push their
+share below zero, which `validateSplit` and the database both refuse, so the form says "The discount would
+give Dani a negative share. Spread it in proportion to the items instead." Item amounts are capped at
+`MAX_AMOUNT`.
 
 ## 5. Offline behaviour
 

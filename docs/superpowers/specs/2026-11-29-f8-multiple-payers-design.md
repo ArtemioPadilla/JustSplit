@@ -53,7 +53,9 @@ alter table public.expenses
 
 - `payers = []` means a single payer, `paid_by` (every existing row; no backfill).
 - When non-empty: `[{ userId, amount }]`, ≥ 2 entries, distinct userIds, each amount > 0, sum = `amount`
-  (a `check` via an immutable SQL function `payers_ok(payers, amount)`). `paid_by` must equal the payer
+  (a `check` via an immutable SQL function `payers_ok(payers, amount)`, written like B21a's
+  `expense_splits_valid()`: numbers, at most 200 entries, sum within 0.01; the form keeps each amount in the
+  currency's unit, `decimalsFor`, ADR 0020). `paid_by` must equal the payer
   with the largest amount (ties broken by the lowest userId), so every existing reader of `paid_by` (the
   delete policy, legacy views, CSV `paid_by`) keeps a meaningful value.
 - SchemaMap `columnMap`: `payers` → `payers`. It is a JustSplit-only top-level field mapped to a real column,
@@ -75,9 +77,10 @@ id inserted via `batch_write` is rejected.
 
 Today each split credits `paidBy` and debits its user. With payers, each split's amount is credited to the
 payers **in proportion to what each paid**: for a split of `s` and payer `j` with `p_j` of total `A`, credit
-`s × p_j / A` to `j` and debit the same from the split's user, skipping `j = user`. Computed in cents with
-largest-remainder rounding per split, so every split's credits sum exactly to `s` and balances still sum to
-0 by construction (ADR 0014's invariant). With a single payer this reduces exactly to today's formula, and a
+`s × p_j / A` to `j` and debit the same from the split's user, skipping `j = user`. Computed in the currency's
+smallest unit with largest-remainder rounding per split, so every split's credits sum exactly to `s` and
+balances still sum to 0 by construction (ADR 0014's invariant); converted balances then go through
+`roundBalancesZeroSum` as today (ADR 0021), and a pair's debt in one currency still settles in it. With a single payer this reduces exactly to today's formula, and a
 byte-for-byte fixture test pins it.
 
 Every module that reads `paidBy` for money (`ledger`, `dashboard.balancesWithUser`, `events` stats,

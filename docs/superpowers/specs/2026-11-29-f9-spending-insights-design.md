@@ -50,7 +50,10 @@ None. `src/domain/insights.ts` computes from the TanStack Query cache:
   rate cache. With F8, unaffected (shares are consumption, payers are funding).
 - Settlements are excluded from spending (they are transfers, ADR 0014) and stated as such in a caption.
 - Multi-currency: converted to the viewer's preferred currency at cached rates, with an "as of" caption, and
-  "n expenses without a rate" listed rather than guessed (the B16 pattern).
+  "n expenses without a rate" listed rather than guessed (the B16 pattern). Since B21d (ADR 0021)
+  `useDisplayConversion().convert` returns the raw amount for a currency with no rate and lists it in
+  `unavailable`; `insights.fromDisplayConversion()` turns those into "no rate", so they are never summed at a
+  silent 1:1. Displayed amounts use `formatCurrency` (the currency's decimals, ADR 0020).
 - **Partial visibility** (spec D9): totals are over rows shared with the viewer, and the caption says
   "Expenses shared with you."
 

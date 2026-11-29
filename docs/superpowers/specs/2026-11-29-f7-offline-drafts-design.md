@@ -70,6 +70,13 @@ expense drafts on this device that haven't been shared. [Keep them for next time
 **Keep** leaves them encrypted under the uid (§4.1). A different account signing in on this device never
 sees them.
 
+**Since B21b (ADR 0019)** a session can also end without this dialog: `session-expiry.ts` signs the device out
+and redirects to sign-in when a token is expired or revoked, and sign-out wipes the per-user Query cache even
+offline. ADR 0019 lists "an unsaved form draft is not restored" as a known limit, which is exactly what F7
+fixes, so drafts must survive that automatic path (they stay encrypted under the uid until the same person
+signs in again). ADR 0019's principle that one person's data does not outlive them on a shared device argues
+for **Delete** as the default at an explicit sign-out; §11.4 is the owner's call.
+
 ## 4. Data model
 
 ### 4.1 Device storage only (no Supabase schema change, no RLS change)

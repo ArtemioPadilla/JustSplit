@@ -115,6 +115,13 @@ create table public.expense_templates (
 create index expense_templates_group_id_idx on public.expense_templates (group_id);
 ```
 
+**Aligned with B21a/B21c (ADR 0018, ADR 0020).** An expense written from a template meets the `expenses`
+constraints, so the template carries the same ones: `splits` at most 200 entries, numbers `>= 0`, and, when
+`amount` is set, `expense_splits_valid(splits, amount)`; the amount is at most `MAX_AMOUNT` (the
+`numeric(14,2)` bound) and in the currency's unit (whole JPY/KRW, checked in the form with `decimalsFor`). The
+template's `currency` should be the group's, which is frozen once the group has rows. Templates stay
+member-editable although B21a made group *settings* admin-only; §11.3 decides whether templates follow.
+
 **No `member_ids` column. The policies use the group.** Templates are always group-owned, and a template
 row is configuration rather than money, so visibility follows the **current** group membership instead of a
 write-time snapshot. A new member sees the group's recurring items immediately. This is the shape ADR 0010

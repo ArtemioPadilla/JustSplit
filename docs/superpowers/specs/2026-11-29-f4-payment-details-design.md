@@ -75,6 +75,9 @@ JustSplit doesn't process payments. Check the details with Ana if anything looks
                                             [I've paid: record payment]
 ```
 
+- The amount is the debt's own (`PairwiseSuggestion.native` when the debt is in one currency, ADR 0021), in
+  that currency's decimals (`decimalsFor`, ADR 0020: `paypal.me/<h>/1500JPY`, not `1500.00JPY`). No link is
+  built above `MAX_AMOUNT` or below one unit (`payLink` returns null and the sheet shows Copy only).
 - **Open PayPal ↗** opens in a new tab (`rel="noopener noreferrer"`). On `visibilitychange` back to the
   page the sheet shows "Did you pay Ana 112.50 EUR? [Record payment] [Not yet]". **Record payment** runs
   the existing B14 settlement insert, pre-filled with method = the provider. Nothing is recorded without the tap.
