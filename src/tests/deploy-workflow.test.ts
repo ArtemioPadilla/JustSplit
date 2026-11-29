@@ -98,7 +98,7 @@ describe('one Cloudflare Pages deploy (plan B20a, ADR 0016)', () => {
     // upstream job was skipped, so a plain `if` silently skipped every deploy.
     expect(job!.if).toMatch(/needs\.build\.result\s*==\s*'success'/);
     expect(job!.if).toMatch(/needs\.rls\.result\s*==\s*'success'/);
-    expect(job!.if).toMatch(/^\s*!cancelled\(\)\s*&&/);
+    expect(job!.if).toMatch(/^\s*(\$\{\{\s*)?!cancelled\(\)\s*&&/);
     expect(job!.if).not.toMatch(/always\(\)|failure\(\)/);
   });
 

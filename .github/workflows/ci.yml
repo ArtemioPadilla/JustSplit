@@ -250,7 +250,10 @@ jobs:
   deploy:
     name: Deploy
     needs: [build, rls]
-    if: github.event_name == 'push' && github.repository == 'ArtemioPadilla/JustSplit'
+    # Both results explicitly, not the implicit success(): the PR-only `changes` gate
+    # is skipped on a push, and success() is false when any upstream job was skipped,
+    # which skipped every deploy (B21m). A failed or skipped build/rls still skips it.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.rls.result == 'success' && github.event_name == 'push' && github.repository == 'ArtemioPadilla/JustSplit' }}
     uses: ./.github/workflows/deploy.yml
     permissions:
       contents: read
