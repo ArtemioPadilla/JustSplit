@@ -4,6 +4,7 @@ import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import * as idb from 'idb-keyval';
 import type { AuthUser } from '@cyber-eco/types';
 import type { Expense } from '@/schemas/expense';
 import type { Event } from '@/schemas/event';
@@ -130,6 +131,40 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.clearAllMocks();
+});
+
+/**
+ * B21n: nothing this file renders may depend on state outside the test.
+ * Unstubbed, the exchange-rate ticker calls the live API and the persister
+ * hits a missing IndexedDB, and both finish (and write to `window`-backed
+ * stores or lazily import modules) after jsdom is torn down. The Recharts
+ * chunk is also loaded for real, which makes "All settled up" appear twice
+ * (tile + BalanceOverview) once the chunk is warm, i.e. depending on test order.
+ */
+describe('test isolation (B21n)', () => {
+  it('never reaches the real exchange-rate API: fetch is a stub', () => {
+    expect(vi.isMockFunction(globalThis.fetch)).toBe(true);
+  });
+
+  it('never reaches a real IndexedDB: the persister backend is a stub', () => {
+    expect(vi.isMockFunction(idb.get)).toBe(true);
+  });
+
+  it('is independent of whether the charts chunk is already loaded (test order)', async () => {
+    const { loadDashboardCharts } = await import('@/components/features/dashboard/preload-charts');
+    await loadDashboardCharts();
+    useExpenses.mockReturnValue({
+      data: [makeExpense({ id: 'exp1', description: 'Dinner', amount: 90, paidBy: 'u1', date: '2026-05-10', memberIds: ['u1', 'u2'], splits: [{ userId: 'u1', amount: 45 }, { userId: 'u2', amount: 45 }] })],
+    });
+    useEvents.mockReturnValue({ data: [] });
+    useSettlements.mockReturnValue({
+      data: [{ id: 's1', groupId: null, fromUserId: 'u2', toUserId: 'u1', amount: 45, currency: 'USD', date: '2026-05-12', memberIds: ['u2', 'u1'], createdBy: 'u2', createdAt: '2026-05-12T00:00:00.000Z', eventId: null }],
+    });
+    useProfiles.mockReturnValue({ data: [{ id: 'u1', name: 'Ana', avatarUrl: null }] });
+    render(<DashboardIsland />);
+    emit(USER);
+    expect(await screen.findByText('All settled up')).toBeInTheDocument();
+  });
 });
 
 describe('DashboardIsland', () => {

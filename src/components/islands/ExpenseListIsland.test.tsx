@@ -4,6 +4,7 @@ import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import * as idb from 'idb-keyval';
 import type { AuthUser } from '@cyber-eco/types';
 import type { Expense } from '@/schemas/expense';
 import type { Event } from '@/schemas/event';
@@ -139,6 +140,24 @@ beforeEach(() => {
 afterEach(() => {
   vi.clearAllMocks();
   window.history.replaceState(null, '', '/');
+});
+
+/**
+ * B21n: this file must not depend on anything outside the test process. The
+ * "Museum" row is EUR, so the island resolves a real rate through
+ * `fetchExchangeRate`; unstubbed, that is a live call to open.er-api.com whose
+ * latency decides whether `findByText` (1s) sees the rows or the "Loading"
+ * skeleton. Likewise jsdom has no IndexedDB, so the real persister fails its
+ * restore on every signed-in render and lazily loads the recovery dialog stack.
+ */
+describe('test isolation (B21n)', () => {
+  it('never reaches the real exchange-rate API: fetch is a stub', () => {
+    expect(vi.isMockFunction(globalThis.fetch)).toBe(true);
+  });
+
+  it('never reaches a real IndexedDB: the persister backend is a stub', () => {
+    expect(vi.isMockFunction(idb.get)).toBe(true);
+  });
 });
 
 describe('ExpenseListIsland', () => {
