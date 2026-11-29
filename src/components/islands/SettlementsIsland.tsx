@@ -6,6 +6,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CurrencySelector, useWarmCurrencyCombobox } from '@/components/features/currency/CurrencySelector';
+import { ExportSettlementsCsvButton } from '@/components/features/export/ExportSettlementsCsvButton';
 import { BalancePanel } from '@/components/features/settlements/BalancePanel';
 import { HistoryPanel } from '@/components/features/settlements/HistoryPanel';
 import { PendingPanel } from '@/components/features/settlements/PendingPanel';
@@ -225,6 +226,11 @@ function SettlementsBoard({ viewerId, event, expenses, settlements, friendships,
   // Plan B19c (ADR 0015): the board owns ONE connection state; "Record payment" and "Undo" are handed it and
   // each panel shows ONE sentence for all of its rows.
   const write = useCanWrite();
+  const csvUsers = React.useMemo(() => Object.entries(names).map(([id, name]) => ({ id, name })), [names]);
+  const csvEvents = React.useMemo(
+    () => [...events, ...(event ? [event] : [])].map((e) => ({ id: e.id, name: e.name })),
+    [events, event],
+  );
   // This island's OWN display currency (same one-way seed as every other island): the visitor's preferred one, never written back.
   const [displayCurrency, setDisplayCurrency] = React.useState(event?.preferredCurrency ?? preferredCurrency);
 
@@ -301,6 +307,15 @@ function SettlementsBoard({ viewerId, event, expenses, settlements, friendships,
           className="max-w-xs"
         />
         {ready && approximate && <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>}
+        <div>
+          <ExportSettlementsCsvButton
+            settlements={settlements}
+            users={csvUsers}
+            events={csvEvents}
+            filename={event ? `${event.name}-payments` : 'payments'}
+            disabled={!ready || settlements.length === 0}
+          />
+        </div>
       </div>
 
       {/* One island for the whole Tabs composition (CLAUDE.md compound-component rule). */}

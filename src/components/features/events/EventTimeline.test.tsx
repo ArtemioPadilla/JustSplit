@@ -241,7 +241,7 @@ describe('EventTimeline — hover card reveals expense detail and navigates (por
 
     await userEvent.hover(startMarker);
 
-    await waitFor(() => expect(screen.getByText('$100.00')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('MX$100.00')).toBeInTheDocument());
   });
 
   it('calls onNavigate with the expense id when its item is clicked inside the hover card', async () => {
