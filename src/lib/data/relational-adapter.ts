@@ -10,6 +10,7 @@ import type {
   WriteOptions,
   WriteResult,
 } from '@cyber-eco/types';
+import { createDisposer } from '@/lib/disposer';
 import type { CollectionMapping, SchemaMap } from './schema-map';
 
 /**
@@ -389,16 +390,11 @@ export class RelationalSupabaseAdapter implements StorageAdapter {
     };
     fetchAndEmit();
 
-    const channel: RealtimeChannel = client
-      .channel(`${mapping.table}:${id}:${randomUUID()}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: mapping.table, filter: `${idColumn}=eq.${id}` }, () => {
-        fetchAndEmit();
-      })
-      .subscribe();
+    const stop = this.listen(client, `${mapping.table}:${id}:${randomUUID()}`, { event: '*', schema: 'public', table: mapping.table, filter: `${idColumn}=eq.${id}` }, fetchAndEmit);
 
     return () => {
       active = false;
-      void client.removeChannel(channel);
+      stop();
     };
   }
 
@@ -431,17 +427,57 @@ export class RelationalSupabaseAdapter implements StorageAdapter {
     };
     fetchAndEmit();
 
-    const channel: RealtimeChannel = client
-      .channel(`${mapping.table}:query:${randomUUID()}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: mapping.table }, () => {
-        fetchAndEmit();
-      })
-      .subscribe();
+    const stop = this.listen(client, `${mapping.table}:query:${randomUUID()}`, { event: '*', schema: 'public', table: mapping.table }, fetchAndEmit);
 
     return () => {
       active = false;
-      void client.removeChannel(channel);
+      stop();
     };
+  }
+
+  /**
+   * Opens one `postgres_changes` channel and keeps its consumer current across
+   * gaps (plan B21f). Realtime delivers nothing for the time a socket was down
+   * (sleep, a tunnel, wifi to LTE), and supabase-js reconnects silently, so a
+   * list would stay stale until some unrelated event arrived. `refetch` therefore
+   * also runs when the channel is SUBSCRIBED again after an error, timeout or
+   * close, when the browser comes back online and when the tab becomes visible.
+   * The first SUBSCRIBED is not a recovery: the caller already fetched. Returns
+   * the teardown (listeners and channel).
+   */
+  private listen(
+    client: SupabaseClient,
+    name: string,
+    filter: { event: '*'; schema: 'public'; table: string; filter?: string },
+    refetch: () => void,
+  ): () => void {
+    const disposer = createDisposer();
+    let dropped = false;
+    const channel: RealtimeChannel = client
+      .channel(name)
+      .on('postgres_changes', filter, () => {
+        refetch();
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          if (dropped) {
+            dropped = false;
+            refetch();
+          }
+        } else {
+          dropped = true;
+        }
+      });
+    disposer.add(() => {
+      void client.removeChannel(channel);
+    });
+    if (typeof window !== 'undefined') {
+      disposer.on(window, 'online', refetch);
+      disposer.on(document, 'visibilitychange', () => {
+        if (document.visibilityState === 'visible') refetch();
+      });
+    }
+    return disposer.dispose;
   }
 
   /**

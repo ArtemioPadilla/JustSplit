@@ -300,6 +300,8 @@ describe('EventForm — create: validation and submit', () => {
       groupId: null,
       memberIds: ['u1', 'u2'],
       createdBy: 'u1',
+      // One id per form, reused by a retry (plan B21f).
+      id: expect.any(String),
     });
     await waitFor(() => expect(location.assign).toHaveBeenCalledWith('/events/ev1'));
     expect(notifySuccess).toHaveBeenCalledWith('Event created', expect.objectContaining({ afterNavigation: true }));

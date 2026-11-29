@@ -111,3 +111,18 @@ describe.each(['', 'true'])('SignUpForm — no Google control (PUBLIC_AUTH_GOOGL
     expect(screen.queryByText(/^or$/i)).not.toBeInTheDocument();
   });
 });
+
+describe('SignUpForm — honest failures (plan B21b)', () => {
+  it('does not say the email may be in use when the server failed', async () => {
+    signUp.mockRejectedValue(Object.assign(new Error('x'), { name: 'AuthApiError', status: 500 }));
+    const user = userEvent.setup();
+    render(<SignUpForm />);
+    await user.type(screen.getByLabelText(/name/i), 'Ada');
+    await user.type(screen.getByLabelText(/email/i), 'ada@example.com');
+    await user.type(screen.getByLabelText(/^password$/i), 'longenoughpw');
+    await user.click(screen.getByRole('button', { name: /sign up/i }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/our side/i);
+    expect(alert).not.toHaveTextContent(/already/i);
+  });
+});

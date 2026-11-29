@@ -132,7 +132,7 @@ export function EventCard({ event, expenses, settlements, names, avatars, displa
           aria-controls={participantsId}
           aria-label={`${showParticipants ? 'Hide' : 'Show'} participants for ${event.name}`}
           onClick={() => setShowParticipants((open) => !open)}
-          className="self-start rounded-md text-sm font-medium text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="self-start rounded-md text-sm font-medium text-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring"
         >
           {showParticipants ? 'Hide participants' : 'Show participants'}
         </button>

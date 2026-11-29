@@ -120,7 +120,7 @@ async function buildFor(base: string): Promise<ParsedSw> {
     mkdirSync(join(dist, rel, '..'), { recursive: true });
     writeFileSync(join(dist, rel), body);
   };
-  for (const page of ['index.html', '404.html', 'landing/index.html', 'settlements/index.html', 'auth/callback/index.html', 'auth/signin/index.html', 'expenses/index.html', 'expenses/list/index.html', 'expenses/new/index.html', 'profile/index.html']) {
+  for (const page of ['index.html', '404.html', 'landing/index.html', 'settlements/index.html', 'auth/callback/index.html', 'auth/signin/index.html', 'expenses/index.html', 'expenses/list/index.html', 'expenses/new/index.html', 'profile/index.html', 'showcase/index.html']) {
     put(page, `<html>${page}</html>`);
   }
   put('_astro/app.AbC123.js', 'export{}');
@@ -248,6 +248,12 @@ describe.each(['/JustSplit', '/'])('service worker for base %s', (base) => {
     expect(keys).toContain('favicon.svg');
     expect(keys.filter((k: string) => k.startsWith('images/'))).toEqual([]);
     expect(keys).not.toContain('icons/logo-maskable.svg');
+  });
+
+  it('does not precache the developer /showcase page: no user needs it offline, and every install paid for it (B21k)', async () => {
+    const keys = (await buildFor(base)).manifest.map((e: { url: string }) => e.url);
+    expect(keys.filter((k: string) => k.startsWith('showcase'))).toEqual([]);
+    expect(keys).toContain('settlements/index.html');
   });
 
   it('answers the root, with and without a trailing slash', async () => {

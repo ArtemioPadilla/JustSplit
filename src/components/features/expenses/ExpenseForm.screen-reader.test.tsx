@@ -147,9 +147,9 @@ describe('ExpenseForm: a submit with invalid fields', () => {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/description/i), 'Tacos');
     await user.click(screen.getByRole('button', { name: /save expense/i }));
-    await waitFor(() => expect(screen.getByLabelText(/^amount$/i)).toHaveAttribute('aria-invalid', 'true'));
+    await waitFor(() => expect(screen.getByLabelText(/^amount/i)).toHaveAttribute('aria-invalid', 'true'));
 
-    expect(document.activeElement).toBe(screen.getByLabelText(/^amount$/i));
+    expect(document.activeElement).toBe(screen.getByLabelText(/^amount/i));
     expect(await speakFocused()).toContain('invalid');
   });
 
@@ -197,7 +197,7 @@ describe('ExpenseForm: shares that do not add up', () => {
     await renderForm();
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/description/i), 'Tacos');
-    await user.type(screen.getByLabelText(/^amount$/i), '100');
+    await user.type(screen.getByLabelText(/^amount/i), '100');
     await user.click(screen.getByRole('radio', { name: /exact amounts/i }));
     await user.type(screen.getByLabelText(/Ana.?s share/i), '40');
     await user.type(screen.getByLabelText(/Beto.?s share/i), '40');
@@ -213,7 +213,7 @@ describe('ExpenseForm: shares that do not add up', () => {
     expect(fresh[0]).toMatchObject({ politeness: 'assertive' });
     // As a toast on its own, with the splitter's status out of sight, it must say that the save was refused
     // and why, not just a bare amount; and it is not the same sentence the splitter's polite status already says.
-    expect(fresh[0]!.text).toMatch(/^can.?t save yet: \$20\.00 left to assign/i);
+    expect(fresh[0]!.text).toMatch(/^can.?t save yet: USD 20\.00 left to assign/i);
     expect(document.activeElement).toBe(save);
     const phrases = await readAll();
     expect(phrases).toContain('alert');

@@ -1,5 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
-import { markNeedsRefresh, setUpdateActivator } from '@/stores/install';
+import { installChunkRecovery } from '@/lib/chunk-recovery';
+import { markNeedsRefresh, markUpdatedInOtherTab, setUpdateActivator } from '@/stores/install';
 
 /**
  * Wire the virtual:pwa-register lifecycle into our Nano Stores.
@@ -12,11 +13,20 @@ import { markNeedsRefresh, setUpdateActivator } from '@/stores/install';
  *   so UpdateToast renders.
  * - onOfflineReady: the app is now offline-capable. No extra UI needed —
  *   OfflineBanner already handles the online/offline transition.
- * - updateSW(true): call this to skip-waiting, activate the new SW,
- *   and reload the page in one step.
+ * - updateSW(true): skip-waiting + activate the new SW; the reload itself
+ *   happens in `onNeedReload`, and only in the tab that asked for it.
  */
 export function initPwaRegister(): void {
+  // On every page, like the worker: a stale chunk after a deploy recovers with one reload (B21e).
+  installChunkRecovery();
+  // Only the tab whose user clicked Reload may reload on takeover. Workbox otherwise reloads EVERY
+  // tab that showed the prompt, discarding half-filled forms in the others (B21e).
+  let reloadRequestedHere = false;
   const updateSW = registerSW({
+    onNeedReload() {
+      if (reloadRequestedHere) window.location.reload();
+      else markUpdatedInOtherTab();
+    },
     onNeedRefresh() {
       markNeedsRefresh();
     },
@@ -27,6 +37,7 @@ export function initPwaRegister(): void {
 
   // Capture the activator so the UpdateToast button can trigger it later.
   setUpdateActivator(async () => {
+    reloadRequestedHere = true;
     await updateSW(true);
   });
 }

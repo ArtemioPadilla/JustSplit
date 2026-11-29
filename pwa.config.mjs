@@ -61,6 +61,7 @@ export const NAVIGATE_FALLBACK_DENYLIST = [
 
 export function pwaOptions(base) {
   const dir = assetUrl(base, '');
+  const shortcutIcon = { src: assetUrl(base, 'icons/pwa-192.png'), sizes: '192x192', type: 'image/png' };
   return {
     // `prompt`, not `autoUpdate`: autoUpdate reloads the page the moment a new
     // worker takes over, which would drop a half-filled expense form. The update
@@ -80,7 +81,11 @@ export function pwaOptions(base) {
       id: dir,
       name: 'JustSplit',
       short_name: 'JustSplit',
-      description: 'Fair expense splitting, made simple.',
+      // Same sentence as SITE.description (src/lib/site-meta.ts); a .mjs config
+      // cannot import it, and src/tests/content-seo-pwa.test.ts pins the length only.
+      description:
+        'Fair expense splitting, made simple: track, divide and settle shared expenses for couples, friends, households, trips and projects.',
+      orientation: 'portrait-primary',
       lang: 'en',
       categories: ['finance', 'productivity'],
       // JustSplit navy (plan B6): --color-primary-600 in global.css, and the
@@ -103,9 +108,10 @@ export function pwaOptions(base) {
         { src: assetUrl(base, 'icons/pwa-maskable-512.png'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         { src: assetUrl(base, 'icons/logo-source.svg'), sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
       ],
+      // Shortcut icons: the 192 px app icon (launchers pick the nearest size).
       shortcuts: [
-        { name: 'Add expense', short_name: 'Add expense', url: assetUrl(base, 'expenses/new/') },
-        { name: 'Settle up', short_name: 'Settle up', url: assetUrl(base, 'settlements/') },
+        { name: 'Add expense', short_name: 'Add expense', url: assetUrl(base, 'expenses/new/'), icons: [shortcutIcon] },
+        { name: 'Settle up', short_name: 'Settle up', url: assetUrl(base, 'settlements/'), icons: [shortcutIcon] },
       ],
     },
     workbox: {
@@ -115,7 +121,9 @@ export function pwaOptions(base) {
       // images/ held the pre-migration logo files (one PNG was 1.2 MB) until B20b
       // moved them to design/brand/; the ignore keeps a re-added legacy directory
       // out of every install (app-icons.test.ts also forbids it in public/).
-      globIgnores: ['icons/logo-maskable.svg', 'images/**'],
+      // showcase/ is the developer component gallery: no user needs it offline, and its
+      // page was downloaded (twice, with the alias) by every install (B21k).
+      globIgnores: ['icons/logo-maskable.svg', 'images/**', 'showcase/**'],
       directoryIndex: 'index.html',
       manifestTransforms: [directoryAliasTransform(base)],
       // The offline shell (spec D2): an offline navigation to an app route with no

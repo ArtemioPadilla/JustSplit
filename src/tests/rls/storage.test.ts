@@ -29,9 +29,9 @@ async function upload(who: Actor['db'], path: string, opts: { upsert?: boolean }
 }
 
 describe('receipts bucket', () => {
-  it('is private, 5 MiB, image/* only', async () => {
+  it('is private, 5 MiB, jpeg/png/webp/avif only', async () => {
     const { data } = await admin.storage.getBucket('receipts');
-    expect(data).toMatchObject({ public: false, file_size_limit: 5242880, allowed_mime_types: ['image/*'] });
+    expect(data).toMatchObject({ public: false, file_size_limit: 5242880, allowed_mime_types: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'] });
   });
 });
 
@@ -105,10 +105,11 @@ describe('expenses/{expenseId}/…', () => {
 });
 
 describe('avatars/{uid}/…', () => {
-  it('the owner uploads; any signed-in user can read; anon cannot', async () => {
+  it('the owner uploads; a friend can read; a stranger and anon cannot (B21a: no directory of avatars)', async () => {
     const path = `avatars/${A.id}/${uuid()}.jpg`;
     expect((await upload(A.db, path)).error).toBeNull();
-    expect((await bucket(B).download(path)).error).toBeNull();
+    expect((await bucket(C).download(path)).error).toBeNull();
+    expect((await bucket(B).download(path)).error).not.toBeNull();
     expect((await anonDb.storage.from('receipts').download(path)).error).not.toBeNull();
   });
 

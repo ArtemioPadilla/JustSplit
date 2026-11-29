@@ -209,7 +209,7 @@ export function EventTimeline({ event, expenses, users, convert, currency, onNav
                   'data-post-event': isPostEvent || undefined,
                   'data-status': status,
                   className: cn(
-                    'absolute top-1/2 size-3 -translate-y-1/2 -translate-x-1/2 rounded-full border-2 border-background shadow transition-transform motion-reduce:transition-none hover:scale-125 focus-visible:scale-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    'absolute top-1/2 size-3 -translate-y-1/2 -translate-x-1/2 rounded-full border-2 border-background shadow transition-transform motion-reduce:transition-none hover:scale-125 focus-visible:scale-125 focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring',
                     STATUS_MARKER_CLASSES[status],
                     isGrouped && 'ring-2 ring-foreground/40',
                     (isPreEvent || isPostEvent) && 'border-dashed border-foreground',
@@ -291,7 +291,7 @@ export function EventTimeline({ event, expenses, users, convert, currency, onNav
                   type="button"
                   data-testid="timeline-sr-expense"
                   onClick={() => onNavigate(expense.id)}
-                  className="w-full rounded-md p-2 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="w-full rounded-md p-2 text-left text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {expenseAriaLabel(expense, convert, currency, showSettlementStatus)}
                 </button>

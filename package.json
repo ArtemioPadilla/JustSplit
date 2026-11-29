@@ -78,8 +78,7 @@
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.3.0",
     "tailwindcss-motion": "^1.1.1",
-    "uuid": "^9.0.1",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@astrojs/sitemap": "^3.7.3",
@@ -94,7 +93,6 @@
     "@types/node": "^22.10.2",
     "@types/react": "^19.2.16",
     "@types/react-dom": "^19.2.3",
-    "@types/uuid": "^9.0.8",
     "@typescript-eslint/eslint-plugin": "^8.67.0",
     "@typescript-eslint/parser": "^8.66.0",
     "@vite-pwa/astro": "^1.2.0",
@@ -113,6 +111,11 @@
     "yaml": "^2.9.1"
   },
   "overrides": {
-    "@cyber-eco/types": "$@cyber-eco/types"
+    "@cyber-eco/types": "$@cyber-eco/types",
+    "source-map-js": "^1.2.4",
+    "fast-uri": "^3.1.9",
+    "unifont": {
+      "undici": "^8.14.0"
+    }
   }
 }

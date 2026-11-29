@@ -45,7 +45,7 @@ export default function UserAccountMenu({ name, avatarUrl }: UserAccountMenuProp
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={`Account menu for ${name}`}
       >
         <UserAvatar src={avatarUrl} name={name} alt="" className="h-7 w-7" fallbackClassName="text-xs" />

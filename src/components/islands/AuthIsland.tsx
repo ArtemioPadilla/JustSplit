@@ -6,6 +6,12 @@ import AuthBridge from './AuthBridge';
 
 export interface AuthIslandProps {
   children: React.ReactNode;
+  /**
+   * What an unconfigured build (no Supabase env) renders. 'alert' (default) is the sign-in-not-configured
+   * notice; 'children' renders the children bare, for a public view (the 404 shell) that only wants the
+   * session when there is one.
+   */
+  whenUnconfigured?: 'alert' | 'children';
 }
 
 /**
@@ -22,8 +28,9 @@ export interface AuthIslandProps {
  * of constructing `<AuthProvider>` with a null adapter avoids a runtime
  * crash the moment this island mounts.
  */
-export default function AuthIsland({ children }: AuthIslandProps): React.ReactNode {
+export default function AuthIsland({ children, whenUnconfigured = 'alert' }: AuthIslandProps): React.ReactNode {
   if (!authAdapter || !profileStore) {
+    if (whenUnconfigured === 'children') return <>{children}</>;
     return (
       <Alert variant="destructive">Sign-in is not configured for this build.</Alert>
     );

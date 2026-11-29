@@ -8,8 +8,10 @@
  * doesn't exist in the universal types; only names are needed here.
  */
 import type { Expense } from '../schemas/expense';
+import type { Settlement } from '../schemas/settlement';
 import { ensureCSVExtension } from './fileUtils';
-import { parseCalendarDate } from './dates';
+import { decimalsFor } from './currency';
+import { formatCalendarDate, parseCalendarDate } from './dates';
 import { isLegacySettled } from './ledger';
 
 export interface CsvNamedUser {
@@ -51,7 +53,7 @@ const escapeCsvValue = (value: string): string => {
 
 /** Convert `expenses` to a CSV string (one row per expense, header first). */
 export const expensesToCSV = (expenses: Expense[], users: CsvNamedUser[], events: CsvNamedEvent[]): string => {
-  const headers = ['Date', 'Description', 'Amount', 'Currency', 'Paid By', 'Participants', 'Event', 'Status', 'Notes'];
+  const headers = ['Date', 'Description', 'Amount', 'Currency', 'Paid By', 'Participants', 'Splits', 'Event', 'Status', 'Notes'];
 
   const getUserName = (userId: string): string => users.find((u) => u.id === userId)?.name ?? 'Unknown';
 
@@ -65,6 +67,9 @@ export const expensesToCSV = (expenses: Expense[], users: CsvNamedUser[], events
     // Plan B14a (ADR 0014): only a legacy (imported) `settledAt` says "Settled".
     // Settling up is a payment on a ledger, so no per-expense status can be derived
     // honestly; the cell stays empty rather than claiming "Unsettled".
+    const decimals = decimalsFor(expense.currency);
+    // Who owes how much, so a spreadsheet can reproduce the balances for any split type.
+    const splitCells = expense.splits.map((split) => `${neutralizeCsvFormula(getUserName(split.userId))}:${split.amount.toFixed(decimals)}`).join(';');
     const status = isLegacySettled(expense) ? 'Settled' : '';
 
     return [
@@ -74,12 +79,15 @@ export const expensesToCSV = (expenses: Expense[], users: CsvNamedUser[], events
       // `parseCalendarDate` (bug fix, B8a review): a bare `new Date(expense.date)`
       // reads a calendar-date string as UTC midnight, exporting the PREVIOUS
       // day for anyone west of UTC (the user base is largely in Mexico, UTC-6).
-      parseCalendarDate(expense.date).toLocaleDateString(),
+      // ISO, not `toLocaleDateString()`: that one changes with the browser locale ('11/29/2026' vs '29/11/2026')
+      // and a spreadsheet cannot parse it reliably.
+      formatCalendarDate(parseCalendarDate(expense.date)),
       neutralizeCsvFormula(expense.description),
-      expense.amount.toFixed(2),
+      expense.amount.toFixed(decimals),
       expense.currency,
       neutralizeCsvFormula(getUserName(expense.paidBy)),
       neutralizeCsvFormula(participantNames),
+      splitCells,
       neutralizeCsvFormula(getEventName(expense.eventId)),
       status,
       neutralizeCsvFormula(expense.notes ?? ''),
@@ -87,6 +95,37 @@ export const expensesToCSV = (expenses: Expense[], users: CsvNamedUser[], events
       .map((value) => quoteCsvValue(value.toString()))
       .join(',');
   });
+
+  return [headers.join(','), ...rows].join('\n');
+};
+
+/**
+ * Convert `settlements` to a CSV string (one row per payment, header first), so the payments that net the
+ * expenses into the balances on screen can be exported next to them. Same escaping and formula neutralization as
+ * `expensesToCSV`.
+ */
+export const settlementsToCSV = (settlements: Settlement[], users: CsvNamedUser[], events: CsvNamedEvent[]): string => {
+  const headers = ['Date', 'From', 'To', 'Amount', 'Currency', 'Event', 'Method', 'Notes'];
+  const getUserName = (userId: string): string => users.find((u) => u.id === userId)?.name ?? 'Unknown';
+  const getEventName = (eventId?: string | null): string => {
+    if (!eventId) return 'No Event';
+    return events.find((e) => e.id === eventId)?.name ?? 'Unknown Event';
+  };
+
+  const rows = settlements.map((settlement) =>
+    [
+      formatCalendarDate(parseCalendarDate(settlement.date)),
+      neutralizeCsvFormula(getUserName(settlement.fromUserId)),
+      neutralizeCsvFormula(getUserName(settlement.toUserId)),
+      settlement.amount.toFixed(decimalsFor(settlement.currency)),
+      settlement.currency,
+      neutralizeCsvFormula(getEventName(settlement.eventId)),
+      neutralizeCsvFormula(settlement.method ?? ''),
+      neutralizeCsvFormula(settlement.notes ?? ''),
+    ]
+      .map((value) => quoteCsvValue(value.toString()))
+      .join(','),
+  );
 
   return [headers.join(','), ...rows].join('\n');
 };

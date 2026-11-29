@@ -7,17 +7,20 @@ import { describe, expect, it } from 'vitest';
  * route island — marketing content only. Ported from the legacy Next tree
  * (`src/app/{landing,about,help}/page.tsx` on `main`), with the dead links
  * the plan calls out fixed: `/auth/register` → `/auth/signup/`, and no
- * `/tos` / `/privacy` / `/contact` references (those pages never existed).
+ * `/tos` / `/contact` references (those pages never existed; /privacy and /terms exist since B21j).
  *
  * These are source-text assertions (no Astro container render) — the same
  * style as base-layout.test.ts / site-header.test.ts.
  */
 const ROOT = resolve(__dirname, '..', '..');
 
+// The FAQ copy lives in src/lib/help-content.ts since B21j (one source for the pages,
+// the FAQPage JSON-LD and /llms-full.txt), so the copy assertions read it with the page.
+const FAQ_COPY = readFileSync(resolve(ROOT, 'src/lib/help-content.ts'), 'utf8');
 const PAGES: Record<string, string> = {
-  landing: readFileSync(resolve(ROOT, 'src/pages/landing.astro'), 'utf8'),
+  landing: readFileSync(resolve(ROOT, 'src/pages/landing.astro'), 'utf8') + FAQ_COPY,
   about: readFileSync(resolve(ROOT, 'src/pages/about.astro'), 'utf8'),
-  help: readFileSync(resolve(ROOT, 'src/pages/help.astro'), 'utf8'),
+  help: readFileSync(resolve(ROOT, 'src/pages/help.astro'), 'utf8') + FAQ_COPY,
 };
 
 const CLIENT_DIRECTIVE_RE = /client:(idle|load|only|visible|media)/;
@@ -41,10 +44,8 @@ describe.each(Object.entries(PAGES))('%s.astro (plan B7)', (_name, src) => {
     expect(offenders.map((o) => `${o.n}: ${o.line.trim()}`)).toEqual([]);
   });
 
-  it('never links the dead /auth/register, /tos, /privacy or /contact routes', () => {
+  it('never links the dead /auth/register, /tos or /contact routes', () => {
     expect(src).not.toMatch(/\/auth\/register/);
-    expect(src).not.toMatch(/withBase\(['"]\/tos/);
-    expect(src).not.toMatch(/withBase\(['"]\/privacy/);
     expect(src).not.toMatch(/withBase\(['"]\/contact/);
   });
 

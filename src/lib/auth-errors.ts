@@ -1,0 +1,68 @@
+import { isOffline } from '@/lib/offline-write';
+
+/**
+ * What went wrong in a sign-in or sign-up attempt, as far as the person can act on it
+ * (plan B21b). Before this every failure said "Incorrect email or password.", which
+ * tells someone with a correct password to doubt it (and maybe reset it) during an
+ * outage or a rate limit. Reads the shape supabase-js errors carry (`name`, `status`,
+ * `code`) without importing the SDK, which only `src/lib/data/` may do.
+ */
+export type AuthFailureKind = 'invalid-credentials' | 'rate-limited' | 'offline' | 'timeout' | 'server';
+
+interface ErrorLike {
+  name?: unknown;
+  status?: unknown;
+  code?: unknown;
+}
+
+export function classifyAuthError(error: unknown): AuthFailureKind {
+  if (isOffline()) return 'offline';
+  const e: ErrorLike = typeof error === 'object' && error !== null ? error : {};
+  if (e.name === 'AuthTimeoutError') return 'timeout';
+  // A fetch that never reached the server: a TypeError from fetch, or supabase-js's retryable-fetch wrapper (status 0).
+  if (error instanceof TypeError || e.name === 'AuthRetryableFetchError' || e.status === 0) return 'offline';
+  if (e.status === 429 || e.code === 'over_request_rate_limit' || e.code === 'over_email_send_rate_limit') return 'rate-limited';
+  if (e.code === 'invalid_credentials' || e.status === 400 || e.status === 422) return 'invalid-credentials';
+  return 'server';
+}
+
+const SHARED: Record<Exclude<AuthFailureKind, 'invalid-credentials'>, string> = {
+  'rate-limited': 'Too many attempts. Wait a minute, then try again.',
+  offline: "You're offline. Reconnect to continue.",
+  timeout: 'This is taking too long. Check your connection and try again.',
+  server: 'Something went wrong on our side. Please try again.',
+};
+
+/** Wrong credentials keep the single non-enumerating sentence: never say which of the two was wrong. */
+export function signInErrorMessage(error: unknown): string {
+  const kind = classifyAuthError(error);
+  return kind === 'invalid-credentials' ? 'Incorrect email or password.' : SHARED[kind];
+}
+
+/** Never says whether the address is registered; a server fault is not blamed on the email. */
+export function signUpErrorMessage(error: unknown): string {
+  const kind = classifyAuthError(error);
+  return kind === 'invalid-credentials' ? 'Could not create your account. The email may already be in use.' : SHARED[kind];
+}
+
+/** How long a sign-in/up call may take before the form stops waiting. */
+export const AUTH_TIMEOUT_MS = 20_000;
+
+/** Rejects with an `AuthTimeoutError` when the call hangs, so the form never sits on "Signing in…" forever. */
+export function withAuthTimeout<T>(promise: Promise<T>, ms: number = AUTH_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const id = setTimeout(() => {
+      reject(Object.assign(new Error('The request timed out.'), { name: 'AuthTimeoutError' }));
+    }, ms);
+    promise.then(
+      (value) => {
+        clearTimeout(id);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(id);
+        reject(error);
+      },
+    );
+  });
+}
