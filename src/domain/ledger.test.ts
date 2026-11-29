@@ -280,3 +280,23 @@ describe('scope helpers', () => {
     expect(isLegacySettled({ settledAt: undefined })).toBe(false);
   });
 });
+
+describe('netBalances rounding is zero-sum (plan B21d)', () => {
+  it('rounds converted balances to cents that still add up to exactly zero', () => {
+    // Three people, each converted split lands on a fractional cent: independent rounding gave 0.01 + 0 + 0.
+    const rate: Record<string, number> = { USD: 0.93, MXN: 0.93 / 17.05 };
+    const convert = (amount: number, currency: string) => amount * rate[currency]!;
+    const ppl = ['a', 'b', 'c'];
+    const split = (amount: number) => ppl.map((userId) => ({ userId, amount: amount / 3 }));
+    const balances = netBalances(
+      [
+        expense({ id: 'e1', paidBy: 'a', amount: 1.37, currency: 'USD', splits: split(1.37) }),
+        expense({ id: 'e2', paidBy: 'b', amount: 34.21, currency: 'MXN', splits: split(34.21) }),
+      ],
+      [],
+      convert,
+    );
+    const cents = Object.values(balances).reduce((sum, balance) => sum + Math.round(balance * 100), 0);
+    expect(cents).toBe(0);
+  });
+});
