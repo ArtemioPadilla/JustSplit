@@ -176,6 +176,17 @@ describe('ExpenseForm — splitter sum gate', () => {
 });
 
 describe('ExpenseForm — query-param defaults', () => {
+  // B21h behaviour contract: the form says which group it is adding to.
+  it('?group= names the group the expense is being added to', async () => {
+    window.history.replaceState(null, '', '/expenses/new?group=g1');
+    useGroup.mockReturnValue({
+      data: { id: 'g1', memberIds: ['u1', 'u2'], currency: 'MXN', members: [], name: 'Casa', type: 'friends' },
+      isSuccess: true,
+    });
+    render(<ExpenseForm mode="create" />);
+    expect(await screen.findByText((_, el) => el?.tagName === 'P' && el.textContent === 'Adding to Casa')).toBeInTheDocument();
+  });
+
   it('?group= pre-selects the group members and currency', async () => {
     window.history.replaceState(null, '', '/expenses/new?group=g1');
     useGroup.mockReturnValue({

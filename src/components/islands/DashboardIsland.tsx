@@ -229,11 +229,10 @@ function DashboardContent() {
         write={write}
       />
 
-      <CurrencyExchangeTicker />
-
       {ready ? (
         <>
           <FinancialSummary
+            netBalance={balances.reduce((sum, b) => sum + b.balance, 0)}
             totalSpent={totalSpent(expenses, convert)}
             openBalanceCount={openBalanceCount(balances)}
             currency={preferredCurrency}
@@ -257,6 +256,9 @@ function DashboardContent() {
           {approximate && (
             <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>
           )}
+
+          {/* B21h: reference data, below the figures that are about the viewer. */}
+          <CurrencyExchangeTicker />
         </>
       ) : (
         <>

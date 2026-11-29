@@ -7,7 +7,14 @@ import { CurrencySelector } from '@/components/features/currency/CurrencySelecto
 import { OfflineWriteNotice } from '@/components/features/OfflineWriteNotice';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { buildPreferencesPatch } from '@/domain/profile';
@@ -54,7 +61,10 @@ export function ProfileForm() {
   // would clobber whatever the user is mid-typing in the name/phone fields.
   React.useEffect(() => {
     if (!profile) return;
-    form.reset({ displayName: profile.name ?? '', phoneNumber: profile.preferences?.phoneNumber ?? '' });
+    form.reset({
+      displayName: profile.name ?? '',
+      phoneNumber: profile.preferences?.phoneNumber ?? '',
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see comment above
   }, [profile?.id]);
 
@@ -103,12 +113,29 @@ export function ProfileForm() {
     <Card>
       <CardHeader>
         {/* Level 2: the island's sr-only <h1> is right above, and the sections below are h3 (axe heading-order, plan A7). */}
-        <CardTitle role="heading" aria-level={2}>Your profile</CardTitle>
+        <CardTitle role="heading" aria-level={2}>
+          Your profile
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         <OfflineWriteNotice write={write} />
 
-        <AvatarUploadField uid={uid} name={profile.name ?? 'Account'} avatarPath={profile.avatarUrl} write={write} />
+        <AvatarUploadField
+          uid={uid}
+          name={profile.name ?? 'Account'}
+          avatarPath={profile.avatarUrl}
+          write={write}
+        />
+
+        <div aria-busy={savingCurrency}>
+          <CurrencySelector
+            id="profile-currency-selector"
+            value={preferredCurrency}
+            onChange={handleCurrencyChange}
+            label="Preferred currency"
+            write={write}
+          />
+        </div>
 
         <Form {...form}>
           <form
@@ -145,21 +172,17 @@ export function ProfileForm() {
                 </FormItem>
               )}
             />
-            <Button type="submit" disabled={savingDetails} aria-busy={savingDetails} className="self-start" {...write.blocked}>
+            <Button
+              type="submit"
+              disabled={savingDetails}
+              aria-busy={savingDetails}
+              className="self-start"
+              {...write.blocked}
+            >
               {savingDetails ? 'Saving…' : 'Save changes'}
             </Button>
           </form>
         </Form>
-
-        <div aria-busy={savingCurrency}>
-          <CurrencySelector
-            id="profile-currency-selector"
-            value={preferredCurrency}
-            onChange={handleCurrencyChange}
-            label="Preferred currency"
-            write={write}
-          />
-        </div>
       </CardContent>
     </Card>
   );
