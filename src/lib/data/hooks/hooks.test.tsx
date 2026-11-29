@@ -393,7 +393,7 @@ describe('useUpdateExpense (plan B9)', () => {
       return null;
     }
     withClient(<Probe />, client);
-    await waitFor(() => expect(expensesRepo.update).toHaveBeenCalledWith('e1', { description: 'Pizza' }));
+    await waitFor(() => expect(expensesRepo.update).toHaveBeenCalledWith('e1', { description: 'Pizza' }, {}));
     await waitFor(() => expect(mutateResult).toMatchObject({ id: 'e1', description: 'Pizza' }));
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['expenses'] });
   });
@@ -682,7 +682,7 @@ describe('useUpdateGroup (plan B12 — member add/remove share this mutation)', 
       return null;
     }
     withClient(<Probe />, client);
-    await waitFor(() => expect(groupsRepo.update).toHaveBeenCalledWith('g1', { memberIds: ['u1', 'u2'] }));
+    await waitFor(() => expect(groupsRepo.update).toHaveBeenCalledWith('g1', { memberIds: ['u1', 'u2'] }, {}));
     await waitFor(() => expect(mutateResult).toMatchObject({ id: 'g1', memberIds: ['u1', 'u2'] }));
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['groups'] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['groups', 'g1'] });
@@ -775,7 +775,7 @@ describe('useCreateEvent (plan B11b)', () => {
       return null;
     }
     withClient(<Probe />, client);
-    await waitFor(() => expect(eventsRepo.create).toHaveBeenCalledWith({ name: 'Cancun' }));
+    await waitFor(() => expect(eventsRepo.create).toHaveBeenCalledWith({ name: 'Cancun' }, {}));
     await waitFor(() => expect(mutateResult).toMatchObject({ id: 'ev1', name: 'Cancun' }));
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['events'] });
   });

@@ -160,9 +160,23 @@ describe('RecordPaymentDialog', () => {
     const dialog = await open(user);
     await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
     await waitFor(() => expect(settle).toHaveBeenCalledTimes(1));
-    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u1', toUserId: 'u2', amount: 33.33, currency: 'USD', date: TODAY });
+    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u1', toUserId: 'u2', amount: 33.33, currency: 'USD', date: TODAY, id: expect.any(String) });
     expect(notifySuccess).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('a retry after a failed save is the same payment: one id for the dialog\'s whole life (plan B21f)', async () => {
+    settle.mockRejectedValueOnce(new Error('response lost'));
+    const user = userEvent.setup();
+    renderDialog();
+    const dialog = await open(user);
+    await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
+    await waitFor(() => expect(settle).toHaveBeenCalledTimes(1));
+    await user.click(await within(dialog).findByRole('button', { name: /save payment/i }));
+    await waitFor(() => expect(settle).toHaveBeenCalledTimes(2));
+    const [first, second] = settle.mock.calls.map((c) => c[0] as { id: string });
+    expect(first!.id).toBeTruthy();
+    expect(second!.id).toBe(first!.id);
   });
 
   it('passes eventId in the event scope and only then', async () => {
@@ -187,7 +201,7 @@ describe('RecordPaymentDialog', () => {
     await user.type(date, '2026-09-01');
     await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
     await waitFor(() => expect(settle).toHaveBeenCalledTimes(1));
-    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u1', toUserId: 'u2', amount: 10, currency: 'MXN', date: '2026-09-01' });
+    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u1', toUserId: 'u2', amount: 10, currency: 'MXN', date: '2026-09-01', id: expect.any(String) });
     expect(within(dialog).queryByText(/more than/i)).not.toBeInTheDocument();
   });
 

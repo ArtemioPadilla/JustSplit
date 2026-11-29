@@ -30,26 +30,51 @@ export async function listForUser(uid: string): Promise<ExpenseGroup[]> {
 }
 
 /** `memberIds` must include every member's id (D10: the RLS membership mirror reads it on every row). */
-export async function create(input: CreateExpenseGroupInput): Promise<ExpenseGroup> {
+export async function create(input: CreateExpenseGroupInput, options: { id?: string } = {}): Promise<ExpenseGroup> {
   assertOnline();
   const adapter = requireStorageAdapter();
   const parsed = CreateExpenseGroupInputSchema.parse(input);
-  const id = adapter.generateId('expense_groups');
-  await adapter.setDocument('expense_groups', id, {
-    ...parsed,
-    createdAt: adapter.serverTimestamp(),
-    updatedAt: adapter.serverTimestamp(),
-  });
+  // A caller that retries (a lost response) passes the same id every time (plan B21f).
+  const id = options.id ?? adapter.generateId('expense_groups');
+  try {
+    await adapter.setDocument('expense_groups', id, {
+      ...parsed,
+      createdAt: adapter.serverTimestamp(),
+      updatedAt: adapter.serverTimestamp(),
+    });
+  } catch (error) {
+    // The first attempt may have been applied with its response lost: a row of this id made by this caller is success.
+    const existing = options.id ? await get(id).catch(() => null) : null;
+    if (existing?.createdBy !== parsed.createdBy) throw error;
+  }
   const created = await get(id);
   if (!created) throw new Error(`repos.groups.create: row ${id} not found after insert`);
   return created;
 }
 
-/** A partial patch (D9: repos.*.update writes partial adapter.updateDocument patches, never a full-row setDocument). */
-export async function update(id: string, patch: Partial<ExpenseGroup>): Promise<ExpenseGroup | null> {
+/**
+ * A partial patch (D9: repos.*.update writes partial adapter.updateDocument patches, never a full-row setDocument).
+ * Throws `GroupNotFoundError` when no visible row matched (plan B21f) and, when the caller passes the `updatedAt` it
+ * loaded, `GroupConflictError` if the group changed since (e.g. two admins editing the member list).
+ */
+export async function update(id: string, patch: Partial<ExpenseGroup>, options: { expectedUpdatedAt?: string } = {}): Promise<ExpenseGroup | null> {
   assertOnline();
-  await requireStorageAdapter().updateDocument('expense_groups', id, patch);
+  if (options.expectedUpdatedAt !== undefined) {
+    const current = await get(id);
+    if (!current) throw new GroupNotFoundError(id);
+    if (current.updatedAt !== options.expectedUpdatedAt) throw new GroupConflictError(id);
+  }
+  const result = await requireStorageAdapter().updateDocument('expense_groups', id, patch);
+  if (!result.success) throw new GroupNotFoundError(id);
   return get(id);
+}
+
+/** Thrown by `update()` when the group changed after the caller loaded it. */
+export class GroupConflictError extends Error {
+  constructor(id: string) {
+    super(`repos.groups: group "${id}" changed since it was loaded`);
+    this.name = 'GroupConflictError';
+  }
 }
 
 /**

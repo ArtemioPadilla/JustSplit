@@ -13,6 +13,7 @@ import { round2 } from '@/domain/ledger';
 import { exceedsOwed } from '@/domain/settlements';
 import { useDisplayConversion } from '@/lib/currency/useDisplayConversion';
 import { useSettleUp } from '@/lib/data/hooks/useSettleUp';
+import { newRowId } from '@/lib/new-id';
 import { refuseIfOffline } from '@/lib/offline-write';
 import { useCanWrite } from '@/lib/use-can-write';
 import { cn } from '@/lib/utils';
@@ -42,6 +43,8 @@ export default function RecordPaymentForm({ suggestion, displayCurrency, viewerI
   // Plan B19c (ADR 0015): the form can be open when the connection drops; Save says why it is blocked.
   const write = useCanWrite();
   const [failure, setFailure] = React.useState<string | null>(null);
+  // One id for this dialog's life: when a response is lost and the person retries, it is the same payment (plan B21f).
+  const [paymentId] = React.useState(newRowId);
 
   const owed = round2(suggestion.amount);
   // The debt in the currency it was made in, when it has one (plan B21d): suggested and recorded there, so it settles exactly.
@@ -88,6 +91,7 @@ export default function RecordPaymentForm({ suggestion, displayCurrency, viewerI
         amount: paymentAmountToNumber(values.amount),
         currency: values.currency,
         date: values.date,
+        id: paymentId,
         ...(eventId ? { eventId } : {}),
       });
       notifySuccess('Payment recorded');

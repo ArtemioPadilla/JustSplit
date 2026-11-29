@@ -146,6 +146,19 @@ describe('GroupForm', () => {
     expect(location.assign).not.toHaveBeenCalled();
   });
 
+  it('a retry after a failed create sends the same id, so it cannot make two groups (plan B21f)', async () => {
+    createMutateAsync.mockRejectedValueOnce(new Error('response lost'));
+    render(<GroupForm />);
+    await userEvent.type(screen.getByLabelText(/group name/i), 'Roommates');
+    await userEvent.click(screen.getByRole('button', { name: /create group/i }));
+    await waitFor(() => expect(notifyError).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole('button', { name: /create group/i }));
+    await waitFor(() => expect(createMutateAsync).toHaveBeenCalledTimes(2));
+    const [first, second] = createMutateAsync.mock.calls.map((c) => c[0] as { id: string });
+    expect(first!.id).toBeTruthy();
+    expect(second!.id).toBe(first!.id);
+  });
+
   it('shows an empty-state message when there are no accepted friends to add', () => {
     useFriends.mockReturnValue({ data: [], isError: false, isRetrying: false, refetch: vi.fn() });
     render(<GroupForm />);

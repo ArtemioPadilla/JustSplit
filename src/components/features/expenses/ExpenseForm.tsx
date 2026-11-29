@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useStore } from '@nanostores/react';
 import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/ui/error-state';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -14,6 +15,7 @@ import { LEGACY_CATEGORY_KEYS, type LegacyCategoryKey } from '@/domain/categorie
 import { formatCalendarDate, parseCalendarDate } from '@/domain/dates';
 import { resolveEventParticipants, resolveMemberIds, violatesAddedMembersRule } from '@/domain/expenseParticipants';
 import { acceptedFriendIds as computeAcceptedFriendIds } from '@/domain/friends';
+import { diffExpensePatch } from '@/domain/expenseDiff';
 import { buildSplits, validateSplit } from '@/domain/expenseSplitter';
 import { useAddReceipts } from '@/lib/data/hooks/useAddReceipts';
 import { useCreateExpenseWithReceipts } from '@/lib/data/hooks/useCreateExpenseWithReceipts';
@@ -278,6 +280,7 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
   const [files, setFiles] = React.useState<File[]>([]);
   const [fileError, setFileError] = React.useState<string | null>(null);
   const [invariantError, setInvariantError] = React.useState<string | null>(null);
+  const [editError, setEditError] = React.useState<'gone' | 'changed' | null>(null);
 
   const createId = React.useMemo(() => (mode === 'create' ? expensesRepo.generateId() : undefined), [mode]);
 
@@ -388,22 +391,29 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
 
     // edit
     if (!expense) return;
+    setEditError(null);
     try {
-      await updateMutation.mutateAsync({
-        id: expense.id,
-        patch: {
-          description: values.description,
-          amount: Number(values.amount),
-          currency: values.currency,
-          paidBy: values.paidBy,
-          splitType: values.splitType,
-          splits,
-          date: values.date,
-          category: values.category,
-          notes: values.notes || undefined,
-          memberIds,
-        },
+      // Only what the person changed (plan B21f): a full-form write from a stale copy reverts whatever someone
+      // else changed in the meantime. `expectedUpdatedAt` makes the repo refuse if the row moved since it loaded.
+      const patch = diffExpensePatch({ ...expense, category: expense.category ?? 'other' }, {
+        description: values.description,
+        amount: Number(values.amount),
+        currency: values.currency,
+        paidBy: values.paidBy,
+        splitType: values.splitType,
+        splits,
+        date: values.date,
+        category: values.category,
+        notes: values.notes || undefined,
+        memberIds,
       });
+      if (Object.keys(patch).length > 0) {
+        await updateMutation.mutateAsync({
+          id: expense.id,
+          patch,
+          ...(expense.updatedAt ? { expectedUpdatedAt: expense.updatedAt } : {}),
+        });
+      }
 
       let failedUploadCount = 0;
       if (files.length > 0) {
@@ -422,7 +432,14 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
       }
       window.location.assign(withBase(`/expenses/${expense.id}`));
     } catch (error) {
-      notifyError(writeErrorMessage(error, 'Could not save this expense. Please try again.'));
+      // A row that is gone or changed is not a retryable failure and must never read as "saved" (plan B21f).
+      if (error instanceof expensesRepo.ExpenseNotFoundError) {
+        setEditError('gone');
+      } else if (error instanceof expensesRepo.ExpenseConflictError) {
+        setEditError('changed');
+      } else {
+        notifyError(writeErrorMessage(error, 'Could not save this expense. Please try again.'));
+      }
     }
   }
 
@@ -434,6 +451,30 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
     } catch (error) {
       notifyError(writeErrorMessage(error, 'Could not remove this receipt.'));
     }
+  }
+
+  // Plan B21f: names and participants that failed to load must not degrade into a form offering only "Unknown".
+  // Same ErrorState + Retry as the group, friend and event forms.
+  const failedQueries = [
+    mode === 'create' && !params.group && !params.event ? friendsQuery : null,
+    mode === 'create' && params.group ? groupQuery : null,
+    mode === 'create' && params.event ? eventQuery : null,
+    profilesQuery,
+  ].filter((query): query is NonNullable<typeof query> => query !== null && query.isError);
+  if (failedQueries.length > 0) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-10">
+        <ErrorState
+          title="Something went wrong loading the people for this expense"
+          hint='Please try again in a moment. If this keeps happening, you can report it with the "Report an issue" button.'
+          action={
+            <Button type="button" onClick={() => failedQueries.forEach((query) => void query.refetch())}>
+              Retry
+            </Button>
+          }
+        />
+      </div>
+    );
   }
 
   return (
@@ -630,6 +671,20 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
             </p>
           )}
         </div>
+
+        {editError === 'gone' && (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            This expense no longer exists, so your changes were not saved.{' '}
+            <a href={withBase('/expenses/list')} className="underline">
+              Back to expenses
+            </a>
+          </p>
+        )}
+        {editError === 'changed' && (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            This expense changed since you opened it, so your changes were not saved. Reload the page to see the latest version, then make your edit again.
+          </p>
+        )}
 
         {invariantError && (
           <p role="alert" className="text-sm font-medium text-destructive">

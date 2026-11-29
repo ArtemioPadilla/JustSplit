@@ -48,7 +48,8 @@ const { notifySuccess, notifyError } = vi.hoisted(() => ({ notifySuccess: vi.fn(
 vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 
 const { generateId } = vi.hoisted(() => ({ generateId: vi.fn(() => 'new-id') }));
-vi.mock('@/lib/data/repos/expenses', () => ({ generateId }));
+// Keep the real error classes (the form recognises them); only `generateId` is replaced.
+vi.mock('@/lib/data/repos/expenses', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/data/repos/expenses')>()), generateId }));
 
 const { useGroup, useEvent, useFriends, useProfiles, useCreateExpenseWithReceipts, useUpdateExpense, useAddReceipts, useRemoveReceipt } =
   vi.hoisted(() => ({
@@ -134,6 +135,7 @@ function makeExpense(overrides: Partial<Expense> = {}): Expense {
     memberIds: ['u1', 'u2'],
     createdBy: 'u1',
     createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-02-01T00:00:00.000Z',
     settledAt: '2026-05-02T00:00:00.000Z',
     notes: '',
     images: [],
@@ -341,9 +343,11 @@ describe('ExpenseForm — edit mode no longer needs friendship with everyone on 
     expect(screen.queryByText(/only someone who is friends with everyone/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /save changes/i })).not.toBeDisabled();
 
+    await user.type(screen.getByLabelText(/description/i), '!');
     await user.click(screen.getByRole('button', { name: /save changes/i }));
     await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledTimes(1));
-    expect(updateMutateAsync.mock.calls[0]![0].patch.memberIds.slice().sort()).toEqual(['u1', 'u2']);
+    // The membership is not part of the patch: the row keeps the members it has (plan B21f sends only changes).
+    expect(updateMutateAsync.mock.calls[0]![0].patch).toEqual({ description: 'Tacos!' });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     location.restore();
   });
@@ -383,10 +387,11 @@ describe('ExpenseForm — edit mode no longer needs friendship with everyone on 
     const user = userEvent.setup();
     render(<ExpenseForm mode="edit" expense={expense} />);
     await screen.findByRole('checkbox', { name: 'Caro' });
+    await user.type(screen.getByLabelText(/description/i), '!');
     await user.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledTimes(1));
-    expect(updateMutateAsync.mock.calls[0]![0].patch.memberIds.slice().sort()).toEqual(['u1', 'u2', 'u3']);
+    expect(updateMutateAsync.mock.calls[0]![0].patch).not.toHaveProperty('memberIds');
     location.restore();
   });
 
@@ -400,10 +405,12 @@ describe('ExpenseForm — edit mode no longer needs friendship with everyone on 
     const user = userEvent.setup();
     render(<ExpenseForm mode="edit" expense={expense} />);
     await screen.findByRole('checkbox', { name: 'Ana' });
+    await user.type(screen.getByLabelText(/description/i), '!');
     await user.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledTimes(1));
-    expect(updateMutateAsync.mock.calls[0]![0].patch.memberIds.slice().sort()).toEqual(['u1', 'u2']);
+    // The membership is not part of the patch: the row keeps the members it has (plan B21f sends only changes).
+    expect(updateMutateAsync.mock.calls[0]![0].patch).toEqual({ description: 'Tacos!' });
     location.restore();
   });
 });
@@ -470,23 +477,99 @@ describe('ExpenseForm — create ordering', () => {
 });
 
 describe('ExpenseForm — edit mode', () => {
-  it('never includes settledAt in the update patch (a partial patch preserves it)', async () => {
+  it('sends only the fields the person changed, with the updatedAt it loaded, and never settledAt', async () => {
     const location = stubLocationAssign();
     const expense = makeExpense();
     const user = userEvent.setup();
     render(<ExpenseForm mode="edit" expense={expense} />);
     await screen.findByRole('checkbox', { name: 'Ana' });
 
+    const description = screen.getByLabelText(/description/i);
+    await user.clear(description);
+    await user.type(description, 'Tacos al pastor');
     await user.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledTimes(1));
     const call = updateMutateAsync.mock.calls[0]![0];
     expect(call.id).toBe('e1');
-    expect(call.patch).not.toHaveProperty('settledAt');
-    expect(call.patch.description).toBe('Tacos');
+    expect(call.patch).toEqual({ description: 'Tacos al pastor' });
+    expect(call.expectedUpdatedAt).toBe('2026-02-01T00:00:00.000Z');
     location.restore();
   });
 
+  it('saving with nothing changed writes nothing and goes back to the expense', async () => {
+    const location = stubLocationAssign();
+    const user = userEvent.setup();
+    render(<ExpenseForm mode="edit" expense={makeExpense()} />);
+    await screen.findByRole('checkbox', { name: 'Ana' });
+
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(location.assign).toHaveBeenCalledWith('/expenses/e1'));
+    expect(updateMutateAsync).not.toHaveBeenCalled();
+    location.restore();
+  });
+
+  it('an expense deleted elsewhere says so, with a way back to the list, and never claims it saved', async () => {
+    const { ExpenseNotFoundError } = await import('@/lib/data/repos/expenses');
+    updateMutateAsync.mockRejectedValueOnce(new ExpenseNotFoundError('e1'));
+    const location = stubLocationAssign();
+    const user = userEvent.setup();
+    render(<ExpenseForm mode="edit" expense={makeExpense()} />);
+    await screen.findByRole('checkbox', { name: 'Ana' });
+
+    await user.type(screen.getByLabelText(/description/i), '!');
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/no longer exists/i);
+    expect(screen.getByRole('link', { name: /back to expenses/i })).toHaveAttribute('href', '/expenses/list');
+    expect(notifySuccess).not.toHaveBeenCalled();
+    expect(location.assign).not.toHaveBeenCalled();
+    location.restore();
+  });
+
+  it('an expense changed elsewhere asks the person to reload and review, keeping what they typed', async () => {
+    const { ExpenseConflictError } = await import('@/lib/data/repos/expenses');
+    updateMutateAsync.mockRejectedValueOnce(new ExpenseConflictError('e1'));
+    const location = stubLocationAssign();
+    const user = userEvent.setup();
+    render(<ExpenseForm mode="edit" expense={makeExpense()} />);
+    await screen.findByRole('checkbox', { name: 'Ana' });
+
+    await user.type(screen.getByLabelText(/description/i), '!');
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/changed since you opened it/i);
+    expect(screen.getByLabelText(/description/i)).toHaveValue('Tacos!');
+    expect(notifySuccess).not.toHaveBeenCalled();
+    expect(location.assign).not.toHaveBeenCalled();
+    location.restore();
+  });
+});
+
+describe('ExpenseForm — friends or profiles that failed to load (plan B21f)', () => {
+  it('create: shows an error with Retry instead of a form that only offers "Unknown"', async () => {
+    const refetch = vi.fn();
+    useFriends.mockReturnValue({ data: undefined, isSuccess: false, isError: true, refetch });
+    const user = userEvent.setup();
+    render(<ExpenseForm mode="create" />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/something went wrong loading/i);
+    expect(screen.queryByRole('button', { name: /save expense/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /retry/i }));
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('create: a failed names lookup is the same error, not "Unknown" people', async () => {
+    const refetch = vi.fn();
+    useProfiles.mockReturnValue({ data: undefined, isError: true, refetch });
+    render(<ExpenseForm mode="create" />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/something went wrong loading/i);
+  });
+});
+
+describe('ExpenseForm — edit mode (continued)', () => {
   it('re-materializes splits when the amount changes', async () => {
     const location = stubLocationAssign();
     const expense = makeExpense();
