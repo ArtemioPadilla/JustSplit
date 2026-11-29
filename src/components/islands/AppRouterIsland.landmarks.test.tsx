@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
+import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
@@ -13,6 +14,10 @@ import { render, screen } from '@testing-library/react';
  * `ExpenseDetailView` is replaced by what it renders for a missing row (plan B19d:
  * including its own sr-only h1, so the page has exactly one level-1 heading).
  */
+vi.mock('./AuthIsland', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <div data-testid="auth-island">{children}</div>,
+}));
+
 vi.mock('./routes/ExpenseDetailView', async () => {
   const { default: NotFoundView } = await import('./routes/NotFoundView');
   // Like the real view: its own sr-only h1 (the page heading), then the not-found message under it.
@@ -45,5 +50,13 @@ describe('AppRouterIsland landmarks (plan A7)', () => {
     render(<AppRouterIsland />);
     expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
+  });
+});
+
+describe('AppRouterIsland not-found shell (plan B21g)', () => {
+  it('mounts the auth bridge so the header resolves the session', () => {
+    window.history.replaceState(null, '', '/definitely/not/a/route');
+    render(<AppRouterIsland />);
+    expect(screen.getByTestId('auth-island')).toBeInTheDocument();
   });
 });
