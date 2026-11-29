@@ -423,4 +423,24 @@ describe('DashboardIsland — offline (plan B19c)', () => {
     const { updateProfile } = await import('@/stores/auth');
     await expect(updateProfile({ name: 'x' })).rejects.toBeInstanceOf(OfflineWriteError);
   });
+
+  it('keeps the cached dashboard with a notice when a refresh or the profile lookup fails offline (B21e)', async () => {
+    useExpenses.mockReturnValue({
+      data: [makeExpense({ id: 'exp1', description: 'Dinner', amount: 50, paidBy: 'u1', date: '2026-05-10' })],
+      isError: false,
+      isStale: true,
+      isRetrying: false,
+      refetch: vi.fn(),
+    });
+    useEvents.mockReturnValue({ data: [], isError: false, isRetrying: false, refetch: vi.fn() });
+    useSettlements.mockReturnValue({ data: [], isError: false, isRetrying: false, refetch: vi.fn() });
+    useProfiles.mockReturnValue({ data: undefined, isError: true, isFetching: false, refetch: vi.fn() });
+
+    render(<DashboardIsland />);
+    emit(USER);
+
+    expect(await screen.findByText('Dinner')).toBeInTheDocument();
+    expect(screen.getByText(/showing saved data/i)).toBeInTheDocument();
+    expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();
+  });
 });
