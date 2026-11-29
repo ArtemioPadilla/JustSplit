@@ -1,3 +1,4 @@
+import StaleDataNotice from './StaleDataNotice';
 import * as React from 'react';
 import { PlusIcon } from 'lucide-react';
 import { useStore } from '@nanostores/react';
@@ -96,7 +97,10 @@ function ExpenseListContent() {
   const profilesQuery = useProfiles(participantIds);
   const userNames = React.useMemo(() => names(profilesQuery.data), [profilesQuery.data]);
 
-  const isError = Boolean(expensesQuery.isError || eventsQuery.isError || profilesQuery.isError);
+  // Names are a nicety: a failed profile lookup must not hide rows we already have (B21e), so it
+  // only feeds the stale notice. `isError` from the live hooks already means "failed AND nothing cached".
+  const isError = Boolean(expensesQuery.isError || eventsQuery.isError);
+  const isStale = Boolean(expensesQuery.isStale || eventsQuery.isStale || profilesQuery.isError);
   const isRetrying = Boolean(expensesQuery.isRetrying || eventsQuery.isRetrying || profilesQuery.isFetching);
   function handleRetry() {
     expensesQuery.refetch();
@@ -160,6 +164,7 @@ function ExpenseListContent() {
 
   return (
     <div className="flex flex-col gap-4">
+      {isStale && <StaleDataNotice />}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-wrap items-end gap-4">
           <CurrencySelector value={displayCurrency} onChange={setDisplayCurrency} label="Display currency" id="expense-list-currency" />
