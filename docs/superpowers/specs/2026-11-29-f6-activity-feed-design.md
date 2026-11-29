@@ -1,6 +1,6 @@
 # F6 — Activity feed: who added, changed or removed what — Design spec
 
-**Status:** proposed (2026-11-29) · **Owner:** @ArtemioPadilla · **Roadmap:** `docs/planning/2026-12-feature-roadmap.md` (rank **6 of 9**) · **Track:** F (issue ids `F6a`…) · **Requires (phase 2):** proposed ADR 0021, an amendment to spec D10's server-code allowance
+**Status:** proposed (2026-11-29) · **Owner:** @ArtemioPadilla · **Roadmap:** `docs/planning/2026-12-feature-roadmap.md` (rank **6 of 9**) · **Track:** F (issue ids `F6a`…) · **Requires (phase 2):** proposed ADR 0027, an amendment to spec D10's server-code allowance
 
 > Design only; no application code changed. Phase 1 needs no schema change. Phase 2 adds an
 > append-only audit table written by triggers.
@@ -101,7 +101,7 @@ revoke insert, update, delete on public.activity from anon, authenticated;
 - Realtime: added to the publication, so the feed live-updates. Not a SchemaMap collection for writes. It is
   read through the adapter's query path (read-only SchemaMap entry; `batch_write` has **no** arm, and a
   test asserts it).
-- **The spec D10 amendment** (ADR 0021): a trigger that writes a non-business, append-only audit row. It
+- **The spec D10 amendment** (ADR 0027): a trigger that writes a non-business, append-only audit row. It
   never creates or mutates business rows. It is the audit counterpart of the existing guard triggers.
 
 ### 4.3 Account deletion
@@ -146,7 +146,7 @@ Tier 1 for F6a; tier 2 for F6b.
 | Risk | Mitigation |
 |---|---|
 | Trigger cost on every write | One insert per row change; `batch_write` of N rows writes N activity rows; measured in the RLS/contract job; acceptable at JustSplit's scale |
-| Trigger bug blocks business writes | The trigger never raises. It catches its own exceptions and is tested with failure injection, so a logging failure must not lose an expense. A logging gap is acceptable and visible. ADR 0021 records the trade-off |
+| Trigger bug blocks business writes | The trigger never raises. It catches its own exceptions and is tested with failure injection, so a logging failure must not lose an expense. A logging gap is acceptable and visible. ADR 0027 records the trade-off |
 | Leaking fields through `summary` | A whitelist and a test that inserts a row with every column set and asserts the summary keys |
 | Deleted-row visibility to former members | `member_ids` = old ∪ new is intended. Documented |
 
@@ -170,7 +170,7 @@ Tier 1 for F6a; tier 2 for F6b.
 - [ ] Tests: ordering, grouping by local day, edited threshold, filters, "new since" marker
 - [ ] Acceptance: §9 item 1
 
-### F6b. ADR 0021 + migration: `activity` table and `log_activity()` triggers (`risk:high`, `tdd-tier:strict`)
+### F6b. ADR 0027 + migration: `activity` table and `log_activity()` triggers (`risk:high`, `tdd-tier:strict`)
 - [ ] Table, policy, triggers on the four tables, whitelist summary, retention, Realtime
 - [ ] RLS suite; failure-injection test (the logging error does not abort the business write); summary key test
 - [ ] Stakeholder Analysis (actor, other members, a removed member, a deleted account)

@@ -309,7 +309,7 @@ Tier: F1a/F1b are tier 1 (items 1, 7, 8); F1c is tier 2 (`risk:high`: new table 
 ### F1c. (owner decision §11.2) In-app reminder notes (`risk:high`, `tdd-tier:strict`)
 - [ ] Migration `<next timestamp>_reminders.sql` (dbmate, `db/migrations/`): table, policies, `guard_reminders`, unique index, Realtime,
       `batch_write` arm; SchemaMap entry + contract test
-- [ ] B2b RLS cases (§4.2); ADR `0018-in-app-reminders.md` with Stakeholder Analysis (creditor,
+- [ ] B2b RLS cases (§4.2); ADR `0024-in-app-reminders.md` with Stakeholder Analysis (creditor,
       debtor, partner in a controlling relationship, group admin)
 - [ ] `repos/reminders.ts` (`send`, `dismiss`, `withdraw`, each `assertOnline()` first);
       `useIncomingReminders()`; dashboard `ReminderCard`; mute list in Profile → Notifications

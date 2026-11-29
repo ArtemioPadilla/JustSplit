@@ -244,7 +244,7 @@ Tier 2 for F3a (`risk:high`, new table); tier 1 for the rest.
 ## 10. Implementation plan (issues)
 
 ### F3a. Migration + ADR: `expense_templates`, the period unique index (`risk:high`, `tdd-tier:strict`)
-- [ ] ADR `0019-expense-templates-and-recurrence.md` (records the §4.4 decision and amends ADR 0010 if accepted);
+- [ ] ADR `0025-expense-templates-and-recurrence.md` (records the §4.4 decision and amends ADR 0010 if accepted);
       Stakeholder Analysis (payer, other members, a member who left)
 - [ ] Migration (next timestamped file): table, policies, guard, Realtime, `batch_write` arm, the
       `expenses_template_period_uniq` index; SchemaMap + contract tests

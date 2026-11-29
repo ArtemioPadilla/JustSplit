@@ -1,6 +1,6 @@
 # F2 — Invite to a group by link — Design spec
 
-**Status:** proposed (2026-11-29) · **Owner:** @ArtemioPadilla · **Roadmap:** `docs/planning/2026-12-feature-roadmap.md` (rank **2 of 9**) · **Track:** F (issue ids `F2a`…) · **Sketches:** `docs/design/sketches/f2-invite-by-link/` · **Requires:** a new ADR (proposed `0017`), because it amends spec D10's "nothing that creates or mutates business rows" and refines ADR 0006
+**Status:** proposed (2026-11-29) · **Owner:** @ArtemioPadilla · **Roadmap:** `docs/planning/2026-12-feature-roadmap.md` (rank **2 of 9**) · **Track:** F (issue ids `F2a`…) · **Sketches:** `docs/design/sketches/f2-invite-by-link/` · **Requires:** a new ADR (proposed `0023`), because it amends spec D10's "nothing that creates or mutates business rows" and refines ADR 0006
 
 > Design only; no application code changed. This is the largest and highest-risk feature in the
 > roadmap, and the only one that **must** add server-side code (three `security definer` functions).
@@ -171,7 +171,7 @@ same as an unknown id.
 
 **What this amends.** Spec D10 says server code is limited to authorization triggers, `batch_write`
 and the profile functions, "nothing that creates or mutates business rows". `redeem_group_invite`
-mutates `expense_groups.member_ids`. Proposed ADR 0017 records:
+mutates `expense_groups.member_ids`. Proposed ADR 0023 records:
 - **Why it is still authorization, not business logic.** It is the server-side half of a capability
   check (possession of a secret an admin minted). The only mutation it performs is the one an
   admin could perform directly. It bypasses exactly one rule, "a new member must be an accepted friend of the
@@ -232,7 +232,7 @@ bigger amendment, recorded in §11.3 as a separate decision.
 | 3 | Asymmetric persistence | Links expire (7 days by default, 30 max) and have a use cap. Admins see and revoke them. There is no re-nagging an invitee who did not join, and JustSplit never contacts the invitee: the admin's own share sheet does. |
 | 4 | Borrowed credibility | The preview shows "Ana invited you" from the group's denormalised display name. It does not show a verified badge, because names are user-chosen (copy: "Names are chosen by each person"). |
 | 5 | Emotional cues | No FOMO copy ("Your friends are waiting!"). The neutral welcome callout. |
-| 6 | Surveillance | `invitedBy` and "joined via link" are visible to admins, the stated purpose of story 4. No click tracking: a preview that is never redeemed is not recorded, except in the rate-limit table (uid + time, deleted with the account; the purpose is stated in ADR 0017). |
+| 6 | Surveillance | `invitedBy` and "joined via link" are visible to admins, the stated purpose of story 4. No click tracking: a preview that is never redeemed is not recorded, except in the rate-limit table (uid + time, deleted with the account; the purpose is stated in ADR 0023). |
 | 7 | Vulnerable groups | A forwarded link could add a stranger to a household group that exposes rent and utility amounts. Mitigated by *Ask me to approve* (the default for couple/household), the use cap and expiry, and the joiner seeing nothing past until shared. Someone added by a controlling partner can still leave (ADR 0013 lifecycle). |
 | 8 | Unintended-but-predictable outcomes | *Link posted publicly*: the use cap, expiry, revoke and approve mode. *Brute force*: 128-bit token, hash-only storage, per-caller rate limit. *Social pressure to join*: the invitee sees no member list before joining, so no "your friends are here" pressure. *Admin mints a link to bypass a friend's refusal of a friend request*: joining is the invitee's own act, so this is not a bypass. |
 
@@ -267,12 +267,12 @@ Tier 2 for F2a/F2b (`risk:high`); tier 1 for F2c/F2d.
    precache.
 8. axe has no violations; the `test:live` walk covers create link → (second browser context) join;
    overflow and invariants pass at 375px.
-9. `npm run check`, `test:rls` and `check:offline` are green. ADR 0017 is merged before F2a deploys.
+9. `npm run check`, `test:rls` and `check:offline` are green. ADR 0023 is merged before F2a deploys.
 
 ## 10. Implementation plan (issues)
 
-### F2a. ADR 0017 + migration: `group_invites`, `group_join_requests`, definer functions (`risk:high`, `tdd-tier:strict`)
-- [ ] ADR `0017-group-invite-links.md`: the spec D10 amendment (§4.2), the hash-only token,
+### F2a. ADR 0023 + migration: `group_invites`, `group_join_requests`, definer functions (`risk:high`, `tdd-tier:strict`)
+- [ ] ADR `0023-group-invite-links.md`: the spec D10 amendment (§4.2), the hash-only token,
       fragment links, rate limit, what the functions never do, rejected alternatives (admin approves
       every click with no direct mode; friendship-on-join; placeholder members; a public
       `/join` read policy); Stakeholder Analysis (admin, invitee, existing members, a stranger

@@ -1,6 +1,6 @@
 # F8 — Multiple payers per expense — Design spec
 
-**Status:** proposed (2026-11-29) · **Owner:** @ArtemioPadilla · **Roadmap:** `docs/planning/2026-12-feature-roadmap.md` (rank **8 of 9**) · **Track:** F (issue ids `F8a`…) · **Requires:** proposed ADR 0023 (schema + policy change on `expenses`; refines ADR 0014's ledger pairing)
+**Status:** proposed (2026-11-29) · **Owner:** @ArtemioPadilla · **Roadmap:** `docs/planning/2026-12-feature-roadmap.md` (rank **8 of 9**) · **Track:** F (issue ids `F8a`…) · **Requires:** proposed ADR 0029 (schema + policy change on `expenses`; refines ADR 0014's ledger pairing)
 
 > Design only; no application code changed. Of all nine features this touches the most code: 29
 > non-test modules read `paidBy` today.
@@ -132,7 +132,7 @@ Tier 2 (`risk:high`: policy change on a money table).
 
 ## 10. Implementation plan (issues)
 
-### F8a. ADR 0023 + migration: `expenses.payers`, `payers_ok`, policy updates (`risk:high`, `tdd-tier:strict`)
+### F8a. ADR 0029 + migration: `expenses.payers`, `payers_ok`, policy updates (`risk:high`, `tdd-tier:strict`)
 - [ ] Column, check function, insert/update/delete policies, ADR 0013 §D extension; SchemaMap
       `columnMap`; contract test for `batch_write` update; RLS suite cases; Stakeholder Analysis
 

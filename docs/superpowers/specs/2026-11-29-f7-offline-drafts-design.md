@@ -1,6 +1,6 @@
 # F7 — Expense drafts on this device (offline-friendly, never queued) — Design spec
 
-**Status:** proposed (2026-11-29) · **Owner:** @ArtemioPadilla · **Roadmap:** `docs/planning/2026-12-feature-roadmap.md` (rank **7 of 9**) · **Track:** F (issue ids `F7a`…) · **ADR 0015 position:** **respects it**; proposes a clarifying addendum (proposed ADR 0022) that a device-local draft is not a write
+**Status:** proposed (2026-11-29) · **Owner:** @ArtemioPadilla · **Roadmap:** `docs/planning/2026-12-feature-roadmap.md` (rank **7 of 9**) · **Track:** F (issue ids `F7a`…) · **ADR 0015 position:** **respects it**; proposes a clarifying addendum (proposed ADR 0028) that a device-local draft is not a write
 
 > Design only; no application code changed. This is **not** an offline write queue. Nothing is
 > ever sent without the person pressing Save while online.
@@ -107,7 +107,7 @@ client check only explains in advance what Postgres would reject.
 | "Durable queue must survive sign-out and account switching" | Uid-scoped, with an explicit choice at sign-out |
 | "A silent queue is the failure mode" | Nothing is silent: an explicit save, a visible list, an explicit submit |
 
-The proposed ADR 0022 is a short addendum: "A device-local draft that is never sent automatically is not a
+The proposed ADR 0028 is a short addendum: "A device-local draft that is never sent automatically is not a
 write. `assertOnline()` does not apply to it. The coverage test exempts `src/lib/drafts.ts` with that
 reason." The coverage test's exemption list requires a reason per entry, by design.
 
@@ -150,7 +150,7 @@ Tier 1 (`risk:high` is not triggered: no schema or RLS change. Owner may still l
 
 | Risk | Mitigation |
 |---|---|
-| Perceived as an ADR 0015 reversal | Proposed ADR 0022 addendum, owner sign-off before F7a |
+| Perceived as an ADR 0015 reversal | Proposed ADR 0028 addendum, owner sign-off before F7a |
 | iOS Safari evicts IndexedDB after 7 days without a visit (ITP) | Documented in help, `storage.persist()` requested; drafts are a convenience, not a guarantee |
 | Schema drift after an app update | `schemaVersion` + `safeParse` with partial recovery |
 | Bundle size | The `drafts.ts` module is small. The Drafts tab chunk is lazy, and `check:budgets` stays green without raising a budget |
@@ -170,7 +170,7 @@ Tier 1 (`risk:high` is not triggered: no schema or RLS change. Owner may still l
 
 ## 10. Implementation plan (issues)
 
-### F7a. ADR 0022 addendum + `src/lib/drafts.ts` (`tdd-tier:strict`)
+### F7a. ADR 0028 addendum + `src/lib/drafts.ts` (`tdd-tier:strict`)
 - [ ] ADR text (§4.3); `drafts.ts` (IndexedDB via `idb-keyval`-sized helper or a 1-file wrapper; uid scoping;
       AES-GCM if accepted; cap; schemaVersion); coverage-test exemption with reason; `resetLocalData` hook
 - [ ] Tests with `fake-indexeddb`: scoping, cap, encryption round trip, safeParse recovery

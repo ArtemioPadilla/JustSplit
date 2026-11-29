@@ -92,7 +92,7 @@ Now ──► audit fixes (other session, src/) ── cutover gates (B21, B22)
           │
 Wave 1 ── F1a → F1b                    (no schema; can start right after the audit merges)
           F9a → F9b                    (no schema; small; parallel)
-Wave 2 ── F2a → F2b → F2c → F2d        (risk:high; ADR 0017 first)
+Wave 2 ── F2a → F2b → F2c → F2d        (risk:high; ADR 0023 first)
           F4a → F4b → F4c              (risk:high; after F1b for the share toggle)
 Wave 3 ── F3a → F3b → F3c → F3d        (risk:high; decide F3 §11.1 vs Track D D9/D11 first)
           F5a → F5b                    (no schema)
@@ -114,15 +114,17 @@ the issue is filed.
 
 ### ADR numbers proposed (0009 and 0010 stay reserved by the migration plan)
 
+Renumbered 2026-11-29: the B21a–B21l audit fixes took 0017–0022 (merged in #72), so Track F starts at 0023.
+
 | ADR | Topic | Feature |
 |---|---|---|
-| 0017 | Group invite links (definer functions; spec D10 amendment) | F2 |
-| 0018 | In-app reminders | F1c (optional) |
-| 0019 | Expense templates and recurrence (and the ADR 0010 amendment if accepted) | F3 |
-| 0020 | Payment methods and `find_payment_methods` | F4 |
-| 0021 | Activity audit table and triggers (spec D10 amendment) | F6b |
-| 0022 | Device drafts are not writes (ADR 0015 addendum) | F7 |
-| 0023 | Multiple payers (`expenses.payers`, ADR 0014 refinement) | F8 |
+| 0023 | Group invite links (definer functions; spec D10 amendment) | F2 |
+| 0024 | In-app reminders | F1c (optional) |
+| 0025 | Expense templates and recurrence (and the ADR 0010 amendment if accepted) | F3 |
+| 0026 | Payment methods and `find_payment_methods` | F4 |
+| 0027 | Activity audit table and triggers (spec D10 amendment) | F6b |
+| 0028 | Device drafts are not writes (ADR 0015 addendum) | F7 |
+| 0029 | Multiple payers (`expenses.payers`, ADR 0014 refinement) | F8 |
 
 Numbers are assigned in merge order. If the order changes, renumber the ADR files, not the features.
 

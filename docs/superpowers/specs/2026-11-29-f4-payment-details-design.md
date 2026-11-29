@@ -136,7 +136,7 @@ a group, event, expense or friendship with."
 
 **Spec D10 relationship**: this is a profile-lookup function of the same family as
 `find_profiles_by_ids`. It mutates nothing (beyond the rate-limit table), so it fits the existing allowance.
-Proposed ADR 0020 records it.
+Proposed ADR 0026 records it.
 
 ## 5. Offline behaviour
 
@@ -197,7 +197,7 @@ Tier 2 for F4a/F4b (`risk:high`: new table + definer function, sensitive data).
 
 ## 10. Implementation plan (issues)
 
-### F4a. Migration + ADR 0020: `payment_methods`, `find_payment_methods` (`risk:high`, `tdd-tier:strict`)
+### F4a. Migration + ADR 0026: `payment_methods`, `find_payment_methods` (`risk:high`, `tdd-tier:strict`)
 - [ ] Table, own-row policies, `payment_value_ok`, function, rate-limit table, grants; down section
 - [ ] ADR with Stakeholder Analysis (creditor, debtor, co-member who owes nothing, ex-partner still in a
       group); RLS suite cases (§9 item 6)
