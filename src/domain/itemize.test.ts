@@ -107,3 +107,34 @@ describe('explainShare', () => {
     expect(explainShare(dinner, [service10], 'Q').total).toBe(0);
   });
 });
+
+describe('B21 money rules (ADR 0018 no negative split, ADR 0020 currency units)', () => {
+  it('refuses a split where an equal discount would give someone a negative share', () => {
+    const items = [item('water', 1, ['A']), item('steak', 19, ['B'])];
+    const disc: ItemExtra = { kind: 'discount', mode: 'amount', value: 4, distribution: 'equal' };
+    expect(reconcile(items, [disc], 16).difference).toBe(0);
+    expect(() => itemsToSplits(items, [disc], 16, 'B')).toThrow(/negative/i);
+  });
+
+  it('allocates whole yen for JPY, still summing to the amount', () => {
+    const r = itemsToSplits([item('sushi', 1000, ['A', 'B', 'C'])], [], 1000, 'A', 'JPY');
+    expect(byUser(r.splits)).toEqual({ A: 334, B: 333, C: 333 });
+    expect(r.splits.every((s) => Number.isInteger(s.amount))).toBe(true);
+  });
+
+  it('rounds a percentage extra to whole yen', () => {
+    const items = [item('ramen', 999, ['A', 'B'])];
+    expect(reconcile(items, [service10], 1099, 'JPY')).toEqual({ itemsTotal: 999, extrasTotal: 100, total: 1099, difference: 0 });
+    const r = itemsToSplits(items, [service10], 1099, 'A', 'JPY');
+    expect(r.splits.every((s) => Number.isInteger(s.amount))).toBe(true);
+    expect(r.splits.reduce((s, x) => s + x.amount, 0)).toBe(1099);
+  });
+
+  it('refuses a fraction of a yen instead of rounding it away', () => {
+    expect(() => itemsToSplits([item('gum', 10.5, ['A'])], [], 10.5, 'A', 'JPY')).toThrow(/whole/i);
+  });
+
+  it('keeps cents for a two-decimal currency by default', () => {
+    expect(byUser(itemsToSplits([item('x', 10, ['A', 'B', 'C'])], [], 10, 'A').splits)).toEqual({ A: 3.34, B: 3.33, C: 3.33 });
+  });
+});

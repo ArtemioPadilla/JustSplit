@@ -39,3 +39,14 @@ describe('ItemsSchema', () => {
     expect(ItemsSchema.safeParse(make(101)).success).toBe(false);
   });
 });
+
+describe('amount bounds (B21c, ADR 0020: MAX_AMOUNT = numeric(14,2))', () => {
+  it('accepts MAX_AMOUNT and rejects anything above it', () => {
+    expect(ItemSchema.safeParse({ ...item, amount: 999999999999.99 }).success).toBe(true);
+    expect(ItemSchema.safeParse({ ...item, amount: 1e12 }).success).toBe(false);
+  });
+  it('rejects a fixed extra above MAX_AMOUNT', () => {
+    const fixedExtra = { kind: 'tip', mode: 'amount', value: 1e12, distribution: 'equal' };
+    expect(ItemExtraSchema.safeParse(fixedExtra).success).toBe(false);
+  });
+});
