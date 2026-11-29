@@ -48,7 +48,7 @@ Tiramisu                 7.50   [C]
 Subtotal  47.50
 Tax / service / tip   [ 10 % ▾ | amount ]   shared in proportion to each person's items
 Total     52.25   (receipt total: 52.25 ✓)
-Per person: Ana 21.26 · Beto 21.26 · Carla 6.13 · Dani 3.60
+Per person: Ana 18.70 · Beto 18.70 · Carla 11.55 · Dani 3.30
 ```
 
 - Lines: name (optional, defaults to "Item 1"), quantity × unit price or a line amount, and
