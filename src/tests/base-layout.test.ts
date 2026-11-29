@@ -111,9 +111,10 @@ describe('BaseLayout.astro app nav and skip link (plan B6b)', () => {
   });
 
   it('keeps the skip link visually hidden until focused, then visible', () => {
-    const line = src.split('\n').find((l) => l.includes('href="#main-content"')) ?? '';
-    expect(line).toMatch(/sr-only/);
-    expect(line).toMatch(/focus:not-sr-only/);
+    // The whole opening tag: Prettier may wrap its attributes over several lines.
+    const tag = /<a\b[^>]*href="#main-content"[^>]*>/.exec(src)?.[0] ?? '';
+    expect(tag).toMatch(/sr-only/);
+    expect(tag).toMatch(/focus:not-sr-only/);
   });
 });
 
@@ -149,7 +150,7 @@ describe('BaseLayout.astro PWA wiring (plan B19)', () => {
         .find((l) => l.includes(`<${island}`) && l.includes('client:idle'));
       expect(mount, `expected <${island} client:idle`).toBeTruthy();
       const before = src.slice(Math.max(0, src.indexOf(mount!) - 900), src.indexOf(mount!));
-      expect(before, `${island} must sit under !marketing`).toMatch(/\{!marketing && \(/);
+      expect(before, `${island} must sit under !marketing`).toMatch(/\{\s*!marketing\s*&&\s*\(/);
     }
   });
 });
