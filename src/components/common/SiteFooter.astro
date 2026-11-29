@@ -15,7 +15,8 @@ const year = new Date().getFullYear();
     <nav aria-label="Footer" class="flex flex-wrap gap-4">
       <a href={withBase('/about')} class="hover:text-foreground">About</a>
       <a href={withBase('/help')} class="hover:text-foreground">Help</a>
-      <a href={REPO_URL} rel="noopener" class="hover:text-foreground">GitHub</a>
+      <a href={withBase('/privacy')} class="hover:text-foreground">Privacy</a>
+      <a href={withBase('/terms')} class="hover:text-foreground">Terms</a>
       <a href={`${REPO_URL}/issues/new/choose`} rel="noopener" class="hover:text-foreground">Report an issue</a>
       <a href="https://github.com/ArtemioPadilla/inceptor" rel="noopener" class="hover:text-foreground">Built with Inceptor</a>
     </nav>

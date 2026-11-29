@@ -8,7 +8,7 @@ import ToasterIsland from '../components/islands/ToasterIsland';
 import OfflineBanner from '../components/islands/OfflineBanner';
 import UpdateToast from '../components/islands/UpdateToast';
 import { withBase } from '../lib/href';
-import { SITE } from '../lib/site-meta';
+import { SITE, SITE_ORIGIN } from '../lib/site-meta';
 import { jsonLd } from '../lib/json-ld';
 
 interface Props {
@@ -49,11 +49,17 @@ const {
   title = SITE.name,
   description = SITE.description,
   lang = 'en',
-  noindex = false,
+  noindex: noindexProp = false,
   jsonLd: extraJsonLd = [],
   marketing = false,
   appNav = false,
 } = Astro.props;
+
+// Signed-in app shells redirect a visitor to /landing/ and have nothing to index,
+// so `appNav` implies noindex (B21j). Only indexable pages get a canonical URL,
+// the WebApplication JSON-LD and the sitemap entry (site.config.mjs).
+const noindex = noindexProp || appNav;
+const indexable = !noindex;
 
 // Canonical URL — Astro.site + the current path (falls back to null in dev
 // without --site or a configured `site`). Feeds the JSON-LD "url" below.
@@ -64,7 +70,8 @@ const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).toStri
 // Pages that need additional structured data (e.g. a future blog post's
 // Article block) pass it through the `jsonLd` prop; it's appended, not
 // replaced.
-const jsonLdBlocks: Record<string, unknown>[] = [
+// Closed source: no licence or SoftwareSourceCode claim belongs in this block.
+const jsonLdBlocks: Record<string, unknown>[] = !indexable ? [] : [
   {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
@@ -73,9 +80,14 @@ const jsonLdBlocks: Record<string, unknown>[] = [
     ...(canonicalUrl ? { url: canonicalUrl } : {}),
     applicationCategory: 'FinanceApplication',
     operatingSystem: 'Web',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   },
   ...extraJsonLd,
 ];
+
+// Social unfurl card (B21j): an absolute image URL built from the site origin,
+// 1200x630 as WhatsApp, Slack, iMessage and X expect.
+const ogImage = new URL(withBase('/og-image.png'), Astro.site ?? SITE_ORIGIN).toString();
 ---
 <!doctype html>
 <html lang={lang}>
@@ -86,6 +98,15 @@ const jsonLdBlocks: Record<string, unknown>[] = [
           const s = localStorage.getItem('theme');
           const d = window.matchMedia('(prefers-color-scheme: dark)').matches;
           if (s === 'dark' || (s === null && d)) document.documentElement.classList.add('dark');
+          if (s === 'dark' || s === 'light') {
+            // An explicit choice beats the OS scheme: pin the browser-chrome colour.
+            document.addEventListener('DOMContentLoaded', function () {
+              document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+                m.removeAttribute('media');
+                m.setAttribute('content', s === 'dark' ? '#171717' : '#124d8c');
+              });
+            });
+          }
         } catch (_) {}
       })();
     </script>
@@ -126,8 +147,24 @@ const jsonLdBlocks: Record<string, unknown>[] = [
         linked, so browsers never saw the app as installable. */}
     <link rel="manifest" href={withBase('/manifest.webmanifest')} />
     <link rel="apple-touch-icon" href={withBase('/apple-touch-icon.png')} />
-    {/* JustSplit navy (plan B6) — matches --color-primary-600 in global.css. */}
-    <meta name="theme-color" content="#124d8c" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${SITE.name}: split expenses fairly`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    {/* Browser chrome follows the colour scheme (B21j): JustSplit navy
+        (--color-primary-600 in global.css) in light, the dark page background in
+        dark. The theme store re-pins both when the user overrides the scheme. */}
+    <meta name="theme-color" content="#124d8c" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)" />
     {jsonLdBlocks.map((block) => (
       <script type="application/ld+json" set:html={jsonLd(block)} />
     ))}

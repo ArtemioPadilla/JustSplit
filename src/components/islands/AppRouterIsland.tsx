@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { matchRoute, type RouteMatch, type RouteName } from '@/lib/app-routes';
 import { createDisposer } from '@/lib/disposer';
+import { routeTitle } from '@/lib/document-title';
 import { Skeleton } from '@/components/ui/skeleton';
 import ErrorBoundary from './ErrorBoundary';
 import NotFoundView from './routes/NotFoundView';
@@ -96,6 +97,11 @@ export default function AppRouterIsland() {
     d.on(window, 'popstate', () => setMatch(current()));
     return d.dispose;
   }, []);
+
+  // The shell's prerendered title is generic; each route names itself (WCAG 2.4.2).
+  React.useEffect(() => {
+    document.title = routeTitle(match.name);
+  }, [match.name]);
 
   if (match.name === 'not-found' || !match.id) {
     // The session loads lazily, after the page: AuthIsland pulls in supabase-js, which a public page must not
