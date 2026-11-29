@@ -65,7 +65,7 @@ describe('LoginForm — happy path', () => {
   });
 
   it('shows an error message and does not redirect when signIn rejects', async () => {
-    signIn.mockRejectedValue(new Error('invalid_credentials'));
+    signIn.mockRejectedValue(Object.assign(new Error('Invalid login credentials'), { name: 'AuthApiError', status: 400, code: 'invalid_credentials' }));
     const user = userEvent.setup();
     render(<LoginForm />);
 
@@ -75,6 +75,42 @@ describe('LoginForm — happy path', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/incorrect/i);
     expect(window.location.assign).not.toHaveBeenCalled();
+  });
+});
+
+describe('LoginForm — honest failures (plan B21b)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...window.location, href: '', search: '', assign: vi.fn(), replace: vi.fn() },
+    });
+  });
+
+  async function submit() {
+    const user = userEvent.setup();
+    render(<LoginForm />);
+    await user.type(screen.getByLabelText(/email/i), 'ada@example.com');
+    await user.type(screen.getByLabelText(/^password$/i), 'longenoughpw');
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+    return screen.findByRole('alert');
+  }
+
+  it('does not blame a correct password for a server fault', async () => {
+    signIn.mockRejectedValue(Object.assign(new Error('x'), { name: 'AuthApiError', status: 500 }));
+    const alert = await submit();
+    expect(alert).toHaveTextContent(/our side/i);
+    expect(alert).not.toHaveTextContent(/incorrect/i);
+  });
+
+  it('says so when the rate limit is hit', async () => {
+    signIn.mockRejectedValue(Object.assign(new Error('x'), { name: 'AuthApiError', status: 429, code: 'over_request_rate_limit' }));
+    expect(await submit()).toHaveTextContent(/too many attempts/i);
+  });
+
+  it('says so when the network is down', async () => {
+    signIn.mockRejectedValue(new TypeError('Failed to fetch'));
+    expect(await submit()).toHaveTextContent(/offline/i);
   });
 });
 
