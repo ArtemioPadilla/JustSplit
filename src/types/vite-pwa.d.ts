@@ -1,6 +1,8 @@
 declare module 'virtual:pwa-register' {
   export interface RegisterSWOptions {
     immediate?: boolean;
+    /** Called instead of an automatic reload when a new worker takes control (Workbox `controlling`). */
+    onNeedReload?: () => void;
     onNeedRefresh?: () => void;
     onOfflineReady?: () => void;
     onRegistered?: (sw: ServiceWorkerRegistration | undefined) => void;

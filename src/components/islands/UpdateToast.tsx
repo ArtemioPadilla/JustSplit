@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react';
-import { $needsRefresh, activateUpdate } from '@/stores/install';
+import { $needsRefresh, $updatedInOtherTab, activateUpdate, reloadThisTab } from '@/stores/install';
 import ErrorBoundary from './ErrorBoundary';
 
 /**
@@ -19,10 +19,23 @@ import ErrorBoundary from './ErrorBoundary';
  */
 function UpdateToastContent() {
   const needs = useStore($needsRefresh);
+  const updatedElsewhere = useStore($updatedInOtherTab);
 
   return (
     <div role="status" aria-live="polite">
-      {needs ? (
+      {updatedElsewhere ? (
+        <div className="fixed top-4 right-4 z-50 max-w-sm rounded-lg border border-border bg-card text-card-foreground px-4 py-3 shadow-lg motion-preset-slide-down-md motion-duration-300">
+          <p className="text-sm font-medium">Updated in another tab</p>
+          <p className="mt-1 text-xs text-muted-foreground">Reload when you are ready to continue with the new version.</p>
+          <button
+            type="button"
+            onClick={() => reloadThisTab()}
+            className="mt-2 inline-flex items-center rounded-md border border-primary/40 bg-primary text-primary-foreground px-3 py-1 text-xs font-medium hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Reload
+          </button>
+        </div>
+      ) : needs ? (
         <div className="fixed top-4 right-4 z-50 max-w-sm rounded-lg border border-border bg-card text-card-foreground px-4 py-3 shadow-lg motion-preset-slide-down-md motion-duration-300">
           <p className="text-sm font-medium">Update available</p>
           <p className="mt-1 text-xs text-muted-foreground">A new version is ready.</p>

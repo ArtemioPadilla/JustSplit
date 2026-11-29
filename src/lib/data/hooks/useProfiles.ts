@@ -17,5 +17,7 @@ export function useProfiles(ids: string[]) {
     queryFn: () => profilesRepo.byIds(sorted),
     enabled: sorted.length > 0,
     staleTime: ONE_HOUR_MS,
+    // Persisted so an offline reload can still name people (ADR 0015, B21e).
+    meta: { persist: true },
   });
 }

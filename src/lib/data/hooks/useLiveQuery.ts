@@ -13,9 +13,17 @@ export interface UseLiveQueryOptions {
   persist?: boolean;
 }
 
-export type UseLiveQueryResult<T> = Omit<ReturnType<typeof useQuery<T[]>>, 'isError' | 'error' | 'refetch'> & {
-  /** True when the adapter's subscription reported a failure (coordinator review, plan B8b). */
+export type UseLiveQueryResult<T> = Omit<ReturnType<typeof useQuery<T[]>>, 'isError' | 'isStale' | 'error' | 'refetch'> & {
+  /**
+   * True when the adapter's subscription reported a failure AND there is
+   * nothing to show (coordinator review, plan B8b). With cached rows (the
+   * persisted cache, or an earlier emission) a failure is `isStale` instead:
+   * ADR 0015 says reads keep working from the cache offline, so an offline
+   * reload must render the cached rows, never an error screen (B21e).
+   */
   isError: boolean;
+  /** True when a refresh failed but cached `data` is still available: render it plus a notice. */
+  isStale: boolean;
   /** The forwarded failure, or `null`. Never shown to the user verbatim — callers show a generic message. */
   error: Error | null;
   /** Clears the error and forces a full teardown + re-subscribe (the underlying `useQuery`'s own `refetch` is a no-op here — see below). */
@@ -116,6 +124,20 @@ export function useLiveQuery<T>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, collection, queryKeyJson, filtersJson, queryClient, generation]);
 
+  // A failure while offline heals by itself: the browser's `online` event
+  // re-opens the subscription (B21e). Only listening while an error is
+  // pending keeps the common path free of listeners.
+  const hasError = queryError !== null;
+  React.useEffect(() => {
+    if (!hasError) return undefined;
+    const disposer = createDisposer();
+    disposer.on(window, 'online', () => {
+      setQueryError(null);
+      setGeneration((g) => g + 1);
+    });
+    return disposer.dispose;
+  }, [hasError]);
+
   const refetch = React.useCallback(() => {
     // Bounded: a call while a retry is already in flight is a no-op — see
     // `isRetrying`'s doc comment.
@@ -126,5 +148,6 @@ export function useLiveQuery<T>(
     setGeneration((g) => g + 1);
   }, []);
 
-  return { ...query, isError: queryError !== null, error: queryError, refetch, isRetrying };
+  const hasData = query.data !== undefined;
+  return { ...query, isError: hasError && !hasData, isStale: hasError && hasData, error: queryError, refetch, isRetrying };
 }

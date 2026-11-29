@@ -5,6 +5,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      // Resolvable in tests only; production resolves it through @vite-pwa/astro.
+      'virtual:pwa-register': fileURLToPath(new URL('./src/tests/fixtures/pwa-register-stub.ts', import.meta.url)),
     },
   },
   test: {

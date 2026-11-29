@@ -337,4 +337,24 @@ describe('ExpenseListIsland', () => {
     await user.click(screen.getByRole('button', { name: /retry/i }));
     expect(refetchExpenses).toHaveBeenCalledTimes(1);
   });
+
+  it('shows the cached rows with a notice, not the error screen, when a refresh fails offline (B21e)', async () => {
+    useExpenses.mockReturnValue({
+      data: [makeExpense({ id: 'e1', description: 'Cached dinner', amount: 50, paidBy: 'u1', date: '2026-05-10' })],
+      isError: false,
+      isStale: true,
+      isRetrying: false,
+      refetch: vi.fn(),
+    });
+    useEvents.mockReturnValue({ data: [], isError: false, isStale: false, isRetrying: false, refetch: vi.fn() });
+    // The profile-name lookup is not cached and fails offline: rows still render, names fall back.
+    useProfiles.mockReturnValue({ data: undefined, isError: true, isFetching: false, refetch: vi.fn() });
+
+    render(<ExpenseListIsland />);
+    emit(USER);
+
+    expect(await screen.findByText('Cached dinner')).toBeInTheDocument();
+    expect(screen.getByText(/showing saved data/i)).toBeInTheDocument();
+    expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();
+  });
 });

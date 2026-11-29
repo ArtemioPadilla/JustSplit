@@ -1,3 +1,5 @@
+import SlowLoadHint from './SlowLoadHint';
+import StaleDataNotice from './StaleDataNotice';
 import * as React from 'react';
 import { useStore } from '@nanostores/react';
 import { DashboardHeader } from '@/components/features/dashboard/DashboardHeader';
@@ -128,7 +130,9 @@ function DashboardContent() {
   // useLiveQuery.ts), so relying on `dataLoading` alone rendered an endless
   // skeleton with no explanation or way to recover from a real failure
   // (RLS denial, network error). `isError` is checked BEFORE `dataLoading`.
-  const isError = Boolean(expensesQuery.isError || eventsQuery.isError || settlementsQuery.isError || profilesQuery.isError);
+  // A failed profile lookup only degrades names to 'Unknown' and feeds the stale notice (B21e).
+  const isError = Boolean(expensesQuery.isError || eventsQuery.isError || settlementsQuery.isError);
+  const isStale = Boolean(expensesQuery.isStale || eventsQuery.isStale || settlementsQuery.isStale || profilesQuery.isError);
   // Orchestrator review: each `useLiveQuery`-backed query already bounds its
   // OWN `refetch()` to one in-flight retry; this just surfaces that state so
   // the Retry button can disable itself for the same window (belt-and-braces
@@ -209,6 +213,7 @@ function DashboardContent() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-10">
+      {isStale && <StaleDataNotice />}
       <DashboardHeader
         expenses={expenses}
         users={csvUsers}
@@ -265,6 +270,7 @@ function DashboardLoadingSkeleton() {
       <Skeleton className="h-10 w-full" />
       <Skeleton className="h-24 w-full" />
       <Skeleton className="h-48 w-full" />
+      <SlowLoadHint />
     </div>
   );
 }

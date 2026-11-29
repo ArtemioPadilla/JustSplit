@@ -1,3 +1,4 @@
+import SlowLoadHint from './SlowLoadHint';
 import * as React from 'react';
 import { useStore } from '@nanostores/react';
 import { RouteGuard } from '@/lib/route-guard';
@@ -51,7 +52,14 @@ export default function AuthGate({ allow = ['user'], fallback = null, children }
     }
   }, [authReady, user]);
 
-  if (!authReady) return <Skeleton className="h-40 w-full" aria-label="Loading" />;
+  if (!authReady) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-40 w-full" aria-label="Loading" />
+        <SlowLoadHint />
+      </div>
+    );
+  }
   // The effect above is navigating away; render nothing in the meantime.
   if (!user) return null;
 
