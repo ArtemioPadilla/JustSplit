@@ -5,7 +5,7 @@ import AstroPWA from '@vite-pwa/astro';
 import sitemap from '@astrojs/sitemap';
 // Single-sourced canonical origin — see site.config.mjs for the rationale.
 import { SITE_ORIGIN, sitemapFilter } from './site.config.mjs';
-import { manualChunks, pureCyberEcoAuthSchemas } from './build.config.mjs';
+import { assetsInlineLimit, manualChunks, pureCyberEcoAuthSchemas } from './build.config.mjs';
 import { pwaOptions } from './pwa.config.mjs';
 import { pagesHeaders } from './pages-headers.config.mjs';
 
@@ -40,7 +40,8 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss(), pureCyberEcoAuthSchemas()],
     // Named vendor chunks (plan B19): see build.config.mjs.
-    build: { rollupOptions: { output: { manualChunks } } },
+    // Fonts are never inlined as data: URIs, which the CSP's font-src would block (B21m).
+    build: { assetsInlineLimit, rollupOptions: { output: { manualChunks } } },
     // @cyber-eco/auth's client entry reads process.env at runtime in a few
     // utilities; a browser bundle has no `process`, so these two keys are
     // statically replaced at build time (cybereco-hub/examples/static-app/README.md).

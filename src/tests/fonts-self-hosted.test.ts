@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { fallbackFaces, readMetrics } from '../../scripts/font-fallbacks.mjs';
-import { assetsInlineLimit } from '../../build.config.mjs';
 
 /**
  * B21m (Inceptor #327): the layout loaded Fraunces, Hanken Grotesk and JetBrains Mono from
@@ -105,7 +105,10 @@ describe('font files are never inlined as data: URIs', () => {
   // Vite inlines assets under 4 kB as data: URIs, and some fontsource subsets are that small.
   // The enforced CSP says font-src 'self', so a data: font is blocked and its glyphs fall back
   // (caught by the live smoke in CI on PR #73). Fonts are always emitted as files instead.
-  it('assetsInlineLimit refuses every font format and leaves other assets to the default', () => {
+  it('assetsInlineLimit refuses every font format and leaves other assets to the default', async () => {
+    // Imported the way build-chunks.test.ts does: build.config.mjs has no type declarations.
+    const MOD = pathToFileURL(resolve(__dirname, '../../build.config.mjs')).href;
+    const { assetsInlineLimit } = (await import(/* @vite-ignore */ MOD)) as { assetsInlineLimit: (file: string) => false | undefined };
     for (const file of ['/x/fraunces-latin-wght-normal.woff2', 'a.woff', 'b.ttf', 'c.otf', 'd.eot']) {
       expect(assetsInlineLimit(file), file).toBe(false);
     }
