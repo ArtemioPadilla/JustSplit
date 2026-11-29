@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { LoginSchema, type LoginValues } from '@/schemas/login';
 import { isGoogleSignInEnabled } from '@/lib/auth-providers';
+import { signInErrorMessage, withAuthTimeout } from '@/lib/auth-errors';
 import { safeNext, withBase } from '@/lib/href';
 import { signIn, signInWithGoogle } from '@/stores/auth';
 import ErrorBoundary from './ErrorBoundary';
@@ -75,16 +76,16 @@ function LoginFormInner({
     setErrorMsg(null);
     setStatus('submitting');
     try {
-      await signIn(values.email, values.password);
+      await withAuthTimeout(signIn(values.email, values.password));
       setStatus('success');
       // Never enumerate WHICH credential was wrong; also never redirect to an
       // unvalidated target — currentNext() already ran it through safeNext().
       // location.assign() (a method call), not `location.href = …` (a direct
       // property mutation the react-hooks/immutability rule flags).
       location.assign(withBase(currentNext()));
-    } catch {
+    } catch (error) {
       setStatus('error');
-      setErrorMsg('Incorrect email or password.');
+      setErrorMsg(signInErrorMessage(error));
     }
   }
 
