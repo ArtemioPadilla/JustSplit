@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_AMOUNT } from '@/domain/currency';
 
 /**
  * Itemized-expense overflow keys (F5 spec §4). `items` and `itemExtras` are
@@ -7,9 +8,11 @@ import { z } from 'zod';
  */
 
 // Money inputs are decimal units with at most two decimals; anything finer
-// could not be materialised into whole cents without silent loss.
+// could not be materialised into whole cents without silent loss. A
+// zero-decimal currency (JPY/KRW, ADR 0020) is checked against its own unit by
+// `itemsToSplits`, which knows the currency. MAX_AMOUNT is numeric(14,2).
 const isCentExact = (n: number) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
-const money = z.number().finite().positive().refine(isCentExact, 'At most two decimals');
+const money = z.number().finite().positive().max(MAX_AMOUNT).refine(isCentExact, 'At most two decimals');
 
 export const MAX_ITEMS = 100;
 export const MAX_ITEM_NAME = 60;
@@ -42,7 +45,8 @@ export const ItemExtraSchema = z
     distribution: z.enum(['proportional', 'equal']),
   })
   .refine((e) => e.mode !== 'percent' || e.value <= 100, { message: 'A percentage is at most 100', path: ['value'] })
-  .refine((e) => e.mode !== 'amount' || isCentExact(e.value), { message: 'At most two decimals', path: ['value'] });
+  .refine((e) => e.mode !== 'amount' || isCentExact(e.value), { message: 'At most two decimals', path: ['value'] })
+  .refine((e) => e.mode !== 'amount' || e.value <= MAX_AMOUNT, { message: 'The amount is too large.', path: ['value'] });
 export type ItemExtra = z.infer<typeof ItemExtraSchema>;
 
 export const ItemsSchema = z.array(ItemSchema).max(MAX_ITEMS);
