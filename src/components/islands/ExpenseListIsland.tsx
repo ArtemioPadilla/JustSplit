@@ -28,6 +28,7 @@ import { $user } from '@/stores/auth';
 import AuthGate from './AuthGate';
 import AuthIsland from './AuthIsland';
 import ErrorBoundary from './ErrorBoundary';
+import { PageContainer } from '@/components/ui/page-container';
 
 /** Plan B10: linked from the list's header row, present in every content state (empty, loaded, filtered). */
 function AddExpenseLink() {
@@ -53,7 +54,7 @@ export default function ExpenseListIsland() {
   // Fetch the currency combobox chunk in idle time; the selector below renders after auth and data (B19b).
   useWarmCurrencyCombobox();
   return (
-    <>
+    <PageContainer>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Expenses</h1>
         <AddExpenseLink />
@@ -65,7 +66,7 @@ export default function ExpenseListIsland() {
           </AuthGate>
         </AuthIsland>
       </ErrorBoundary>
-    </>
+    </PageContainer>
   );
 }
 

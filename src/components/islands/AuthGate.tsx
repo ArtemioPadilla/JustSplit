@@ -55,7 +55,7 @@ export default function AuthGate({ allow = ['user'], fallback = null, children }
   if (!authReady) {
     return (
       <div className="flex flex-col gap-3">
-        <Skeleton className="h-40 w-full" aria-label="Loading" />
+        <Skeleton className="h-64 w-full" aria-label="Loading" />
         <SlowLoadHint />
       </div>
     );

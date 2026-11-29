@@ -85,7 +85,7 @@ function GroupDetailContent({ id }: { id: string }) {
   }
 
   if (!groupQuery.data) {
-    return <NotFoundView />;
+    return <NotFoundView resource="group" />;
   }
 
   return <GroupDetailLoaded group={groupQuery.data} />;
