@@ -11,6 +11,21 @@
 
 export const DEFAULT_CURRENCY = 'USD';
 
+/**
+ * Largest amount a `numeric(14,2)` column holds (12 integer digits + 2
+ * decimals). Forms and repo schemas refuse anything above it up front, so the
+ * person gets "too large" instead of a generic save failure (B21c).
+ */
+export const MAX_AMOUNT = 999999999999.99;
+
+/** Currencies with no minor unit (ISO 4217 exponent 0) among `SUPPORTED_CURRENCIES`. */
+const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW']);
+
+/** Decimal places of a currency's minor unit: 0 for JPY/KRW, 2 for everything else (B21c). */
+export function decimalsFor(currencyCode: string): number {
+  return ZERO_DECIMAL_CURRENCIES.has(currencyCode.toUpperCase()) ? 0 : 2;
+}
+
 export interface SupportedCurrency {
   code: string;
   symbol: string;

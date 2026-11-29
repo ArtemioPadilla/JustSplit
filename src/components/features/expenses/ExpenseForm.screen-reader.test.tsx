@@ -213,7 +213,7 @@ describe('ExpenseForm: shares that do not add up', () => {
     expect(fresh[0]).toMatchObject({ politeness: 'assertive' });
     // As a toast on its own, with the splitter's status out of sight, it must say that the save was refused
     // and why, not just a bare amount; and it is not the same sentence the splitter's polite status already says.
-    expect(fresh[0]!.text).toMatch(/^can.?t save yet: \$20\.00 left to assign/i);
+    expect(fresh[0]!.text).toMatch(/^can.?t save yet: USD 20\.00 left to assign/i);
     expect(document.activeElement).toBe(save);
     const phrases = await readAll();
     expect(phrases).toContain('alert');

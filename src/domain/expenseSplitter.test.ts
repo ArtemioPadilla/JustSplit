@@ -53,7 +53,7 @@ describe('validateSplit', () => {
     const result = validateSplit('percentage', 100, ['u1', 'u2'], { u1: 70, u2: 20 });
     expect(result.valid).toBe(false);
     expect(result.remaining).toBeCloseTo(10);
-    expect(result.message).toMatch(/10\.0%/);
+    expect(result.message).toMatch(/10\.00%/);
   });
 
   it('exact/percentage: a participant missing from shares counts as zero, not a crash', () => {
