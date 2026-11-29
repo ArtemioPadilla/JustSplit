@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { LoginSchema, type LoginValues } from '@/schemas/login';
 import { isGoogleSignInEnabled } from '@/lib/auth-providers';
+import { consumeSessionExpiredNotice } from '@/lib/session-expiry';
 import { signInErrorMessage, withAuthTimeout } from '@/lib/auth-errors';
 import { safeNext, withBase } from '@/lib/href';
 import { signIn, signInWithGoogle } from '@/stores/auth';
@@ -62,6 +63,8 @@ function LoginFormInner({
 }: LoginFormProps) {
   const [status, setStatus] = useState<Status>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // Read once, in the initializer: the flag is cleared so a reload does not repeat the notice.
+  const [sessionExpired] = useState(consumeSessionExpiredNotice);
   const [googleStatus, setGoogleStatus] = useState<GoogleStatus>('idle');
   // A build-time constant: with the flag off nothing about Google renders (no button,
   // no divider, no gap) and the handler below is dead code.
@@ -116,6 +119,12 @@ function LoginFormInner({
       {/* noValidate: cede all validation to zod/react-hook-form. */}
       <form onSubmit={form.handleSubmit(handleLogin)} noValidate className="space-y-4">
         <h1 className="text-lg font-semibold text-foreground">{heading}</h1>
+
+        {sessionExpired && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Your session expired. Sign in again to continue where you left off.
+          </p>
+        )}
 
         <FormField
           control={form.control}

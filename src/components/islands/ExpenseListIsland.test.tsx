@@ -148,20 +148,21 @@ describe('ExpenseListIsland', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('redirects to /landing/ once ready with no signed-in user', async () => {
+  it('redirects to sign-in, carrying this page as ?next=, once ready with no signed-in user (plan B21b)', async () => {
     // Real `window.location` (not overridden, unlike the other tests) needs
     // to be swapped for a plain stub ONLY here — `location.replace` itself
     // is non-configurable on jsdom's real Location object, but `location`
     // as a property of `window` is. Every other test needs the OPPOSITE:
     // the real, live `window.location.search`, reactive to
     // `history.replaceState` (the event-filter/sort URL-state assertions).
+    window.history.replaceState(null, '', '/expenses/list/');
     const replace = vi.fn();
     const realLocation = window.location;
     Object.defineProperty(window, 'location', { configurable: true, value: { ...realLocation, replace } });
 
     render(<ExpenseListIsland />);
     emit(null);
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/landing/'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/auth/signin/?next=%2Fexpenses%2Flist%2F'));
 
     Object.defineProperty(window, 'location', { configurable: true, value: realLocation });
   });
