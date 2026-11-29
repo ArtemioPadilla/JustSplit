@@ -37,8 +37,18 @@ export async function create(input: CreateFriendshipInput): Promise<Friendship> 
 /** The only legitimate patch in practice is `{ status }` — the recipient accepting/rejecting a request (D10 guard trigger enforces recipient-only). */
 export async function update(id: string, patch: Partial<Friendship>): Promise<Friendship | null> {
   assertOnline();
-  await requireStorageAdapter().updateDocument('friendships', id, patch);
+  const result = await requireStorageAdapter().updateDocument('friendships', id, patch);
+  // A request cancelled by the other side in the meantime: say so instead of returning a null row as if it worked (plan B21f).
+  if (!result.success) throw new FriendshipNotFoundError(id);
   return get(id);
+}
+
+/** Thrown by `update()` when the friendship no longer exists (cancelled, removed, or hidden). */
+export class FriendshipNotFoundError extends Error {
+  constructor(id: string) {
+    super(`repos.friendships: friendship "${id}" was not found`);
+    this.name = 'FriendshipNotFoundError';
+  }
 }
 
 /** Cancel (the requester deletes a pending row) and Remove (either party deletes an accepted row) are the same primitive (plan B13) — `friendships_delete`'s RLS policy is "either party", with no status distinction. */

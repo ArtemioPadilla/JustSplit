@@ -94,6 +94,8 @@ export const SettleInputSchema = z
     eventId: z.string().min(1).optional(),
     method: z.string().optional(),
     notes: z.string().optional(),
+    /** One id per payment dialog, so a retry after a lost response is the same payment (plan B21f). */
+    id: z.string().min(1).optional(),
   })
   .refine((input) => input.fromUserId !== input.toUserId, {
     message: 'a settlement needs two different people',
