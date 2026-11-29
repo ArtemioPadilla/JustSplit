@@ -35,9 +35,6 @@ export async function isolateExternalRequests(context) {
     if (url.hostname === 'open.er-api.com') {
       return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ result: 'success', rates: RATES }) });
     }
-    if (/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
-      return route.fulfill({ contentType: 'text/css', body: '/* fonts stubbed by the live smoke */' });
-    }
     return route.abort();
   });
 }

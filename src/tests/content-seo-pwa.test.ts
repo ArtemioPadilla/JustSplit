@@ -58,7 +58,9 @@ describe('legal pages', () => {
   it('privacy and terms are marketing pages naming the real processors', () => {
     const privacy = read('src/pages/privacy.astro');
     expect(privacy).toMatch(/<BaseLayout\b[^>]*\bmarketing\b/);
-    for (const p of ['Supabase', 'Cloudflare', 'Google Fonts', 'open.er-api.com']) expect(privacy).toContain(p);
+    for (const p of ['Supabase', 'Cloudflare', 'open.er-api.com']) expect(privacy).toContain(p);
+    // B21m: the typefaces are self-hosted, so Google Fonts is no longer a processor to disclose.
+    expect(privacy).not.toContain('Google Fonts');
     expect(read('src/pages/terms.astro')).toMatch(/<BaseLayout\b[^>]*\bmarketing\b/);
   });
   it('the footer and the sign-up page link both', () => {

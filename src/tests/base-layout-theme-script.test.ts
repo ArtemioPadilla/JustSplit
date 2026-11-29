@@ -25,13 +25,13 @@ describe('BaseLayout zero-flash theme script (plan B6)', () => {
   it('is the first element in <head>, before any stylesheet', () => {
     const headOpen = src.indexOf('<head>');
     const scriptTag = src.indexOf('<script is:inline>', headOpen);
+    // Stylesheets are imports (global.css, @fontsource-variable/*): Astro injects their
+    // <link>s itself, so none may be hand-written ahead of the script either.
     const firstStylesheet = src.indexOf('<link rel="stylesheet"', headOpen);
     expect(headOpen).toBeGreaterThanOrEqual(0);
     expect(scriptTag).toBeGreaterThan(headOpen);
-    // -1 (no stylesheet at all) would also satisfy "before", but this repo
-    // does load a font stylesheet — assert the real ordering, not a vacuous one.
-    expect(firstStylesheet).toBeGreaterThan(0);
-    expect(scriptTag).toBeLessThan(firstStylesheet);
+    expect(src).toContain("import '../styles/global.css'");
+    if (firstStylesheet !== -1) expect(scriptTag).toBeLessThan(firstStylesheet);
   });
 
   it('is is:inline (never bundled/deferred) and reads localStorage synchronously', () => {

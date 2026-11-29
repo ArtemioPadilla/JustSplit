@@ -52,9 +52,9 @@ describe('classifyConsoleEntry (plan A7)', () => {
     }
   });
 
-  // B19b: the live smoke answers the Google Fonts hosts with a stub (scripts/lib/live-audit.mjs), so the
-  // sandbox's TLS interception never reaches the page and the old allowlist entry was dead. A certificate
-  // error from ANY resource, fonts included, is a defect again.
+  // B19b/B21m: the old allowlist entry for the Google Fonts TLS error (sandbox interception) was dead
+  // once the live smoke stubbed those hosts, and the fonts are now self-hosted. A certificate error from
+  // ANY resource, fonts included, is a defect.
   it('no longer allows the Google Fonts TLS error: it is a defect from every resource', async () => {
     const { classifyConsoleEntry } = await load();
     const text = 'Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID';

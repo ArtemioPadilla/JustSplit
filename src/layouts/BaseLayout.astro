@@ -1,4 +1,12 @@
 ---
+// Self-hosted fonts (B21m, Inceptor #327): no request to a third party, so no
+// visitor IP leaves for Google Fonts, no render-blocking cross-origin
+// stylesheet, the files are in the service worker's precache, and the CSP
+// needs no font host. Variable files: one request per family, fetched per
+// unicode-range.
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/hanken-grotesk';
+import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
 import FeedbackFAB from '../components/common/FeedbackFAB.astro';
 import SiteHeader from '../components/common/SiteHeader.astro';
@@ -147,9 +155,6 @@ const ogImage = new URL(withBase('/og-image.png'), Astro.site ?? SITE_ORIGIN).to
         redirect-only alias host and every *.pages.dev preview name the one
         canonical origin. Not on noindex pages (the 404 shell serves many URLs). */}
     {!noindex && canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
     <title>{title}</title>
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     {/* Web app manifest + iOS home-screen icon (plan B19). The manifest itself is
