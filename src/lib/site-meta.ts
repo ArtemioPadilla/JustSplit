@@ -16,11 +16,13 @@ export const SITE = {
   /** One-line positioning (used as the default meta description). */
   description:
     'Fair expense splitting, made simple: track, divide and settle shared expenses ' +
-    'for couples, friends, households, trips and projects — multi-currency, offline-friendly, open source.',
+    'for couples, friends, households, trips and projects — multi-currency and offline-friendly.',
   /** owner/repo on GitHub. */
   repoSlug: (import.meta.env.PUBLIC_REPO_SLUG as string | undefined) ?? 'ArtemioPadilla/JustSplit',
-  /** SPDX license id of the codebase. The LICENSE file is an owner decision (SETUP.md §4). */
-  license: 'license pending',
+  /** JustSplit is closed source (owner decision, 2026-11-29): see the root LICENSE
+   *  ("All rights reserved", no grant). Never publish a licence or open-source
+   *  claim from this field. */
+  license: 'proprietary',
   /** Languages an agent should expect in the source. */
   programmingLanguages: ['TypeScript', 'Astro', 'CSS', 'SQL'],
 } as const;

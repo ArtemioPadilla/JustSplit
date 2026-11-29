@@ -54,8 +54,8 @@ describe('expense_groups.members[].role · insert', () => {
     allowed(await A.db.from('expense_groups').insert(groupWithRole(role)));
   });
 
-  it('accepts a group with no members[] entries at all', async () => {
-    allowed(await A.db.from('expense_groups').insert(groupRow(A, [], { members: [], admin_ids: [A.id] })));
+  it('a group with no members[] entries at all is now refused: members[] must name member_ids (B21a, migration 018)', async () => {
+    denied(await A.db.from('expense_groups').insert(groupRow(A, [], { members: [], admin_ids: [A.id] })), CHECK_VIOLATION);
   });
 
   it.each(['user', 'superadmin', 'Admin', 'admin ', ''])('rejects the unknown role %j (23514)', async (role) => {
@@ -102,9 +102,10 @@ describe('expense_groups.members[].role · update', () => {
     expect(members.map((m) => m.role)).toEqual(['owner', 'member']);
   });
 
-  it('a plain member cannot smuggle an unknown role in either (23514 is raised, not silently accepted)', async () => {
+  it('a plain member cannot smuggle an unknown role in either (the guard answers 42501 first since B21a; an admin still hits 23514)', async () => {
     const g = await seed('expense_groups', groupWithRole('member'));
-    denied(await C.db.from('expense_groups').update({ members: [member(A, 'owner'), member(C, 'root')] }).eq('id', g.id), CHECK_VIOLATION);
+    denied(await C.db.from('expense_groups').update({ members: [member(A, 'owner'), member(C, 'root')] }).eq('id', g.id), '42501');
+    denied(await A.db.from('expense_groups').update({ members: [member(A, 'owner'), member(C, 'root')] }).eq('id', g.id), CHECK_VIOLATION);
   });
 
   it('applies to the service role too: it is the constraint, not RLS', async () => {
@@ -115,7 +116,7 @@ describe('expense_groups.members[].role · update', () => {
 
   it('an update that leaves members alone is unaffected', async () => {
     const g = await seed('expense_groups', groupWithRole('member'));
-    allowed(await C.db.from('expense_groups').update({ name: 'Renamed' }).eq('id', g.id));
+    allowed(await A.db.from('expense_groups').update({ name: 'Renamed' }).eq('id', g.id));
   });
 });
 

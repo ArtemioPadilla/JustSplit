@@ -148,20 +148,21 @@ describe('ExpenseListIsland', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('redirects to /landing/ once ready with no signed-in user', async () => {
+  it('redirects to sign-in, carrying this page as ?next=, once ready with no signed-in user (plan B21b)', async () => {
     // Real `window.location` (not overridden, unlike the other tests) needs
     // to be swapped for a plain stub ONLY here — `location.replace` itself
     // is non-configurable on jsdom's real Location object, but `location`
     // as a property of `window` is. Every other test needs the OPPOSITE:
     // the real, live `window.location.search`, reactive to
     // `history.replaceState` (the event-filter/sort URL-state assertions).
+    window.history.replaceState(null, '', '/expenses/list/');
     const replace = vi.fn();
     const realLocation = window.location;
     Object.defineProperty(window, 'location', { configurable: true, value: { ...realLocation, replace } });
 
     render(<ExpenseListIsland />);
     emit(null);
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/landing/'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/auth/signin/?next=%2Fexpenses%2Flist%2F'));
 
     Object.defineProperty(window, 'location', { configurable: true, value: realLocation });
   });
@@ -335,5 +336,25 @@ describe('ExpenseListIsland', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: /retry/i }));
     expect(refetchExpenses).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the cached rows with a notice, not the error screen, when a refresh fails offline (B21e)', async () => {
+    useExpenses.mockReturnValue({
+      data: [makeExpense({ id: 'e1', description: 'Cached dinner', amount: 50, paidBy: 'u1', date: '2026-05-10' })],
+      isError: false,
+      isStale: true,
+      isRetrying: false,
+      refetch: vi.fn(),
+    });
+    useEvents.mockReturnValue({ data: [], isError: false, isStale: false, isRetrying: false, refetch: vi.fn() });
+    // The profile-name lookup is not cached and fails offline: rows still render, names fall back.
+    useProfiles.mockReturnValue({ data: undefined, isError: true, isFetching: false, refetch: vi.fn() });
+
+    render(<ExpenseListIsland />);
+    emit(USER);
+
+    expect(await screen.findByText('Cached dinner')).toBeInTheDocument();
+    expect(screen.getByText(/showing saved data/i)).toBeInTheDocument();
+    expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();
   });
 });

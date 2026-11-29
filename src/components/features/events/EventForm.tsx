@@ -24,6 +24,7 @@ import { EventNotFoundError } from '@/lib/data/repos/events';
 import { OfflineWriteNotice } from '@/components/features/OfflineWriteNotice';
 import { withBase } from '@/lib/href';
 import { refuseIfOffline, writeErrorMessage } from '@/lib/offline-write';
+import { newRowId } from '@/lib/new-id';
 import { useCanWrite } from '@/lib/use-can-write';
 import { cn } from '@/lib/utils';
 import type { Event } from '@/schemas/event';
@@ -178,6 +179,8 @@ function EventFormFields({ mode, event, uid, poolIds, friendIds, group, groupHid
   // Plan B19c (ADR 0015): with no connection Save is blocked and explained; what was typed stays put.
   const write = useCanWrite();
   const createEvent = useCreateEvent();
+  // One id for this form's life: a retry after a lost response is the same event, not a second one (plan B21f).
+  const [newEventId] = React.useState(newRowId);
   const updateEvent = useUpdateEvent();
   const pending = createEvent.isPending || updateEvent.isPending;
   const [invariantError, setInvariantError] = React.useState<string | null>(null);
@@ -227,7 +230,7 @@ function EventFormFields({ mode, event, uid, poolIds, friendIds, group, groupHid
       const input = buildCreateEventInput({ ...values, uid, groupId: group?.id });
       if (refuseIfMembersInvalid(input.memberIds, [])) return;
       try {
-        const created = await createEvent.mutateAsync(input);
+        const created = await createEvent.mutateAsync({ ...input, id: newEventId });
         // afterNavigation: true — location.assign() below is a full page load
         // in this static MPA that would otherwise discard this toast before it
         // renders (plan B17b amendment, ADR 0008).

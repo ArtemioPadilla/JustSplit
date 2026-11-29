@@ -37,7 +37,7 @@ describe('expensesToCSV', () => {
   it('generates the header row', () => {
     const rows = expensesToCSV([], [], []).split('\n');
     expect(rows.length).toBeGreaterThanOrEqual(1);
-    ['Date', 'Description', 'Amount', 'Currency', 'Paid By', 'Participants', 'Event', 'Status', 'Notes'].forEach((h) =>
+    ['Date', 'Description', 'Amount', 'Currency', 'Paid By', 'Participants', 'Splits', 'Event', 'Status', 'Notes'].forEach((h) =>
       expect(rows[0]).toContain(h),
     );
   });
@@ -229,7 +229,7 @@ describe('expensesToCSV', () => {
       const users = [{ id: 'user1', name: 'Alice' }];
 
       const dataRow = expensesToCSV(expenses, users, []).split('\n')[1];
-      const expectedDate = new Date(2026, 2, 1).toLocaleDateString();
+      const expectedDate = '2026-03-01';
       expect(dataRow).toContain(expectedDate);
     });
   });

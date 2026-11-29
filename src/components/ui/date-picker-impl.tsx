@@ -64,7 +64,7 @@ function DatePicker({
       <PopoverContent className="w-auto p-0">
         {/* Open on the selected date's month (today's when nothing is selected, since an
             undefined defaultMonth means today). `calendarProps` comes last so a caller can still choose. */}
-        <Calendar mode="single" selected={selected} defaultMonth={selected} onSelect={handleSelect} {...calendarProps} />
+        <Calendar mode="single" autoFocus selected={selected} defaultMonth={selected} onSelect={handleSelect} {...calendarProps} />
       </PopoverContent>
     </Popover>
   );
@@ -114,6 +114,7 @@ function DateRangePicker({
       <PopoverContent className="w-auto p-0">
         <Calendar
           mode="range"
+          autoFocus
           selected={selected}
           defaultMonth={selected?.from}
           onSelect={handleSelect}

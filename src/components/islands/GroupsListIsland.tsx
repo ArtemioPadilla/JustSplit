@@ -12,6 +12,7 @@ import { $user } from '@/stores/auth';
 import AuthGate from './AuthGate';
 import AuthIsland from './AuthIsland';
 import ErrorBoundary from './ErrorBoundary';
+import { PageContainer } from '@/components/ui/page-container';
 
 /** Plan B12: linked from the list's header row, present in every content state (empty, loaded, error). */
 function NewGroupLink() {
@@ -31,7 +32,7 @@ function NewGroupLink() {
  */
 export default function GroupsListIsland() {
   return (
-    <>
+    <PageContainer>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Groups</h1>
         <NewGroupLink />
@@ -43,7 +44,7 @@ export default function GroupsListIsland() {
           </AuthGate>
         </AuthIsland>
       </ErrorBoundary>
-    </>
+    </PageContainer>
   );
 }
 

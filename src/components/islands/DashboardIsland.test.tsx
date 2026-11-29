@@ -73,6 +73,12 @@ vi.mock('@/lib/data/hooks/useEvents', () => ({ useEvents }));
 vi.mock('@/lib/data/hooks/useSettlements', () => ({ useSettlements }));
 vi.mock('@/lib/data/hooks/useProfiles', () => ({ useProfiles }));
 
+const { preload } = vi.hoisted(() => ({ preload: vi.fn() }));
+vi.mock('@/components/features/dashboard/preload-charts', async (orig) => {
+  const m = await orig<typeof import('@/components/features/dashboard/preload-charts')>();
+  return { ...m, preloadDashboardCharts: () => { preload(); return m.preloadDashboardCharts(); } };
+});
+
 const { default: DashboardIsland } = await import('./DashboardIsland');
 
 const USER: AuthUser = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
@@ -139,6 +145,13 @@ describe('DashboardIsland', () => {
     emit(null);
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/landing/'));
     expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts fetching the charts chunk once signed in, while the data is still loading (B21k)', async () => {
+    render(<DashboardIsland />);
+    expect(preload).not.toHaveBeenCalled();
+    emit(USER);
+    await waitFor(() => expect(preload).toHaveBeenCalled());
   });
 
   it('does not redirect for a signed-in user', async () => {
@@ -422,5 +435,25 @@ describe('DashboardIsland — offline (plan B19c)', () => {
     setOnLine(false);
     const { updateProfile } = await import('@/stores/auth');
     await expect(updateProfile({ name: 'x' })).rejects.toBeInstanceOf(OfflineWriteError);
+  });
+
+  it('keeps the cached dashboard with a notice when a refresh or the profile lookup fails offline (B21e)', async () => {
+    useExpenses.mockReturnValue({
+      data: [makeExpense({ id: 'exp1', description: 'Dinner', amount: 50, paidBy: 'u1', date: '2026-05-10' })],
+      isError: false,
+      isStale: true,
+      isRetrying: false,
+      refetch: vi.fn(),
+    });
+    useEvents.mockReturnValue({ data: [], isError: false, isRetrying: false, refetch: vi.fn() });
+    useSettlements.mockReturnValue({ data: [], isError: false, isRetrying: false, refetch: vi.fn() });
+    useProfiles.mockReturnValue({ data: undefined, isError: true, isFetching: false, refetch: vi.fn() });
+
+    render(<DashboardIsland />);
+    emit(USER);
+
+    expect(await screen.findByText('Dinner')).toBeInTheDocument();
+    expect(screen.getByText(/showing saved data/i)).toBeInTheDocument();
+    expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();
   });
 });

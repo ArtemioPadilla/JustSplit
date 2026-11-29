@@ -11,7 +11,9 @@ import * as eventsRepo from '../repos/events';
 export function useCreateEvent() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateEventInput) => eventsRepo.create(input),
+    // `id` lets a retry after a lost response be the same event (plan B21f).
+    mutationFn: ({ id, ...input }: CreateEventInput & { id?: string }) =>
+      eventsRepo.create(input, id ? { id } : {}),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['events'] });
     },

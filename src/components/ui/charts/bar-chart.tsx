@@ -37,7 +37,7 @@ export function BarChart<T extends Record<string, unknown>>({
     <div role="img" aria-label={ariaLabel} className={cn('w-full', className)} style={{ height }}>
       {mounted && (
       <ResponsiveContainer width="100%" height="100%">
-        <RechartsBarChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+        <RechartsBarChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
           <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
           {/* Recharts' generic dataKey narrows to TypedDataKey<T, any> which our
               public `keyof T & string` doesn't structurally satisfy. The runtime

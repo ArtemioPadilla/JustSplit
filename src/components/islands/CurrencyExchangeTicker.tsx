@@ -61,8 +61,9 @@ function CurrencyExchangeTickerInner({ className }: { className?: string }) {
       const settled = await Promise.all(
         targets.map(async (c): Promise<TickerRate | null> => {
           try {
-            const { rate, isFallback } = await fetchExchangeRate(base, c.code);
-            return { code: c.code, rate, isFallback };
+            const result = await fetchExchangeRate(base, c.code);
+            // No rate at all (not even a fallback): omit the pair rather than show a made-up one.
+            return result ? { code: c.code, rate: result.rate, isFallback: result.isFallback } : null;
           } catch {
             // A single pair failing must not blank the whole ticker.
             return null;

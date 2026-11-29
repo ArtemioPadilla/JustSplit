@@ -146,6 +146,16 @@ export function groupRow(creator: Actor, members: Actor[], over: Record<string, 
   };
 }
 
+/** A members[] list that agrees with member_ids (migration 018): `actors[0]` is the admin, the rest plain members. */
+export function membersFor(...actors: Actor[]): unknown[] {
+  return actors.map((m, i) => ({
+    userId: m.id,
+    displayName: m.name,
+    role: i === 0 ? 'admin' : 'member',
+    joinedAt: new Date().toISOString(),
+  }));
+}
+
 export function expenseRow(creator: Actor, members: Actor[], over: Record<string, unknown> = {}): Row {
   const ids = [creator, ...members.filter((m) => m.id !== creator.id)].map((m) => m.id);
   return {
