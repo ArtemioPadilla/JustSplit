@@ -239,7 +239,7 @@ function SettlementsBoard({ viewerId, event, expenses, settlements, friendships,
     () => [...expenses.map((expense) => expense.currency), ...settlements.map((settlement) => settlement.currency)],
     [expenses, settlements],
   );
-  const { convert, ready, approximate, rates } = useDisplayConversion(currencies, displayCurrency);
+  const { convert, ready, approximate, unavailable, rates } = useDisplayConversion(currencies, displayCurrency);
 
   // Two kinds of suggestion (ADR 0014 §5). The EVENT scope is debt-simplified across the event: every member sees the same
   // rows, so `calculateSettlementsWithConversion` is consistent there. The PERSONAL view is PAIRWISE — one row per other person,
@@ -248,8 +248,8 @@ function SettlementsBoard({ viewerId, event, expenses, settlements, friendships,
   const isEvent = event !== undefined;
   const eventSuggestions = useSuggestions({ expenses, settlements, displayCurrency, convert, ready: ready && isEvent, eventId: event?.id });
   const pairwise = React.useMemo(
-    () => (ready && !isEvent ? balancesWithUser(expenses, settlements, viewerId, names, convert) : []),
-    [ready, isEvent, expenses, settlements, viewerId, names, convert],
+    () => (ready && !isEvent ? balancesWithUser(expenses, settlements, viewerId, names, convert, displayCurrency) : []),
+    [ready, isEvent, expenses, settlements, viewerId, names, convert, displayCurrency],
   );
   const suggestions = React.useMemo<SuggestionsResult>(() => {
     if (isEvent) return eventSuggestions;
@@ -307,6 +307,11 @@ function SettlementsBoard({ viewerId, event, expenses, settlements, friendships,
           className="max-w-xs"
         />
         {ready && approximate && <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>}
+        {ready && unavailable.length > 0 && (
+          <p role="status" className="text-xs text-muted-foreground">
+            No exchange rate is available for {unavailable.join(', ')} right now, so those amounts are shown as they are, not converted.
+          </p>
+        )}
         <div>
           <ExportSettlementsCsvButton
             settlements={settlements}
