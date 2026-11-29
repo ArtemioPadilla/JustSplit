@@ -161,7 +161,7 @@ describe('ExpenseForm — splitter sum gate', () => {
     await screen.findByRole('checkbox', { name: 'Ana' });
 
     await user.type(screen.getByLabelText(/description/i), 'Tacos');
-    await user.type(screen.getByLabelText(/^amount$/i), '100');
+    await user.type(screen.getByLabelText(/^amount/i), '100');
     await user.click(screen.getByRole('radio', { name: /exact amounts/i }));
     await user.type(screen.getByLabelText(/Ana.?s share/i), '40');
     await user.type(screen.getByLabelText(/Beto.?s share/i), '40');
@@ -216,7 +216,7 @@ describe('ExpenseForm — query-param defaults', () => {
     expect(screen.getByLabelText(/Currency/i)).toHaveValue('EUR');
 
     await user.type(screen.getByLabelText(/description/i), 'Tacos');
-    await user.type(screen.getByLabelText(/^amount$/i), '100');
+    await user.type(screen.getByLabelText(/^amount/i), '100');
     await user.click(screen.getByRole('button', { name: /save expense/i }));
 
     await waitFor(() => expect(createMutateAsync).toHaveBeenCalledTimes(1));
@@ -246,7 +246,7 @@ describe('ExpenseForm — query-param defaults', () => {
     expect(screen.queryByText(/aren't in your friends yet|isn't in your friends yet/i)).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/description/i), 'Tacos');
-    await user.type(screen.getByLabelText(/^amount$/i), '100');
+    await user.type(screen.getByLabelText(/^amount/i), '100');
     await user.click(screen.getByRole('button', { name: /save expense/i }));
 
     await waitFor(() => expect(createMutateAsync).toHaveBeenCalledTimes(1));
@@ -269,7 +269,7 @@ describe('ExpenseForm — query-param defaults', () => {
     await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Beto' })).toBeChecked());
     expect(screen.queryByText(/couldn't find that event/i)).not.toBeInTheDocument();
     await user.type(screen.getByLabelText(/description/i), 'Tacos');
-    await user.type(screen.getByLabelText(/^amount$/i), '100');
+    await user.type(screen.getByLabelText(/^amount/i), '100');
     await user.click(screen.getByRole('button', { name: /save expense/i }));
 
     await waitFor(() => expect(createMutateAsync).toHaveBeenCalledTimes(1));
@@ -290,7 +290,7 @@ describe('ExpenseForm — query-param defaults', () => {
 
     await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Caro' })).toBeChecked());
     await user.type(screen.getByLabelText(/description/i), 'Tacos');
-    await user.type(screen.getByLabelText(/^amount$/i), '100');
+    await user.type(screen.getByLabelText(/^amount/i), '100');
     await user.click(screen.getByRole('button', { name: /save expense/i }));
 
     await waitFor(() => expect(createMutateAsync).toHaveBeenCalledTimes(1));
@@ -312,7 +312,7 @@ describe('ExpenseForm — no-group RLS invariant (defensive pre-submit check)', 
     await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Beto' })).toBeChecked());
 
     await user.type(screen.getByLabelText(/description/i), 'Tacos');
-    await user.type(screen.getByLabelText(/^amount$/i), '100');
+    await user.type(screen.getByLabelText(/^amount/i), '100');
 
     // The friendship is revoked out from under the already-selected participant
     // (e.g. a live query update) — the form's own selection state doesn't
@@ -416,7 +416,7 @@ describe('ExpenseForm — create ordering', () => {
     await screen.findByRole('checkbox', { name: 'Ana' });
 
     await user.type(screen.getByLabelText(/description/i), 'Tacos');
-    await user.type(screen.getByLabelText(/^amount$/i), '100');
+    await user.type(screen.getByLabelText(/^amount/i), '100');
     await user.click(screen.getByRole('button', { name: /save expense/i }));
 
     await waitFor(() => expect(createMutateAsync).toHaveBeenCalledTimes(1));
@@ -441,7 +441,7 @@ describe('ExpenseForm — create ordering', () => {
     await screen.findByRole('checkbox', { name: 'Ana' });
 
     await user.type(screen.getByLabelText(/description/i), 'Tacos');
-    await user.type(screen.getByLabelText(/^amount$/i), '100');
+    await user.type(screen.getByLabelText(/^amount/i), '100');
     await user.click(screen.getByRole('button', { name: /save expense/i }));
 
     await waitFor(() =>
@@ -459,7 +459,7 @@ describe('ExpenseForm — create ordering', () => {
     await screen.findByRole('checkbox', { name: 'Ana' });
 
     await user.type(screen.getByLabelText(/description/i), 'Tacos');
-    await user.type(screen.getByLabelText(/^amount$/i), '100');
+    await user.type(screen.getByLabelText(/^amount/i), '100');
     await user.click(screen.getByRole('button', { name: /save expense/i }));
 
     await waitFor(() => expect(notifyError).toHaveBeenCalledWith(expect.not.stringMatching(/permission denied/i)));
@@ -494,7 +494,7 @@ describe('ExpenseForm — edit mode', () => {
     render(<ExpenseForm mode="edit" expense={expense} />);
     await screen.findByRole('checkbox', { name: 'Ana' });
 
-    const amountInput = screen.getByLabelText(/^amount$/i);
+    const amountInput = screen.getByLabelText(/^amount/i);
     await user.clear(amountInput);
     await user.type(amountInput, '200');
     await user.click(screen.getByRole('button', { name: /save changes/i }));
@@ -577,7 +577,7 @@ describe('ExpenseForm — offline (plan B19c)', () => {
   async function fillCreate(user: ReturnType<typeof userEvent.setup>) {
     await screen.findByRole('checkbox', { name: 'Ana' });
     await user.type(screen.getByLabelText(/description/i), 'Tacos');
-    await user.type(screen.getByLabelText(/^amount$/i), '100');
+    await user.type(screen.getByLabelText(/^amount/i), '100');
   }
 
   it('create: Save is blocked and explained, keeps what was typed, and works again on reconnect', async () => {
@@ -596,7 +596,7 @@ describe('ExpenseForm — offline (plan B19c)', () => {
     await user.type(screen.getByLabelText(/description/i), '{Enter}'); // Enter submits a form too
     expect(createMutateAsync).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/description/i)).toHaveValue('Tacos');
-    expect(screen.getByLabelText(/^amount$/i)).toHaveValue('100');
+    expect(screen.getByLabelText(/^amount/i)).toHaveValue('100');
 
     setOnLine(true);
     expectWritable(save);

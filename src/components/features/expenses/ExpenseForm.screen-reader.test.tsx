@@ -147,9 +147,9 @@ describe('ExpenseForm: a submit with invalid fields', () => {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/description/i), 'Tacos');
     await user.click(screen.getByRole('button', { name: /save expense/i }));
-    await waitFor(() => expect(screen.getByLabelText(/^amount$/i)).toHaveAttribute('aria-invalid', 'true'));
+    await waitFor(() => expect(screen.getByLabelText(/^amount/i)).toHaveAttribute('aria-invalid', 'true'));
 
-    expect(document.activeElement).toBe(screen.getByLabelText(/^amount$/i));
+    expect(document.activeElement).toBe(screen.getByLabelText(/^amount/i));
     expect(await speakFocused()).toContain('invalid');
   });
 
@@ -197,7 +197,7 @@ describe('ExpenseForm: shares that do not add up', () => {
     await renderForm();
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/description/i), 'Tacos');
-    await user.type(screen.getByLabelText(/^amount$/i), '100');
+    await user.type(screen.getByLabelText(/^amount/i), '100');
     await user.click(screen.getByRole('radio', { name: /exact amounts/i }));
     await user.type(screen.getByLabelText(/Ana.?s share/i), '40');
     await user.type(screen.getByLabelText(/Beto.?s share/i), '40');
