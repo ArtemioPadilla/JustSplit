@@ -10,7 +10,7 @@ import type { Expense } from '@/schemas/expense';
 import type { Event } from '@/schemas/event';
 import { $authReady, $profile, $user } from '@/stores/session';
 import { $preferredCurrency, $rateCache } from '@/stores/preferences';
-import { stubRatesFetch } from '@/tests/island-env';
+import { keepPersistedStoresMounted, stubRatesFetch } from '@/tests/island-env';
 import { OfflineWriteError } from '@/lib/offline-write';
 import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
 
@@ -81,6 +81,8 @@ vi.mock('@/components/features/dashboard/preload-charts', async (orig) => {
   const m = await orig<typeof import('@/components/features/dashboard/preload-charts')>();
   return { ...m, preloadDashboardCharts: () => { preload(); return m.preloadDashboardCharts(); } };
 });
+
+keepPersistedStoresMounted();
 
 // jsdom has no IndexedDB; see src/tests/island-env.ts.
 vi.mock('idb-keyval', async () => (await import('@/tests/island-env')).createIdbKeyvalStub());

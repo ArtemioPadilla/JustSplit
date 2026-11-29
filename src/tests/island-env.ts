@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { clearRateCache } from '@/stores/preferences';
+import { $preferredCurrency, $rateCache, clearRateCache } from '@/stores/preferences';
 
 /**
  * Test doubles for the two process-external things every signed-in island
@@ -41,4 +41,15 @@ export function createIdbKeyvalStub() {
     }),
     keys: vi.fn(async () => Array.from(store.keys())),
   };
+}
+
+/**
+ * Keeps the persisted stores (`@nanostores/persistent`) mounted for the life of the test file.
+ * When the last subscriber of one leaves, nanostores schedules its unmount (a `window.removeEventListener`)
+ * 1s later; for a file's last test that is after jsdom is torn down, and it throws
+ * "window is not defined" as an unhandled error attributed to whichever file ran. Call at module scope.
+ */
+export function keepPersistedStoresMounted(): void {
+  $preferredCurrency.listen(() => {});
+  $rateCache.listen(() => {});
 }

@@ -10,7 +10,7 @@ import type { Expense } from '@/schemas/expense';
 import type { Event } from '@/schemas/event';
 import { $authReady, $profile, $user } from '@/stores/session';
 import { $preferredCurrency, $rateCache } from '@/stores/preferences';
-import { stubRatesFetch } from '@/tests/island-env';
+import { keepPersistedStoresMounted, stubRatesFetch } from '@/tests/island-env';
 
 /**
  * ExpenseListIsland (plan B9) — the `/expenses/list` route island. Same
@@ -93,6 +93,8 @@ const { useExpenses, useEvents, useProfiles } = vi.hoisted(() => ({
 vi.mock('@/lib/data/hooks/useExpenses', () => ({ useExpenses }));
 vi.mock('@/lib/data/hooks/useEvents', () => ({ useEvents }));
 vi.mock('@/lib/data/hooks/useProfiles', () => ({ useProfiles }));
+
+keepPersistedStoresMounted();
 
 // jsdom has no IndexedDB; see src/tests/island-env.ts.
 vi.mock('idb-keyval', async () => (await import('@/tests/island-env')).createIdbKeyvalStub());
