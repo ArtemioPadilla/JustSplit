@@ -6,6 +6,7 @@ import {
   isSettledUp,
   netBalances,
   round2,
+  roundBalancesZeroSum,
   settlementProgress,
   settlementsBetween,
   settlementsForEvent,
@@ -114,11 +115,12 @@ describe('netBalances', () => {
     expect(netBalances([], [settlement({ id: 's1', fromUserId: 'ana', toUserId: 'ana', amount: 5, memberIds: ['ana'] })], identity)).toEqual({});
   });
 
-  it('rounds each figure to cents', () => {
+  it('rounds each figure to cents, the leftover cent going to whoever lost most to rounding so the figures sum to zero', () => {
     const third = expense({ id: 't', paidBy: 'ana', amount: 10, splits: [{ userId: 'ana', amount: 3.333 }, { userId: 'beto', amount: 3.333 }, { userId: 'carla', amount: 3.334 }] });
     const balances = netBalances([third], [], identity);
     expect(balances.beto).toBe(-3.33);
-    expect(balances.carla).toBe(-3.33);
+    expect(balances.carla).toBe(-3.34);
+    expect(balances.ana).toBe(6.67);
   });
 });
 
@@ -298,5 +300,21 @@ describe('netBalances rounding is zero-sum (plan B21d)', () => {
     );
     const cents = Object.values(balances).reduce((sum, balance) => sum + Math.round(balance * 100), 0);
     expect(cents).toBe(0);
+  });
+});
+
+describe('roundBalancesZeroSum (plan B21d)', () => {
+  it('leaves balances that already sum to zero in cents untouched', () => {
+    expect(roundBalancesZeroSum({ a: 10, b: -4.5, c: -5.5 })).toEqual({ a: 10, b: -4.5, c: -5.5 });
+  });
+
+  it('treats half a cent or less as zero, so a +0.5 / -0.5 cent residual cannot ping-pong between two people', () => {
+    expect(roundBalancesZeroSum({ a: 0.005, b: -0.005, c: 0 })).toEqual({ a: 0, b: 0, c: 0 });
+  });
+
+  it('gives the leftover cent to the person who lost most to rounding', () => {
+    const result = roundBalancesZeroSum({ a: 6.6667, b: -3.3333, c: -3.3334 });
+    expect(result.a + result.b + result.c).toBeCloseTo(0, 10);
+    expect(result.c).toBe(-3.34);
   });
 });

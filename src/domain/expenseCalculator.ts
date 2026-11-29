@@ -16,7 +16,7 @@
 import type { Expense } from '../schemas/expense';
 import type { ExpenseSplit, SplitType } from '../schemas/expense';
 import type { Settlement } from '../schemas/settlement';
-import { isLegacySettled, netBalances, round2, settlementsForEvent } from './ledger';
+import { isLegacySettled, netBalances, round2, roundBalancesZeroSum, settlementsForEvent } from './ledger';
 
 export interface SettlementSuggestion {
   fromUser: string;
@@ -52,7 +52,8 @@ function greedySettle(balances: Record<string, number>, expenseIdsFor: (debtorId
   while (debtors.length > 0 && creditors.length > 0) {
     const debtor = debtors[0];
     const creditor = creditors[0];
-    const settlementAmount = Math.min(debtor.amount, creditor.amount);
+    // Whole cents, always: the suggestion is recorded as typed, so float noise here would be saved.
+    const settlementAmount = round2(Math.min(debtor.amount, creditor.amount));
 
     if (settlementAmount > 0) {
       settlements.push({
@@ -63,8 +64,8 @@ function greedySettle(balances: Record<string, number>, expenseIdsFor: (debtorId
         eventId,
       });
 
-      debtor.amount -= settlementAmount;
-      creditor.amount -= settlementAmount;
+      debtor.amount = round2(debtor.amount - settlementAmount);
+      creditor.amount = round2(creditor.amount - settlementAmount);
     }
 
     if (debtor.amount < 0.01) debtors.shift();
@@ -173,12 +174,8 @@ export async function calculateSettlementsWithConversion(
     balances[settlement.toUserId] = (balances[settlement.toUserId] ?? 0) - amount;
   }
 
-  const rounded: Record<string, number> = {};
-  Object.entries(balances).forEach(([id, amount]) => {
-    rounded[id] = round2(amount);
-  });
-
-  return greedySettle(rounded, () => Array.from(contributingExpenseIds), filterEventId);
+  // Zero-sum cents, so every cent a debtor owes has a creditor to be paid to and the payments settle to zero.
+  return greedySettle(roundBalancesZeroSum(balances), () => Array.from(contributingExpenseIds), filterEventId);
 }
 
 // ─── materializeSplits (spec D10) ──────────────────────────────────────────
