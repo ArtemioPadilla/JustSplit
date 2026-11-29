@@ -34,17 +34,22 @@ export const es: typeof en = {
     loopCta1: 'Leer el tour de 60 segundos',
     loopCta2: 'Ver una ejecución real',
     loopCta3: 'Documentación completa del flujo',
-    loopFeedback: '¿Ves un bug? Pulsa la burbuja de chat abajo a la derecha — crea un issue de GitHub con los diagnósticos ya rellenados.',
+    loopFeedback:
+      '¿Ves un bug? Pulsa la burbuja de chat abajo a la derecha — crea un issue de GitHub con los diagnósticos ya rellenados.',
     loopFeedbackHighlight: 'burbuja de chat',
     // Loop steps
     loopStep1Title: 'Crea el issue',
-    loopStep1Body: 'Usa una plantilla o ejecuta el comando new-issue. Los diagnósticos se rellenan automáticamente desde el FeedbackFAB.',
+    loopStep1Body:
+      'Usa una plantilla o ejecuta el comando new-issue. Los diagnósticos se rellenan automáticamente desde el FeedbackFAB.',
     loopStep2Title: 'Delégalo a Claude Code',
-    loopStep2Body: 'prometeo planifica, forja implementa con test rojo→verde primero, centinela valida la build, los tipos, los tests y el gate ético.',
+    loopStep2Body:
+      'prometeo planifica, forja implementa con test rojo→verde primero, centinela valida la build, los tipos, los tests y el gate ético.',
     loopStep3Title: 'Se abre el PR',
-    loopStep3Body: 'Incluye la referencia al issue, los informes de los sub-agentes y el checklist de ética de 8 puntos. CI vuelve a validar en cada push.',
+    loopStep3Body:
+      'Incluye la referencia al issue, los informes de los sub-agentes y el checklist de ética de 8 puntos. CI vuelve a validar en cada push.',
     loopStep4Title: 'Merge',
-    loopStep4Body: 'El issue se cierra solo. Las instantáneas de regresión visual cubren /gallery y /demos.',
+    loopStep4Body:
+      'El issue se cierra solo. Las instantáneas de regresión visual cubren /gallery y /demos.',
     // Kit section
     kitKicker: 'El kit',
     kitHeading: 'Qué incluye',

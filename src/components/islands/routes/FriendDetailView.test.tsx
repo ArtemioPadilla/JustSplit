@@ -9,7 +9,13 @@ import type { Expense } from '@/schemas/expense';
 import type { Friendship } from '@/schemas/friendship';
 import type { Settlement } from '@/schemas/settlement';
 import { $authReady, $profile, $user } from '@/stores/session';
-import { expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 /**
  * FriendDetailView (plan B13) — the `/friends/<id>` route view, loaded
@@ -20,7 +26,10 @@ import { expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices
  * here to "is this a user at all").
  */
 const { authAdapter, profileStore, adapterState } = vi.hoisted(() => {
-  const state: { listeners: Array<(u: unknown) => void>; profile: unknown } = { listeners: [], profile: null };
+  const state: { listeners: Array<(u: unknown) => void>; profile: unknown } = {
+    listeners: [],
+    profile: null,
+  };
   const authAdapter = {
     onAuthStateChanged(cb: (u: unknown) => void) {
       state.listeners.push(cb);
@@ -57,20 +66,25 @@ const { authAdapter, profileStore, adapterState } = vi.hoisted(() => {
 });
 vi.mock('@/lib/data/adapter', () => ({ authAdapter, profileStore }));
 
-const { useFriends, useExpenses, useSettlements, useProfiles, useRemoveFriendship } = vi.hoisted(() => ({
-  useFriends: vi.fn(),
-  useExpenses: vi.fn(),
-  useSettlements: vi.fn(),
-  useProfiles: vi.fn(),
-  useRemoveFriendship: vi.fn(),
-}));
+const { useFriends, useExpenses, useSettlements, useProfiles, useRemoveFriendship } = vi.hoisted(
+  () => ({
+    useFriends: vi.fn(),
+    useExpenses: vi.fn(),
+    useSettlements: vi.fn(),
+    useProfiles: vi.fn(),
+    useRemoveFriendship: vi.fn(),
+  }),
+);
 vi.mock('@/lib/data/hooks/useFriends', () => ({ useFriends }));
 vi.mock('@/lib/data/hooks/useExpenses', () => ({ useExpenses }));
 vi.mock('@/lib/data/hooks/useSettlements', () => ({ useSettlements }));
 vi.mock('@/lib/data/hooks/useProfiles', () => ({ useProfiles }));
 vi.mock('@/lib/data/hooks/useRemoveFriendship', () => ({ useRemoveFriendship }));
 
-const { notifySuccess, notifyError } = vi.hoisted(() => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
+const { notifySuccess, notifyError } = vi.hoisted(() => ({
+  notifySuccess: vi.fn(),
+  notifyError: vi.fn(),
+}));
 vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 
 /** Plan B15 follow-up: the friend's avatar renders through the shared `UserAvatar` resolver. */
@@ -83,17 +97,33 @@ vi.mock('@/components/features/profile/UserAvatar', () => ({ UserAvatar }));
 
 const { default: FriendDetailView } = await import('./FriendDetailView');
 
-const USER: AuthUser = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
+const USER: AuthUser = {
+  uid: 'u1',
+  email: 'ana@example.com',
+  displayName: 'Ana',
+  photoURL: null,
+  emailVerified: true,
+};
 
 function emit(user: AuthUser | null) {
   adapterState.listeners.forEach((l) => l(user));
 }
 
 function friendship(overrides: Partial<Friendship>): Friendship {
-  return { id: 'f1', users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u2', createdAt: '2026-09-28T00:00:00.000Z', ...overrides };
+  return {
+    id: 'f1',
+    users: ['u1', 'u2'],
+    status: 'accepted',
+    requestedBy: 'u2',
+    createdAt: '2026-09-28T00:00:00.000Z',
+    ...overrides,
+  };
 }
 
-function makeExpense(overrides: Partial<Expense> & Pick<Expense, 'id' | 'amount' | 'paidBy' | 'date' | 'description' | 'memberIds'>): Expense {
+function makeExpense(
+  overrides: Partial<Expense> &
+    Pick<Expense, 'id' | 'amount' | 'paidBy' | 'date' | 'description' | 'memberIds'>,
+): Expense {
   return {
     groupId: null,
     currency: 'USD',
@@ -106,7 +136,9 @@ function makeExpense(overrides: Partial<Expense> & Pick<Expense, 'id' | 'amount'
   };
 }
 
-function makeSettlement(overrides: Partial<Settlement> & Pick<Settlement, 'fromUserId' | 'toUserId' | 'amount'>): Settlement {
+function makeSettlement(
+  overrides: Partial<Settlement> & Pick<Settlement, 'fromUserId' | 'toUserId' | 'amount'>,
+): Settlement {
   return {
     id: 's1',
     groupId: null,
@@ -122,7 +154,12 @@ function makeSettlement(overrides: Partial<Settlement> & Pick<Settlement, 'fromU
 
 beforeEach(() => {
   adapterState.listeners = [];
-  adapterState.profile = { id: 'u1', apps: ['justsplit'], permissions: [], preferences: { preferredCurrency: 'USD' } };
+  adapterState.profile = {
+    id: 'u1',
+    apps: ['justsplit'],
+    permissions: [],
+    preferences: { preferredCurrency: 'USD' },
+  };
   $user.set(null);
   $profile.set(null);
   $authReady.set(false);
@@ -181,8 +218,24 @@ describe('FriendDetailView', () => {
     });
     useExpenses.mockReturnValue({
       data: [
-        makeExpense({ id: 'e1', description: 'Tacos', amount: 100, paidBy: 'u1', date: '2026-05-01', memberIds: ['u1', 'u2'], splits: [{ userId: 'u2', amount: 100 }] }),
-        makeExpense({ id: 'e2', description: 'Solo coffee', amount: 5, paidBy: 'u1', date: '2026-05-02', memberIds: ['u1'], splits: [] }),
+        makeExpense({
+          id: 'e1',
+          description: 'Tacos',
+          amount: 100,
+          paidBy: 'u1',
+          date: '2026-05-01',
+          memberIds: ['u1', 'u2'],
+          splits: [{ userId: 'u2', amount: 100 }],
+        }),
+        makeExpense({
+          id: 'e2',
+          description: 'Solo coffee',
+          amount: 5,
+          paidBy: 'u1',
+          date: '2026-05-02',
+          memberIds: ['u1'],
+          splits: [],
+        }),
       ],
       isError: false,
       isRetrying: false,
@@ -209,8 +262,25 @@ describe('FriendDetailView', () => {
     });
     useExpenses.mockReturnValue({
       data: [
-        makeExpense({ id: 'e1', description: 'Tacos', amount: 100, paidBy: 'u1', date: '2026-05-01', memberIds: ['u1', 'u2'], splits: [{ userId: 'u2', amount: 100 }] }),
-        makeExpense({ id: 'e9', description: 'Group lunch without me', amount: 50, paidBy: 'u2', date: '2026-05-03', memberIds: ['u2', 'u3'], groupId: 'g1', splits: [{ userId: 'u3', amount: 50 }] }),
+        makeExpense({
+          id: 'e1',
+          description: 'Tacos',
+          amount: 100,
+          paidBy: 'u1',
+          date: '2026-05-01',
+          memberIds: ['u1', 'u2'],
+          splits: [{ userId: 'u2', amount: 100 }],
+        }),
+        makeExpense({
+          id: 'e9',
+          description: 'Group lunch without me',
+          amount: 50,
+          paidBy: 'u2',
+          date: '2026-05-03',
+          memberIds: ['u2', 'u3'],
+          groupId: 'g1',
+          splits: [{ userId: 'u3', amount: 50 }],
+        }),
       ],
       isError: false,
       isRetrying: false,
@@ -233,7 +303,9 @@ describe('FriendDetailView', () => {
       refetch: vi.fn(),
     });
     useExpenses.mockReturnValue({ data: [], isError: false, isRetrying: false, refetch: vi.fn() });
-    useProfiles.mockReturnValue({ data: [{ id: 'u2', name: 'Beto', avatarUrl: 'avatars/u2/a.jpg' }] });
+    useProfiles.mockReturnValue({
+      data: [{ id: 'u2', name: 'Beto', avatarUrl: 'avatars/u2/a.jpg' }],
+    });
 
     render(<FriendDetailView id="u2" />);
     emit(USER);
@@ -274,7 +346,10 @@ describe('FriendDetailView', () => {
     render(<FriendDetailView id="u2" />);
     emit(USER);
 
-    expect(await screen.findByRole('link', { name: /^settle up$/i })).toHaveAttribute('href', '/settlements');
+    expect(await screen.findByRole('link', { name: /^settle up$/i })).toHaveAttribute(
+      'href',
+      '/settlements',
+    );
   });
 
   it('shows a settled-up message when the balance rounds to zero, and a Remove button that opens a confirmation', async () => {
@@ -299,7 +374,9 @@ describe('FriendDetailView', () => {
   describe('the balance follows the ledger (plan B14a, ADR 0014)', () => {
     function arrange(settlements: Settlement[]) {
       useFriends.mockReturnValue({
-        data: [friendship({ id: 'f1', users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u2' })],
+        data: [
+          friendship({ id: 'f1', users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u2' }),
+        ],
         isError: false,
         isRetrying: false,
         refetch: vi.fn(),
@@ -325,7 +402,12 @@ describe('FriendDetailView', () => {
         isRetrying: false,
         refetch: vi.fn(),
       });
-      useSettlements.mockReturnValue({ data: settlements, isError: false, isRetrying: false, refetch: vi.fn() });
+      useSettlements.mockReturnValue({
+        data: settlements,
+        isError: false,
+        isRetrying: false,
+        refetch: vi.fn(),
+      });
       useProfiles.mockReturnValue({ data: [{ id: 'u2', name: 'Beto', avatarUrl: null }] });
     }
 
@@ -355,7 +437,12 @@ describe('FriendDetailView', () => {
 
     it('shows a skeleton until the settlements have loaded, never a balance computed without them', async () => {
       arrange([]);
-      useSettlements.mockReturnValue({ data: undefined, isError: false, isRetrying: false, refetch: vi.fn() });
+      useSettlements.mockReturnValue({
+        data: undefined,
+        isError: false,
+        isRetrying: false,
+        refetch: vi.fn(),
+      });
       render(<FriendDetailView id="u2" />);
       emit(USER);
       await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).not.toBeNull());
@@ -365,7 +452,12 @@ describe('FriendDetailView', () => {
     it('a failed settlements query shows the error state, and Retry refetches it', async () => {
       arrange([]);
       const refetch = vi.fn();
-      useSettlements.mockReturnValue({ data: undefined, isError: true, isRetrying: false, refetch });
+      useSettlements.mockReturnValue({
+        data: undefined,
+        isError: true,
+        isRetrying: false,
+        refetch,
+      });
       render(<FriendDetailView id="u2" />);
       emit(USER);
       await userEvent.setup().click(await screen.findByRole('button', { name: /retry/i }));

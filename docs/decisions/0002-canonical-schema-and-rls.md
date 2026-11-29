@@ -22,15 +22,15 @@ and remove each row.
 
 ### Inventory: collection → table → policies → trigger
 
-| Collection (SchemaMap) | Table | select | insert | update | delete | Guard trigger |
-|---|---|---|---|---|---|---|
-| `expense_groups` | `public.expense_groups` | `expense_groups_select` | `expense_groups_insert` | `expense_groups_update` | `expense_groups_delete` | `guard_expense_groups` |
-| `expenses` | `public.expenses` | `expenses_select` | `expenses_insert` | `expenses_update` | `expenses_delete` | `guard_expenses` |
-| `settlements` | `public.settlements` | `settlements_select` | `settlements_insert` | — (immutable) | `settlements_delete` | `guard_settlements` |
-| `events` | `public.events` | `events_select` | `events_insert` | `events_update` | `events_delete` | `guard_events` |
-| `friendships` | `public.friendships` | `friendships_select` | `friendships_insert` | `friendships_update` | `friendships_delete` | `guard_friendships` |
-| — (not in the map) | `public.profiles` | `profiles_own_row` (FOR ALL, own row) | | | | — |
-| — | `public.schema_migrations` | RLS on, no policy, no grant to `anon`/`authenticated` | | | | — |
+| Collection (SchemaMap) | Table                      | select                                                | insert                  | update                  | delete                  | Guard trigger          |
+| ---------------------- | -------------------------- | ----------------------------------------------------- | ----------------------- | ----------------------- | ----------------------- | ---------------------- |
+| `expense_groups`       | `public.expense_groups`    | `expense_groups_select`                               | `expense_groups_insert` | `expense_groups_update` | `expense_groups_delete` | `guard_expense_groups` |
+| `expenses`             | `public.expenses`          | `expenses_select`                                     | `expenses_insert`       | `expenses_update`       | `expenses_delete`       | `guard_expenses`       |
+| `settlements`          | `public.settlements`       | `settlements_select`                                  | `settlements_insert`    | — (immutable)           | `settlements_delete`    | `guard_settlements`    |
+| `events`               | `public.events`            | `events_select`                                       | `events_insert`         | `events_update`         | `events_delete`         | `guard_events`         |
+| `friendships`          | `public.friendships`       | `friendships_select`                                  | `friendships_insert`    | `friendships_update`    | `friendships_delete`    | `guard_friendships`    |
+| — (not in the map)     | `public.profiles`          | `profiles_own_row` (FOR ALL, own row)                 |                         |                         |                         | —                      |
+| —                      | `public.schema_migrations` | RLS on, no policy, no grant to `anon`/`authenticated` |                         |                         |                         | —                      |
 
 Storage: bucket `receipts` (private, 5 MiB, `image/*`) with
 `receipts_avatars_{select,insert,update,delete}` and
@@ -82,12 +82,12 @@ not used: it is a no-op while table UPDATE is granted and breaks every upsert.
 
 ### Canonical query per collection
 
-| Collection | Query | Resolves to |
-|---|---|---|
-| groups, expenses, settlements, events (user lists) | `memberIds array-contains uid` | `member_ids @> '{uid}'` (GIN) |
-| friendships | `users array-contains uid` | `users @> '{uid}'` (GIN) |
-| a group's expenses / settlements / events | `groupId == id` | `group_id = id` (btree) |
-| an event's expenses / settlements | `eventId == id` | `extra->>'eventId' = id` (expression index) |
+| Collection                                         | Query                          | Resolves to                                 |
+| -------------------------------------------------- | ------------------------------ | ------------------------------------------- |
+| groups, expenses, settlements, events (user lists) | `memberIds array-contains uid` | `member_ids @> '{uid}'` (GIN)               |
+| friendships                                        | `users array-contains uid`     | `users @> '{uid}'` (GIN)                    |
+| a group's expenses / settlements / events          | `groupId == id`                | `group_id = id` (btree)                     |
+| an event's expenses / settlements                  | `eventId == id`                | `extra->>'eventId' = id` (expression index) |
 
 ### The `extra` overflow column
 
@@ -185,7 +185,7 @@ ADR's own schema/RLS choices that were previously only latent:
    about by the batch — it keeps its `group_id` pointing at a now-deleted
    group. Its own `expenses_update`/`events_update` group branch
    (`exists (select 1 from public.expense_groups g where g.id =
-   expenses.group_id and …)`) then fails for EVERYONE, since the group row
+expenses.group_id and …)`) then fails for EVERYONE, since the group row
    no longer exists — the same "uneditable forever" failure mode as
    consequence 1, reached a different way, and NOT closed by this
    amendment's member-removal preflight (that preflight only guards
@@ -310,12 +310,12 @@ that would close it for real.
 
 ### Stakeholder Analysis (new rows, this amendment)
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| The acting admin | Before this fix, deleting a group with certain expenses/events could leave it half-ungrouped-and-undeletable, or falsely reported as deleted while it silently survived. Removing a member still on group rows would have permanently locked those rows out of any future edit, discovered only much later. | `repos.groups.remove`'s preflights (admin-only, the friendship-invariant check) and post-write verification run before/after the one batch; `MembersSection`'s removal preflight blocks the member-removal trap up front, with an honest count. |
-| A member the admin wants to remove, who is still on a group expense/event | Without this fix, they could be removed and then find (or never find, since nothing tells them) that the shared expense they're still part of can never be edited by anyone again. | Removal is blocked entirely until every group row that still names them is resolved (either that row leaves the group too, or the member stays) — the admin sees why, before acting, not after. |
-| Other members of the group | A silently-undeleted-but-reported-as-deleted group would keep showing up in their own group list with no explanation of why "deletion" didn't do anything from the admin's side; a permanently-locked row would surface as an inexplicable Save failure with no context. | The admin gets the honest failure/blocked message at the point of action, which is the actionable moment — before any of this reaches another member's session at all. |
-| Future contributors | The next person adding a multi-step batch write (settle-up, B14) has no prior written precedent for "verify a `batch_write` DELETE actually happened" or for "preflight the SAME invariant an update's own WITH CHECK will enforce, so a partial batch never runs at all." | This amendment documents both patterns with a working example (`repos.groups.remove`) each future `batchWrite` caller can cite instead of rediscovering the DELETE-silent-no-op trap or the preflight-before-any-write shape from scratch. |
+| Stakeholder                                                               | Impact                                                                                                                                                                                                                                                                                                      | Mitigation                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The acting admin                                                          | Before this fix, deleting a group with certain expenses/events could leave it half-ungrouped-and-undeletable, or falsely reported as deleted while it silently survived. Removing a member still on group rows would have permanently locked those rows out of any future edit, discovered only much later. | `repos.groups.remove`'s preflights (admin-only, the friendship-invariant check) and post-write verification run before/after the one batch; `MembersSection`'s removal preflight blocks the member-removal trap up front, with an honest count. |
+| A member the admin wants to remove, who is still on a group expense/event | Without this fix, they could be removed and then find (or never find, since nothing tells them) that the shared expense they're still part of can never be edited by anyone again.                                                                                                                          | Removal is blocked entirely until every group row that still names them is resolved (either that row leaves the group too, or the member stays) — the admin sees why, before acting, not after.                                                 |
+| Other members of the group                                                | A silently-undeleted-but-reported-as-deleted group would keep showing up in their own group list with no explanation of why "deletion" didn't do anything from the admin's side; a permanently-locked row would surface as an inexplicable Save failure with no context.                                    | The admin gets the honest failure/blocked message at the point of action, which is the actionable moment — before any of this reaches another member's session at all.                                                                          |
+| Future contributors                                                       | The next person adding a multi-step batch write (settle-up, B14) has no prior written precedent for "verify a `batch_write` DELETE actually happened" or for "preflight the SAME invariant an update's own WITH CHECK will enforce, so a partial batch never runs at all."                                  | This amendment documents both patterns with a working example (`repos.groups.remove`) each future `batchWrite` caller can cite instead of rediscovering the DELETE-silent-no-op trap or the preflight-before-any-write shape from scratch.      |
 
 ### Open schema question (not decided here)
 
@@ -430,13 +430,13 @@ one), and aborts, changing nothing, if an entry is not an object.
 
 ### Stakeholder Analysis
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| A group member with a legacy or corrupt role | Before: the whole group blanked for them and everyone else. After: the group opens and they read as a plain member; if the label was wrong, their badge changes to "member". | The label is the lowest role, so nothing is granted; `admin_ids`, which decides every permission, is untouched, so nobody gains or loses access. |
-| The group admin | Cannot store an unknown role by any path (client, REST, `batch_write`). A membership patch that round-trips a legacy member fixes the label. | The constraint rejects with `23514` and names itself; the app never builds such a role (`AppRole` in TypeScript). |
-| Every other member | Groups stop blanking because of one bad row. | Tolerant read plus the database check: the bad state cannot be re-created. |
-| The owner running the deploy | A data rewrite and a constraint on a shared production table. | Normalise, `NOT VALID`, then `VALIDATE` (no long write lock), one transaction, a down path, a rolled-back-transaction test of both directions, and a failure that changes nothing. |
-| Future contributors | A new role must be added in three places: `AppRoleSchema`, the `@cyber-eco/types` enum and the helper. | The RLS suite fails on a role the helper does not know, and the mutation check fails if the constraint is dropped. |
+| Stakeholder                                  | Impact                                                                                                                                                                       | Mitigation                                                                                                                                                                         |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A group member with a legacy or corrupt role | Before: the whole group blanked for them and everyone else. After: the group opens and they read as a plain member; if the label was wrong, their badge changes to "member". | The label is the lowest role, so nothing is granted; `admin_ids`, which decides every permission, is untouched, so nobody gains or loses access.                                   |
+| The group admin                              | Cannot store an unknown role by any path (client, REST, `batch_write`). A membership patch that round-trips a legacy member fixes the label.                                 | The constraint rejects with `23514` and names itself; the app never builds such a role (`AppRole` in TypeScript).                                                                  |
+| Every other member                           | Groups stop blanking because of one bad row.                                                                                                                                 | Tolerant read plus the database check: the bad state cannot be re-created.                                                                                                         |
+| The owner running the deploy                 | A data rewrite and a constraint on a shared production table.                                                                                                                | Normalise, `NOT VALID`, then `VALIDATE` (no long write lock), one transaction, a down path, a rolled-back-transaction test of both directions, and a failure that changes nothing. |
+| Future contributors                          | A new role must be added in three places: `AppRoleSchema`, the `@cyber-eco/types` enum and the helper.                                                                       | The RLS suite fails on a role the helper does not know, and the mutation check fails if the constraint is dropped.                                                                 |
 
 ## Amendment (2026-09-29, plan B19c): stored admin labels agree with `admin_ids`
 

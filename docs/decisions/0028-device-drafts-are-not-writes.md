@@ -42,13 +42,13 @@ else in ADR 0015 stands: no data-layer write starts offline, nothing is queued, 
 
 ### 2. What makes a draft not a queue
 
-| ADR 0015 concern | How a draft answers it |
-|---|---|
-| "The person must never believe money was recorded when it was not" | Labelled "on this device, not shared" on every surface; never in balances, real expense lists, totals or exports |
-| "A replay is a new decision under changed facts" | **No replay.** The person reopens the draft in the live form, which re-validates against fresh data, and presses the normal Save |
-| "Multi-step writes have no clean replay" | Submission is the ordinary create path (row → receipts → `images` patch), online, in the foreground |
-| A durable queue must survive sign-out and account switching | Drafts are scoped to the uid, with an explicit choice at sign-out |
-| "A silent queue is the failure mode" | An explicit save, a visible list, an explicit submit; nothing automatic |
+| ADR 0015 concern                                                   | How a draft answers it                                                                                                           |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| "The person must never believe money was recorded when it was not" | Labelled "on this device, not shared" on every surface; never in balances, real expense lists, totals or exports                 |
+| "A replay is a new decision under changed facts"                   | **No replay.** The person reopens the draft in the live form, which re-validates against fresh data, and presses the normal Save |
+| "Multi-step writes have no clean replay"                           | Submission is the ordinary create path (row → receipts → `images` patch), online, in the foreground                              |
+| A durable queue must survive sign-out and account switching        | Drafts are scoped to the uid, with an explicit choice at sign-out                                                                |
+| "A silent queue is the failure mode"                               | An explicit save, a visible list, an explicit submit; nothing automatic                                                          |
 
 ### 3. Storage (no Supabase schema change, no RLS change)
 
@@ -74,14 +74,14 @@ write succeeds.
 ### 5. Sign-out
 
 A pre-step in the UI, **not in `stores/auth.ts`**, so sign-out stays available offline and never
-depends on drafts (ADR 0015 §4): with drafts present, a dialog offers *Keep them for next time*,
-*Delete drafts* or *Cancel* (Cancel is the default focus). The default is question 4.
+depends on drafts (ADR 0015 §4): with drafts present, a dialog offers _Keep them for next time_,
+_Delete drafts_ or _Cancel_ (Cancel is the default focus). The default is question 4.
 
 ADR 0019 (B21b) adds a sign-out with no UI: `session-expiry.ts` signs the device out when a token is
 expired or revoked, and every sign-out wipes the per-user Query cache even offline. ADR 0019 names "an
 unsaved form draft is not restored" as a known limit, which this ADR removes, so drafts survive that
 automatic path, encrypted under the uid until the same person signs in. ADR 0019's principle that one
-person's data does not outlive them on a shared device weighs toward *Delete* as the default for an
+person's data does not outlive them on a shared device weighs toward _Delete_ as the default for an
 explicit sign-out (question 4).
 
 ## Alternatives considered
@@ -111,14 +111,14 @@ in the draft payload like any other field.
 
 ## Stakeholder Analysis
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| A traveller offline | Can save an expense as a draft and submit it later. | "Save as draft on this device" is a real, enabled button offline; one back-online notice per session; nothing auto-submits. |
-| The other people in the expense | Do not see a draft until it is submitted; balances move only when it is. | Drafts never count in balances; the submit runs the ordinary create path under current RLS. |
-| The next user of a shared or borrowed device | Could see someone's unsent spending. | uid scoping, the sign-out choice, encryption at rest (question 3), local-data reset. |
-| A person whose draft became invalid (someone left the group) | The draft cannot be saved as it is. | Problems shown before Save in an error summary; Save blocked until fixed; the draft is kept. |
-| Screen-reader and keyboard users | Need to know the draft is local and why Save is blocked. | Accessible description "not shared until you submit it"; the ADR 0015 sentence on Save; focus moves to the error summary. |
-| Future contributors | Might read the exemption as permission for a queue. | Section 1 limits it to drafts never sent automatically; a queue still needs ADR 0015 §1's requirements and its own issue. |
+| Stakeholder                                                  | Impact                                                                   | Mitigation                                                                                                                  |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| A traveller offline                                          | Can save an expense as a draft and submit it later.                      | "Save as draft on this device" is a real, enabled button offline; one back-online notice per session; nothing auto-submits. |
+| The other people in the expense                              | Do not see a draft until it is submitted; balances move only when it is. | Drafts never count in balances; the submit runs the ordinary create path under current RLS.                                 |
+| The next user of a shared or borrowed device                 | Could see someone's unsent spending.                                     | uid scoping, the sign-out choice, encryption at rest (question 3), local-data reset.                                        |
+| A person whose draft became invalid (someone left the group) | The draft cannot be saved as it is.                                      | Problems shown before Save in an error summary; Save blocked until fixed; the draft is kept.                                |
+| Screen-reader and keyboard users                             | Need to know the draft is local and why Save is blocked.                 | Accessible description "not shared until you submit it"; the ADR 0015 sentence on Save; focus moves to the error summary.   |
+| Future contributors                                          | Might read the exemption as permission for a queue.                      | Section 1 limits it to drafts never sent automatically; a queue still needs ADR 0015 §1's requirements and its own issue.   |
 
 ## Supersedes
 

@@ -33,12 +33,15 @@ async function listen(who: Actor, into: Change[]): Promise<void> {
   who.db.realtime.setAuth(data.session!.access_token);
   let channel = who.db.channel(`rls-${who.name}-${uuid()}`);
   for (const table of SCHEMA_MAP_TABLES) {
-    channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, (p) => into.push(p as Change));
+    channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, (p) =>
+      into.push(p as Change),
+    );
   }
   await new Promise<void>((resolve, reject) => {
     channel.subscribe((status, err) => {
       if (status === 'SUBSCRIBED') resolve();
-      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') reject(err ?? new Error(status));
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT')
+        reject(err ?? new Error(status));
     });
   });
   channels.push(channel);
@@ -96,16 +99,27 @@ beforeAll(async () => {
   // subscriber when it processes the WAL, so each step waits for the member's
   // event before the next write (a row deleted too early is never delivered).
   const got = (table: string, type: string, id: unknown) => () =>
-    seen.A.some((p) => p.table === table && p.eventType === type && ((p.new as { id?: unknown }).id ?? (p.old as { id?: unknown }).id) === id);
+    seen.A.some(
+      (p) =>
+        p.table === table &&
+        p.eventType === type &&
+        ((p.new as { id?: unknown }).id ?? (p.old as { id?: unknown }).id) === id,
+    );
   for (const table of SCHEMA_MAP_TABLES) {
     const row = rows[table]!;
     const ins = await admin.from(table).insert(row);
     if (ins.error) throw ins.error;
     await waitFor(got(table, 'INSERT', row.id));
-    const upd = await admin.from(table).update(updates[table]!).eq('id', row.id as string);
+    const upd = await admin
+      .from(table)
+      .update(updates[table]!)
+      .eq('id', row.id as string);
     if (upd.error) throw upd.error;
     await waitFor(got(table, 'UPDATE', row.id));
-    const del = await admin.from(table).delete().eq('id', row.id as string);
+    const del = await admin
+      .from(table)
+      .delete()
+      .eq('id', row.id as string);
     if (del.error) throw del.error;
     await waitFor(got(table, 'DELETE', row.id));
   }
@@ -138,7 +152,9 @@ describe.each(SCHEMA_MAP_TABLES)('realtime · %s', (table) => {
   it('any DELETE a subscriber receives carries the primary key and nothing else', () => {
     for (const p of [...of('A', 'DELETE'), ...of('B', 'DELETE')]) {
       const old = p.old as Record<string, unknown>;
-      expect(Object.keys(old).filter((k) => old[k] !== null && old[k] !== undefined)).toEqual(['id']);
+      expect(Object.keys(old).filter((k) => old[k] !== null && old[k] !== undefined)).toEqual([
+        'id',
+      ]);
     }
   });
 });

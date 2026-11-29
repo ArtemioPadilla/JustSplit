@@ -14,7 +14,7 @@ ADR 0011 commits JustSplit to Supabase through `@cyber-eco/{types,auth,supabase}
 tree is Astro islands (spec D3): Astro hydrates every `client:*` boundary as
 its own React root, so a `<AuthProvider>` mounted in one island is invisible
 to another. CLAUDE.md rule 2 also bans React Context for state shared
-*between* islands outright; Nano Stores are the only cross-island mechanism.
+_between_ islands outright; Nano Stores are the only cross-island mechanism.
 Three further forces shaped this ADR:
 
 - Google sign-in is a **redirect** flow (`supabase-js` navigates the browser
@@ -28,7 +28,7 @@ Three further forces shaped this ADR:
 - The `/auth/*` pages (`LoginForm`, `SignUpForm`, `ResetPasswordIsland`) need
   to call `signIn`/`signUp`/etc. before any session exists to mirror — they
   cannot depend on being inside an `AuthProvider` tree that, by definition,
-  exists to reflect an *already* signed-in session.
+  exists to reflect an _already_ signed-in session.
 
 ## Decision
 
@@ -126,7 +126,7 @@ CLAUDE.md "Auth gating rules").
 
 - **Unauthenticated on a guarded page → `/landing/`.** Parity with the
   frozen Next tree's `ProtectedRoute` (`git show
-  origin/main:src/components/Auth/ProtectedRoute.tsx`). `/landing` doesn't
+origin/main:src/components/Auth/ProtectedRoute.tsx`). `/landing` doesn't
   exist until Phase 2 (B7); a guarded redirect to a not-yet-built page is
   fine — nothing shipped currently renders `AuthGate` on a real route.
 - **Signed-in on `/auth/*` → `/`.** Chosen over `/profile` (today's Next
@@ -177,15 +177,15 @@ literal each ships (`GoTrueClient`, `AUTH_INVALID_CREDENTIALS`).
 
 Measured on this branch (after the `/auth/callback/` session-wait fix):
 
-| Chunk | gz | Contains |
-|---|---|---|
-| `LoginForm.*.js` | 1.26 kB | the island itself |
-| `client.*.js` (Astro's React renderer) | 65.62 kB | React + ReactDOM |
-| `href.*.js` | 1.55 kB | `src/lib/href.ts` + friends |
-| `index.*.js` | 3.32 kB | shared small shim chunk |
-| `schemas.*.js` | 43.33 kB | zod v4 + `src/schemas/*` |
-| `utils.*.js` | 66.98 kB | **`@supabase/supabase-js`** |
-| **Total** | **182.07 kB** | |
+| Chunk                                  | gz            | Contains                    |
+| -------------------------------------- | ------------- | --------------------------- |
+| `LoginForm.*.js`                       | 1.26 kB       | the island itself           |
+| `client.*.js` (Astro's React renderer) | 65.62 kB      | React + ReactDOM            |
+| `href.*.js`                            | 1.55 kB       | `src/lib/href.ts` + friends |
+| `index.*.js`                           | 3.32 kB       | shared small shim chunk     |
+| `schemas.*.js`                         | 43.33 kB      | zod v4 + `src/schemas/*`    |
+| `utils.*.js`                           | 66.98 kB      | **`@supabase/supabase-js`** |
+| **Total**                              | **182.07 kB** |                             |
 
 **`@cyber-eco/auth` is not present in any built chunk yet.** Nothing shipped
 on any route mounts `AuthIsland`/`<AuthProvider>` — `LoginForm`/`SignUpForm`/
@@ -226,13 +226,13 @@ None.
 
 ## Stakeholder Analysis
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| End users signing in | Google sign-in must return to the origin they started from (staging vs. production, one shared Supabase project) or the PKCE exchange fails (the verifier lives in the originating origin's `localStorage`). | `signInWithOAuthRedirect` always passes an explicit `redirectTo` on `location.origin`; acceptance requires manually verifying `https://artemiopadilla.github.io/JustSplit/auth/callback/` before B18, with that origin registered in both Supabase and Google Cloud. |
-| End users on an open-redirect attempt | A malicious `?next=` (or a stashed `sessionStorage` value on a shared/public machine) could otherwise send a signed-in user to an attacker-controlled origin. | `safeNext` allowlists same-origin paths in known route families only; tested against `//evil.example`, `https://evil.example`, `/\evil.example`, `/unknown/x`. |
-| End users relying on role/flag gating | `!== false` on an absent field, or roles read from a user-writable row, would silently grant access (the exact bug class CLAUDE.md's auth gating rules exist to prevent). | `toGuardUser` grants `roles: ['user']` from the session only, never from `profiles.isAdmin`/`permissions`; `RouteGuard`'s existing `hasFlag`/`hasRole` tests already cover the absent-field trap. |
-| Maintainer | Two narrow `@supabase/supabase-js` reads in `client.ts` (`signInWithOAuthRedirect`, `onPasswordRecovery`) are workarounds for `AuthAdapter` interface gaps, not the sanctioned seam. | Documented here and in `src/lib/data/client.ts`'s comments; H1 tracks the upstream ask (`signInWithProvider(provider, {redirectTo?})`) that would retire the first one. |
-| Performance-conscious users (slow connections) | `/auth/signin/` ships 182 kB gz of script before Google/@cyber-eco/auth is even in the graph. | Measured explicitly (this ADR) rather than guessed; `lighthouse-budgets.json`'s `/auth/*` entry is seeded from the measurement so a real regression (e.g. `@cyber-eco/auth` entering the graph in Phase 2 without `sideEffects: false`) still trips CI. |
+| Stakeholder                                    | Impact                                                                                                                                                                                                       | Mitigation                                                                                                                                                                                                                                                           |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| End users signing in                           | Google sign-in must return to the origin they started from (staging vs. production, one shared Supabase project) or the PKCE exchange fails (the verifier lives in the originating origin's `localStorage`). | `signInWithOAuthRedirect` always passes an explicit `redirectTo` on `location.origin`; acceptance requires manually verifying `https://artemiopadilla.github.io/JustSplit/auth/callback/` before B18, with that origin registered in both Supabase and Google Cloud. |
+| End users on an open-redirect attempt          | A malicious `?next=` (or a stashed `sessionStorage` value on a shared/public machine) could otherwise send a signed-in user to an attacker-controlled origin.                                                | `safeNext` allowlists same-origin paths in known route families only; tested against `//evil.example`, `https://evil.example`, `/\evil.example`, `/unknown/x`.                                                                                                       |
+| End users relying on role/flag gating          | `!== false` on an absent field, or roles read from a user-writable row, would silently grant access (the exact bug class CLAUDE.md's auth gating rules exist to prevent).                                    | `toGuardUser` grants `roles: ['user']` from the session only, never from `profiles.isAdmin`/`permissions`; `RouteGuard`'s existing `hasFlag`/`hasRole` tests already cover the absent-field trap.                                                                    |
+| Maintainer                                     | Two narrow `@supabase/supabase-js` reads in `client.ts` (`signInWithOAuthRedirect`, `onPasswordRecovery`) are workarounds for `AuthAdapter` interface gaps, not the sanctioned seam.                         | Documented here and in `src/lib/data/client.ts`'s comments; H1 tracks the upstream ask (`signInWithProvider(provider, {redirectTo?})`) that would retire the first one.                                                                                              |
+| Performance-conscious users (slow connections) | `/auth/signin/` ships 182 kB gz of script before Google/@cyber-eco/auth is even in the graph.                                                                                                                | Measured explicitly (this ADR) rather than guessed; `lighthouse-budgets.json`'s `/auth/*` entry is seeded from the measurement so a real regression (e.g. `@cyber-eco/auth` entering the graph in Phase 2 without `sideEffects: false`) still trips CI.              |
 
 ## References
 

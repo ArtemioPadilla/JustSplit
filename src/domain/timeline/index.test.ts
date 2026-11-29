@@ -174,7 +174,7 @@ describe('calculateTimelineProgress / calculatePositionPercentage — timezone-s
     expect(calculateTimelineProgress('2026-03-10', '2026-03-20')).toBe(0);
   });
 
-  it('positions an ongoing (no-end-date) event\'s expense using the LOCAL elapsed duration, not the UTC one', () => {
+  it("positions an ongoing (no-end-date) event's expense using the LOCAL elapsed duration, not the UTC one", () => {
     // No `endDate` — the function falls back to `now` (real clock, pinned
     // here) as the open end of the range. `start`/`target` are both
     // calendar-date strings 5 days apart; the 6-hour local-midnight offset

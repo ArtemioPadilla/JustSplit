@@ -13,7 +13,10 @@ import { cn } from '@/lib/utils';
 const loadMenu = () => import('@/components/ui/data-table-columns-menu-impl');
 // `React.lazy` erases the component's generic parameter (`Table<unknown>` is not
 // assignable from `Table<TData>`), so give the lazy component back its real signature.
-const ColumnsMenuImpl = React.lazy(loadMenu) as unknown as <TData>(props: { table: Table<TData>; defaultOpen?: boolean }) => React.ReactNode;
+const ColumnsMenuImpl = React.lazy(loadMenu) as unknown as <TData>(props: {
+  table: Table<TData>;
+  defaultOpen?: boolean;
+}) => React.ReactNode;
 
 /** Shared with the real trigger in `data-table-columns-menu-impl.tsx` so the swap does not change a pixel. */
 export const columnsTriggerClass = cn(

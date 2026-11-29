@@ -9,10 +9,15 @@ import { useLiveQuery } from './useLiveQuery';
  * query until someone is signed in.
  */
 export function useSettlements(uid: string | undefined) {
-  return useLiveQuery<Settlement>(['settlements', uid], 'settlements', settlementsRepo.visibleFilters(), {
-    enabled: Boolean(uid),
-    persist: true,
-  });
+  return useLiveQuery<Settlement>(
+    ['settlements', uid],
+    'settlements',
+    settlementsRepo.visibleFilters(),
+    {
+      enabled: Boolean(uid),
+      persist: true,
+    },
+  );
 }
 
 /**
@@ -21,8 +26,13 @@ export function useSettlements(uid: string | undefined) {
  * with no event (or another) is not part of the event's balances or progress.
  */
 export function useEventSettlements(eventId: string | undefined) {
-  return useLiveQuery<Settlement>(['settlements', 'event', eventId], 'settlements', eventId ? settlementsRepo.forEventFilters(eventId) : [], {
-    enabled: Boolean(eventId),
-    persist: true,
-  });
+  return useLiveQuery<Settlement>(
+    ['settlements', 'event', eventId],
+    'settlements',
+    eventId ? settlementsRepo.forEventFilters(eventId) : [],
+    {
+      enabled: Boolean(eventId),
+      persist: true,
+    },
+  );
 }

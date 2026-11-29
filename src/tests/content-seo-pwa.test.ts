@@ -20,9 +20,13 @@ import { routeTitle } from '../lib/document-title';
  */
 const ROOT = resolve(__dirname, '..', '..');
 // Plain .mjs configs are loaded by a computed path (no type declarations needed).
-const { sitemapFilter } = (await import(resolve(ROOT, 'site.config.mjs'))) as { sitemapFilter: (page: string) => boolean };
+const { sitemapFilter } = (await import(resolve(ROOT, 'site.config.mjs'))) as {
+  sitemapFilter: (page: string) => boolean;
+};
 const { pwaOptions } = (await import(resolve(ROOT, 'pwa-options.config.mjs'))) as {
-  pwaOptions: (base: string) => { manifest: { description: string; orientation: string; shortcuts: { icons?: unknown[] }[] } };
+  pwaOptions: (base: string) => {
+    manifest: { description: string; orientation: string; shortcuts: { icons?: unknown[] }[] };
+  };
 };
 const read = (p: string) => readFileSync(resolve(ROOT, p), 'utf8');
 
@@ -85,7 +89,9 @@ describe('help tells the truth', () => {
     expect(help).not.toMatch(/Billing/);
   });
   it('every UI label a help answer names exists in the app source', () => {
-    expect(read('src/components/features/profile/AccountSettings.tsx')).toContain('Change password');
+    expect(read('src/components/features/profile/AccountSettings.tsx')).toContain(
+      'Change password',
+    );
     expect(help).toMatch(/Change password/);
   });
 });
@@ -93,7 +99,15 @@ describe('help tells the truth', () => {
 describe('Open Graph, titles, sitemap', () => {
   const layout = read('src/layouts/BaseLayout.astro');
   it('BaseLayout emits og:* and a large twitter card with an absolute image', () => {
-    for (const k of ['og:title', 'og:description', 'og:url', 'og:type', 'og:site_name', 'og:image', 'twitter:card']) {
+    for (const k of [
+      'og:title',
+      'og:description',
+      'og:url',
+      'og:type',
+      'og:site_name',
+      'og:image',
+      'twitter:card',
+    ]) {
       expect(layout).toContain(k);
     }
     expect(layout).toContain('summary_large_image');
@@ -107,7 +121,17 @@ describe('Open Graph, titles, sitemap', () => {
   it('the sitemap keeps only indexable marketing pages', () => {
     const keep = ['/landing/', '/about/', '/help/', '/privacy/', '/terms/'];
     for (const p of keep) expect(sitemapFilter(`${SITE_ORIGIN}${p}`)).toBe(true);
-    for (const p of ['/', '/auth/signin/', '/auth/signup/', '/auth/callback/', '/profile/', '/showcase/', '/expenses/list/', '/404/', '/events/']) {
+    for (const p of [
+      '/',
+      '/auth/signin/',
+      '/auth/signup/',
+      '/auth/callback/',
+      '/profile/',
+      '/showcase/',
+      '/expenses/list/',
+      '/404/',
+      '/events/',
+    ]) {
       expect(sitemapFilter(`${SITE_ORIGIN}${p}`), p).toBe(false);
     }
   });
@@ -125,7 +149,8 @@ describe('Open Graph, titles, sitemap', () => {
   it('every page title uses the " · " separator, never an em dash', () => {
     const pages = walk(resolve(ROOT, 'src/pages')).filter((f) => f.endsWith('.astro'));
     for (const f of pages) {
-      const title = /<BaseLayout[\s\S]*?title=(\{`[^`]*`\}|"[^"]*")/.exec(readFileSync(f, 'utf8'))?.[1] ?? '';
+      const title =
+        /<BaseLayout[\s\S]*?title=(\{`[^`]*`\}|"[^"]*")/.exec(readFileSync(f, 'utf8'))?.[1] ?? '';
       expect(title, f).not.toContain('—');
       expect(title, f).not.toBe('"JustSplit"');
     }
@@ -137,7 +162,15 @@ describe('Open Graph, titles, sitemap', () => {
 
 describe('dynamic route titles', () => {
   it('gives every route its own title ending in the brand', () => {
-    const names = ['expense-detail', 'expense-edit', 'event-detail', 'event-edit', 'group-detail', 'friend-detail', 'not-found'] as const;
+    const names = [
+      'expense-detail',
+      'expense-edit',
+      'event-detail',
+      'event-edit',
+      'group-detail',
+      'friend-detail',
+      'not-found',
+    ] as const;
     const titles = names.map((n) => routeTitle(n));
     expect(new Set(titles).size).toBe(names.length);
     for (const t of titles) expect(t).toMatch(/ · JustSplit$/);
@@ -186,7 +219,8 @@ describe('landing copy', () => {
   const landing = read('src/pages/landing.astro');
   it('has a value-proposition h1 and uses "whom"', () => {
     expect(landing).toMatch(/<h1[^>]*>[^<]*Split expenses fairly/);
-    for (const f of ['src/pages/landing.astro', 'src/pages/about.astro']) expect(read(f)).not.toMatch(/who owes who\b(?! ?m)/i);
+    for (const f of ['src/pages/landing.astro', 'src/pages/about.astro'])
+      expect(read(f)).not.toMatch(/who owes who\b(?! ?m)/i);
   });
   it('the demo is self-consistent: payers named, balances add up', () => {
     expect(landing).not.toMatch(/\$178\.33|\$54\.16/);

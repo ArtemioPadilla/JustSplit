@@ -29,7 +29,10 @@ describe('DownloadTrigger', () => {
   it('shows a loading state while onExport is pending, then triggers a download', async () => {
     let resolveExport: (b: Blob) => void = () => {};
     const onExport = vi.fn(
-      () => new Promise<Blob>((resolve) => { resolveExport = resolve; }),
+      () =>
+        new Promise<Blob>((resolve) => {
+          resolveExport = resolve;
+        }),
     );
     const user = userEvent.setup();
     render(<DownloadTrigger onExport={onExport} filename="report.csv" />);
@@ -65,7 +68,10 @@ describe('DownloadTrigger', () => {
   it('stays disabled while loading even when the caller passes disabled={false}, preventing a re-entrant onExport click', async () => {
     let resolveExport: (b: Blob) => void = () => {};
     const onExport = vi.fn(
-      () => new Promise<Blob>((resolve) => { resolveExport = resolve; }),
+      () =>
+        new Promise<Blob>((resolve) => {
+          resolveExport = resolve;
+        }),
     );
     const user = userEvent.setup();
     render(<DownloadTrigger onExport={onExport} disabled={false} />);

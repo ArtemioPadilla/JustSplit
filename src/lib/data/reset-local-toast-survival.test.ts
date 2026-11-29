@@ -53,7 +53,9 @@ describe('resetLocalData — its own result toast survives the reset (real notif
     const raw = sessionStorage.getItem(PENDING_TOASTS_KEY);
     expect(raw).not.toBeNull();
     const queue = JSON.parse(raw!);
-    expect(queue).toEqual([{ kind: 'success', title: 'Local data reset', description: expect.any(String) }]);
+    expect(queue).toEqual([
+      { kind: 'success', title: 'Local data reset', description: expect.any(String) },
+    ]);
   });
 
   it('the failure toast survives too, naming how many steps failed', async () => {

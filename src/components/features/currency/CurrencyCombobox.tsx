@@ -28,7 +28,12 @@ function renderCurrencyItem(item: ComboboxItem): React.ReactNode {
  * `SUPPORTED_CURRENCIES`. Its own module so `CurrencySelector` can load it on
  * demand (plan B19): the combobox and its popup stack are ~45 kB gz.
  */
-export default function CurrencyCombobox({ value, onChange, id, focusOnMount = false }: CurrencyComboboxProps) {
+export default function CurrencyCombobox({
+  value,
+  onChange,
+  id,
+  focusOnMount = false,
+}: CurrencyComboboxProps) {
   // The stand-in this replaces had the same id; hand its keyboard focus over
   // (the swap unmounts the element that held it).
   // Read once: a later prop change must never move focus.

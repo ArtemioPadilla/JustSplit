@@ -42,13 +42,18 @@ describe('user-scoped persisted cache (plan B21b)', () => {
     localStorage.clear();
   });
 
-  it('keys the cache by user id, so one user can never restore another user\'s copy', () => {
+  it("keys the cache by user id, so one user can never restore another user's copy", () => {
     expect(queryCacheKeyForUser('u1')).toBe('justsplit:query:u1');
     expect(queryCacheKeyForUser('u2')).not.toBe(queryCacheKeyForUser('u1'));
   });
 
   it('the full wipe removes the legacy shared key and EVERY per-user key, nothing else', async () => {
-    keys.mockResolvedValue(['justsplit:query:u1', 'justsplit:query:u2', 'justsplit:rates-cache', 'other:key']);
+    keys.mockResolvedValue([
+      'justsplit:query:u1',
+      'justsplit:query:u2',
+      'justsplit:rates-cache',
+      'other:key',
+    ]);
     await clearPersistedQueryCache();
     expect(del).toHaveBeenCalledWith('justsplit:query');
     expect(del).toHaveBeenCalledWith('justsplit:query:u1');
@@ -57,7 +62,7 @@ describe('user-scoped persisted cache (plan B21b)', () => {
     expect(del).not.toHaveBeenCalledWith('other:key');
   });
 
-  it('purgeOtherUsersQueryCache keeps the signed-in user\'s copy and removes the rest', async () => {
+  it("purgeOtherUsersQueryCache keeps the signed-in user's copy and removes the rest", async () => {
     keys.mockResolvedValue(['justsplit:query:u1', 'justsplit:query:u2', 'justsplit:query']);
     await purgeOtherUsersQueryCache('u1');
     expect(del).toHaveBeenCalledWith('justsplit:query:u2');
@@ -65,7 +70,7 @@ describe('user-scoped persisted cache (plan B21b)', () => {
     expect(del).not.toHaveBeenCalledWith('justsplit:query:u1');
   });
 
-  it('clearAuthLogTraces removes the auth library\'s persisted logs (email, name, user id) and leaves other keys', () => {
+  it("clearAuthLogTraces removes the auth library's persisted logs (email, name, user id) and leaves other keys", () => {
     localStorage.setItem('cybereco-auth-logs', '[{"userId":"u1"}]');
     localStorage.setItem('cybereco-auth-metrics', '{}');
     localStorage.setItem('unrelated', 'x');

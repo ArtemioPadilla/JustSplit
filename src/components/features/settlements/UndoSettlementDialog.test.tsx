@@ -6,7 +6,14 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 /**
  * `UndoSettlementDialog` (plan B14b): "Undo" on a settlement the viewer
@@ -25,11 +32,15 @@ vi.mock('@/lib/data/repos/settlements', async (importOriginal) => ({
   remove,
 }));
 
-const { notifySuccess, notifyError } = vi.hoisted(() => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
+const { notifySuccess, notifyError } = vi.hoisted(() => ({
+  notifySuccess: vi.fn(),
+  notifyError: vi.fn(),
+}));
 vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 
 const { UndoSettlementDialog } = await import('./UndoSettlementDialog');
-const { SettlementDeleteNotAllowedError, SettlementDeleteVerificationFailedError } = await import('@/lib/data/repos/settlements');
+const { SettlementDeleteNotAllowedError, SettlementDeleteVerificationFailedError } =
+  await import('@/lib/data/repos/settlements');
 
 const NAMES = { u1: 'Ana', u2: 'Beto' };
 const SETTLEMENT = { id: 's1', fromUserId: 'u2', toUserId: 'u1', amount: 30, currency: 'USD' };
@@ -40,7 +51,9 @@ function wrap(children: React.ReactNode) {
 }
 
 function renderDialog(props: Partial<React.ComponentProps<typeof UndoSettlementDialog>> = {}) {
-  return render(wrap(<UndoSettlementDialog settlement={SETTLEMENT} viewerId="u1" names={NAMES} {...props} />));
+  return render(
+    wrap(<UndoSettlementDialog settlement={SETTLEMENT} viewerId="u1" names={NAMES} {...props} />),
+  );
 }
 
 async function open(user: ReturnType<typeof userEvent.setup>) {
@@ -63,7 +76,9 @@ describe('UndoSettlementDialog', () => {
   it('has a trigger whose name says which payment, and asks for confirmation naming both people and the amount', async () => {
     const user = userEvent.setup();
     renderDialog();
-    expect(screen.getByRole('button', { name: 'Undo payment from Beto to you, USD 30.00' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Undo payment from Beto to you, USD 30.00' }),
+    ).toBeInTheDocument();
     const dialog = await open(user);
     expect(within(dialog).getByRole('heading', { name: 'Undo this payment?' })).toBeInTheDocument();
     expect(dialog).toHaveTextContent(/Beto paid you USD 30\.00/);
@@ -113,7 +128,9 @@ describe('UndoSettlementDialog', () => {
     renderDialog();
     const dialog = await open(user);
     await user.click(within(dialog).getByRole('button', { name: 'Undo payment' }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Only the person who recorded this payment can undo it.');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Only the person who recorded this payment can undo it.',
+    );
   });
 
   it('does not remove twice while the first request is in flight', async () => {
@@ -141,7 +158,12 @@ describe('UndoSettlementDialog', () => {
           <h2 ref={target} tabIndex={-1}>
             Payment history
           </h2>
-          <UndoSettlementDialog settlement={SETTLEMENT} viewerId="u1" names={NAMES} returnFocusTo={target} />
+          <UndoSettlementDialog
+            settlement={SETTLEMENT}
+            viewerId="u1"
+            names={NAMES}
+            returnFocusTo={target}
+          />
         </>
       );
     }
@@ -149,7 +171,9 @@ describe('UndoSettlementDialog', () => {
     const dialog = await open(user);
     await user.click(within(dialog).getByRole('button', { name: 'Undo payment' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Payment history' })).toHaveFocus());
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Payment history' })).toHaveFocus(),
+    );
   });
 });
 

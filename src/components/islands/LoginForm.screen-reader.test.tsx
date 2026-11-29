@@ -6,7 +6,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readAll, speakFocused, spokenWith, trackAnnouncements } from '@/tests/screen-reader';
 
-const { signIn, signInWithGoogle } = vi.hoisted(() => ({ signIn: vi.fn(), signInWithGoogle: vi.fn() }));
+const { signIn, signInWithGoogle } = vi.hoisted(() => ({
+  signIn: vi.fn(),
+  signInWithGoogle: vi.fn(),
+}));
 vi.mock('@/stores/auth', () => ({ signIn, signInWithGoogle }));
 
 import LoginForm from './LoginForm';
@@ -84,7 +87,13 @@ describe('LoginForm: a submit with invalid fields', () => {
 
 describe('LoginForm: a refused sign-in', () => {
   it('is announced once, as an assertive alert', async () => {
-    signIn.mockRejectedValue(Object.assign(new Error('Invalid login credentials'), { name: 'AuthApiError', status: 400, code: 'invalid_credentials' }));
+    signIn.mockRejectedValue(
+      Object.assign(new Error('Invalid login credentials'), {
+        name: 'AuthApiError',
+        status: 400,
+        code: 'invalid_credentials',
+      }),
+    );
     const user = userEvent.setup();
     render(<LoginForm />);
     await user.type(screen.getByLabelText('Email'), 'ada@example.com');

@@ -19,7 +19,10 @@ interface Policy {
   classifyConsoleEntry: (entry: Entry) => { kind: string; message: string } | null;
 }
 const load = async () =>
-  (await import(/* @vite-ignore */ pathToFileURL(resolve(__dirname, '../../scripts/lib/console-policy.mjs')).href)) as Policy;
+  (await import(
+    /* @vite-ignore */ pathToFileURL(resolve(__dirname, '../../scripts/lib/console-policy.mjs'))
+      .href
+  )) as Policy;
 
 const PAGE = 'http://127.0.0.1:4321/expenses/nope';
 
@@ -33,8 +36,12 @@ describe('classifyConsoleEntry (plan A7)', () => {
 
   it('fails a console.error and a pageerror', async () => {
     const { classifyConsoleEntry } = await load();
-    expect(classifyConsoleEntry({ type: 'error', text: 'boom', pageUrl: PAGE })).toMatchObject({ kind: 'console-error' });
-    expect(classifyConsoleEntry({ type: 'pageerror', text: 'TypeError: x is null', pageUrl: PAGE })).toMatchObject({
+    expect(classifyConsoleEntry({ type: 'error', text: 'boom', pageUrl: PAGE })).toMatchObject({
+      kind: 'console-error',
+    });
+    expect(
+      classifyConsoleEntry({ type: 'pageerror', text: 'TypeError: x is null', pageUrl: PAGE }),
+    ).toMatchObject({
       kind: 'pageerror',
     });
   });
@@ -45,10 +52,15 @@ describe('classifyConsoleEntry (plan A7)', () => {
       ['error', 'Minified React error #418; visit https://react.dev/errors/418'],
       ['pageerror', 'Minified React error #423'],
       ['error', 'Hydration failed because the server rendered HTML didn’t match the client.'],
-      ['warning', 'A tree hydrated but some attributes of the server rendered HTML didn’t match the client'],
+      [
+        'warning',
+        'A tree hydrated but some attributes of the server rendered HTML didn’t match the client',
+      ],
       ['error', 'Warning: Text content did not match. Server: "a" Client: "b"'],
     ] as const) {
-      expect(classifyConsoleEntry({ type, text, pageUrl: PAGE })).toMatchObject({ kind: 'hydration' });
+      expect(classifyConsoleEntry({ type, text, pageUrl: PAGE })).toMatchObject({
+        kind: 'hydration',
+      });
     }
   });
 
@@ -64,16 +76,27 @@ describe('classifyConsoleEntry (plan A7)', () => {
       'http://127.0.0.1:54321/rest/v1/expenses',
       'https://open.er-api.com/v6/latest/USD',
     ]) {
-      expect(classifyConsoleEntry({ type: 'error', text, resourceUrl, pageUrl: PAGE })).toMatchObject({ kind: 'console-error' });
+      expect(
+        classifyConsoleEntry({ type: 'error', text, resourceUrl, pageUrl: PAGE }),
+      ).toMatchObject({ kind: 'console-error' });
     }
   });
 
   it('allows the shell’s intentional 404 status only for the page document itself', async () => {
     const { classifyConsoleEntry } = await load();
     const text = 'Failed to load resource: the server responded with a status of 404 (Not Found)';
-    expect(classifyConsoleEntry({ type: 'error', text, resourceUrl: PAGE, pageUrl: PAGE })).toBeNull();
+    expect(
+      classifyConsoleEntry({ type: 'error', text, resourceUrl: PAGE, pageUrl: PAGE }),
+    ).toBeNull();
     // a missing asset or API call is a real defect
-    expect(classifyConsoleEntry({ type: 'error', text, resourceUrl: 'http://127.0.0.1:4321/_astro/missing.js', pageUrl: PAGE })).toMatchObject({
+    expect(
+      classifyConsoleEntry({
+        type: 'error',
+        text,
+        resourceUrl: 'http://127.0.0.1:4321/_astro/missing.js',
+        pageUrl: PAGE,
+      }),
+    ).toMatchObject({
       kind: 'console-error',
     });
     expect(classifyConsoleEntry({ type: 'error', text, pageUrl: PAGE })).not.toBeNull();
@@ -82,7 +105,12 @@ describe('classifyConsoleEntry (plan A7)', () => {
   it('never allowlists a hydration error, even from the allowlisted page document', async () => {
     const { classifyConsoleEntry } = await load();
     expect(
-      classifyConsoleEntry({ type: 'error', text: 'Minified React error #418', resourceUrl: PAGE, pageUrl: PAGE }),
+      classifyConsoleEntry({
+        type: 'error',
+        text: 'Minified React error #418',
+        resourceUrl: PAGE,
+        pageUrl: PAGE,
+      }),
     ).toMatchObject({ kind: 'hydration' });
   });
 

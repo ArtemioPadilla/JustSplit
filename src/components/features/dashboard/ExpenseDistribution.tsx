@@ -17,7 +17,12 @@ export interface ExpenseDistributionProps {
  */
 export function ExpenseDistribution({ data, currency }: ExpenseDistributionProps) {
   if (data.length === 0) {
-    return <EmptyState title="No expense data available" description="Categorized spending will show up here." />;
+    return (
+      <EmptyState
+        title="No expense data available"
+        description="Categorized spending will show up here."
+      />
+    );
   }
 
   const label = (category: string) => category.charAt(0).toUpperCase() + category.slice(1);
@@ -35,7 +40,10 @@ export function ExpenseDistribution({ data, currency }: ExpenseDistributionProps
     );
   }
 
-  const donutData: DonutDatum[] = data.map((slice) => ({ name: label(slice.category), value: slice.total }));
+  const donutData: DonutDatum[] = data.map((slice) => ({
+    name: label(slice.category),
+    value: slice.total,
+  }));
 
   return (
     <div className="flex flex-col gap-3">

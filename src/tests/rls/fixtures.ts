@@ -16,9 +16,15 @@ import { expect } from 'vitest';
  */
 function stackStatus(): Record<string, string> {
   const env = process.env;
-  if ((env.SUPABASE_ANON_KEY ?? env.ANON_KEY) && (env.SUPABASE_SERVICE_ROLE_KEY ?? env.SERVICE_ROLE_KEY)) return {};
+  if (
+    (env.SUPABASE_ANON_KEY ?? env.ANON_KEY) &&
+    (env.SUPABASE_SERVICE_ROLE_KEY ?? env.SERVICE_ROLE_KEY)
+  )
+    return {};
   try {
-    return JSON.parse(execFileSync('supabase', ['status', '-o', 'json'], { encoding: 'utf8' })) as Record<string, string>;
+    return JSON.parse(
+      execFileSync('supabase', ['status', '-o', 'json'], { encoding: 'utf8' }),
+    ) as Record<string, string>;
   } catch (cause) {
     throw new Error(
       'RLS suite: no local Supabase keys. Run `npm run db:start && npm run db:migrate`, ' +
@@ -29,20 +35,24 @@ function stackStatus(): Record<string, string> {
 }
 
 const status = stackStatus();
-const pick = (...names: string[]) => names.map((n) => process.env[n] ?? status[n]).find(Boolean) ?? '';
+const pick = (...names: string[]) =>
+  names.map((n) => process.env[n] ?? status[n]).find(Boolean) ?? '';
 
 export const LOCAL = {
   url: pick('SUPABASE_URL', 'API_URL') || 'http://127.0.0.1:54321',
   anonKey: pick('SUPABASE_ANON_KEY', 'ANON_KEY'),
   serviceKey: pick('SUPABASE_SERVICE_ROLE_KEY', 'SERVICE_ROLE_KEY'),
-  dbUrl: pick('DATABASE_URL', 'DB_URL') || 'postgresql://postgres:postgres@127.0.0.1:54322/postgres',
+  dbUrl:
+    pick('DATABASE_URL', 'DB_URL') || 'postgresql://postgres:postgres@127.0.0.1:54322/postgres',
 };
 
 if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(LOCAL.url)) {
   throw new Error(`RLS fixtures refuse to run against a non-local Supabase (${LOCAL.url}).`);
 }
 
-const noSession = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+const noSession = {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+};
 
 /** Service-role client: bypasses RLS. Setup, teardown and ground truth only. */
 export const admin: SupabaseClient = createClient(LOCAL.url, LOCAL.serviceKey, noSession);
@@ -60,7 +70,10 @@ export interface Actor {
 const PASSWORD = 'rls-suite-password';
 const created: string[] = [];
 
-export async function createActor(label: string, opts: { confirmed?: boolean } = {}): Promise<Actor> {
+export async function createActor(
+  label: string,
+  opts: { confirmed?: boolean } = {},
+): Promise<Actor> {
   const email = `${label.toLowerCase()}-${randomUUID().slice(0, 8)}@rls.test`;
   const { data, error } = await admin.auth.admin.createUser({
     email,
@@ -117,7 +130,13 @@ export async function cleanup(): Promise<void> {
 }
 
 /** The SchemaMap tables (spec D10); `profiles` and `schema_migrations` are not in the map. */
-export const SCHEMA_MAP_TABLES = ['expense_groups', 'expenses', 'settlements', 'events', 'friendships'];
+export const SCHEMA_MAP_TABLES = [
+  'expense_groups',
+  'expenses',
+  'settlements',
+  'events',
+  'friendships',
+];
 
 export const uuid = () => randomUUID();
 export const today = () => new Date().toISOString().slice(0, 10);
@@ -127,7 +146,11 @@ export const today = () => new Date().toISOString().slice(0, 10);
 /** A row as the adapter writes it: snake_case columns keyed by name. */
 export type Row = { id: string } & Record<string, unknown>;
 
-export function groupRow(creator: Actor, members: Actor[], over: Record<string, unknown> = {}): Row {
+export function groupRow(
+  creator: Actor,
+  members: Actor[],
+  over: Record<string, unknown> = {},
+): Row {
   const all = [creator, ...members.filter((m) => m.id !== creator.id)];
   return {
     id: uuid(),
@@ -156,7 +179,11 @@ export function membersFor(...actors: Actor[]): unknown[] {
   }));
 }
 
-export function expenseRow(creator: Actor, members: Actor[], over: Record<string, unknown> = {}): Row {
+export function expenseRow(
+  creator: Actor,
+  members: Actor[],
+  over: Record<string, unknown> = {},
+): Row {
   const ids = [creator, ...members.filter((m) => m.id !== creator.id)].map((m) => m.id);
   return {
     id: uuid(),
@@ -174,7 +201,12 @@ export function expenseRow(creator: Actor, members: Actor[], over: Record<string
   };
 }
 
-export function settlementRow(creator: Actor, from: Actor, to: Actor, over: Record<string, unknown> = {}): Row {
+export function settlementRow(
+  creator: Actor,
+  from: Actor,
+  to: Actor,
+  over: Record<string, unknown> = {},
+): Row {
   return {
     id: uuid(),
     group_id: null,
@@ -189,15 +221,29 @@ export function settlementRow(creator: Actor, from: Actor, to: Actor, over: Reco
   };
 }
 
-export function eventRow(creator: Actor, members: Actor[], over: Record<string, unknown> = {}): Row {
+export function eventRow(
+  creator: Actor,
+  members: Actor[],
+  over: Record<string, unknown> = {},
+): Row {
   const ids = [creator, ...members.filter((m) => m.id !== creator.id)].map((m) => m.id);
-  return { id: uuid(), name: 'Viaje', kind: 'trip', member_ids: ids, created_by: creator.id, ...over };
+  return {
+    id: uuid(),
+    name: 'Viaje',
+    kind: 'trip',
+    member_ids: ids,
+    created_by: creator.id,
+    ...over,
+  };
 }
 
 // ── Ground truth + assertions ───────────────────────────────────────────────
 
 /** Inserts with the service role (setup of rows that exist before the test). */
-export async function seed(table: string, row: Record<string, unknown>): Promise<Record<string, unknown>> {
+export async function seed(
+  table: string,
+  row: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
   const { data, error } = await admin.from(table).insert(row).select().single();
   if (error) throw error;
   return data as Record<string, unknown>;
@@ -233,8 +279,12 @@ export function noRows(res: Result): void {
 
 /** Runs read-only SQL as postgres through psql (catalog checks). */
 export function sql(query: string): string[] {
-  const out = execFileSync('psql', [LOCAL.dbUrl, '-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c', query], {
-    encoding: 'utf8',
-  });
+  const out = execFileSync(
+    'psql',
+    [LOCAL.dbUrl, '-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c', query],
+    {
+      encoding: 'utf8',
+    },
+  );
   return out.split('\n').filter((l) => l.length > 0);
 }

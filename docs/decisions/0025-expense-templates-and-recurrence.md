@@ -55,12 +55,12 @@ the shape ADR 0010's `group_concepts` alternative describes.
 
 ### 2. RLS (`g` = the `expense_groups` row with `g.id = group_id`)
 
-| Command | Policy |
-|---|---|
-| select | the caller is in `g.member_ids` |
-| insert | `created_by = uid` ∧ caller in `g.member_ids` ∧ `paid_by` in `g.member_ids` ∧ every `splits[].userId` in `g.member_ids` |
-| update | `using`: member of the group; `with check`: as insert minus `created_by`; `guard_expense_templates` rejects a change to `created_by` or `group_id` |
-| delete | member of the group (question 3 may narrow it to creator + admins) |
+| Command | Policy                                                                                                                                             |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| select  | the caller is in `g.member_ids`                                                                                                                    |
+| insert  | `created_by = uid` ∧ caller in `g.member_ids` ∧ `paid_by` in `g.member_ids` ∧ every `splits[].userId` in `g.member_ids`                            |
+| update  | `using`: member of the group; `with check`: as insert minus `created_by`; `guard_expense_templates` rejects a change to `created_by` or `group_id` |
+| delete  | member of the group (question 3 may narrow it to creator + admins)                                                                                 |
 
 The table joins the Realtime publication; SchemaMap entry and `batch_write` arm (arms are pinned to
 `Object.keys(schemaMap)`, B5a test). A member who later leaves stays in old templates' `splits`; the
@@ -133,14 +133,14 @@ produced.
 
 ## Stakeholder Analysis
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| The payer on a template | Expenses naming them as payer are written when any member presses Add. | Add writes exactly what the row shows; 10-second Undo; "Add selected" confirms the list first; created by and payer are visible. |
-| Other group members | See and can edit, skip or (per question 3) delete every template. | `created_by` shown ("Set up by Sam"); RLS limits payer and splits to members; nothing is added without a tap. |
-| A member who left the group | Remains in old templates' `splits`. | The due list flags the item; the expense insert policy rejects it until edited. |
-| A new member | Sees the group's templates immediately but not older expenses (spec D9). | Templates are configuration; past expenses still follow the re-share action. |
-| A person in a controlling relationship | A recurring "allowance" or rent split could be imposed. | Every member can see, edit and skip any template; no single controller (question 3 trades this off). |
-| Track D (D9/D11) | Re-scoped onto this table if accepted. | Section 5; ADR 0010 written accordingly in D1. |
+| Stakeholder                            | Impact                                                                   | Mitigation                                                                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| The payer on a template                | Expenses naming them as payer are written when any member presses Add.   | Add writes exactly what the row shows; 10-second Undo; "Add selected" confirms the list first; created by and payer are visible. |
+| Other group members                    | See and can edit, skip or (per question 3) delete every template.        | `created_by` shown ("Set up by Sam"); RLS limits payer and splits to members; nothing is added without a tap.                    |
+| A member who left the group            | Remains in old templates' `splits`.                                      | The due list flags the item; the expense insert policy rejects it until edited.                                                  |
+| A new member                           | Sees the group's templates immediately but not older expenses (spec D9). | Templates are configuration; past expenses still follow the re-share action.                                                     |
+| A person in a controlling relationship | A recurring "allowance" or rent split could be imposed.                  | Every member can see, edit and skip any template; no single controller (question 3 trades this off).                             |
+| Track D (D9/D11)                       | Re-scoped onto this table if accepted.                                   | Section 5; ADR 0010 written accordingly in D1.                                                                                   |
 
 ## Supersedes
 

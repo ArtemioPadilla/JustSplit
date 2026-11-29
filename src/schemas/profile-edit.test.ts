@@ -9,7 +9,10 @@ import { ProfileEditSchema } from './profile-edit';
  */
 describe('ProfileEditSchema', () => {
   it('accepts a trimmed display name and an empty phone number', () => {
-    const result = ProfileEditSchema.safeParse({ displayName: '  Ada Lovelace  ', phoneNumber: '' });
+    const result = ProfileEditSchema.safeParse({
+      displayName: '  Ada Lovelace  ',
+      phoneNumber: '',
+    });
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.displayName).toBe('Ada Lovelace');
@@ -30,8 +33,11 @@ describe('ProfileEditSchema', () => {
     },
   );
 
-  it.each(['abc', '12', '555-abcd', '() 555 --'])('rejects an invalid phone number %s', (phoneNumber) => {
-    const result = ProfileEditSchema.safeParse({ displayName: 'Ada', phoneNumber });
-    expect(result.success).toBe(false);
-  });
+  it.each(['abc', '12', '555-abcd', '() 555 --'])(
+    'rejects an invalid phone number %s',
+    (phoneNumber) => {
+      const result = ProfileEditSchema.safeParse({ displayName: 'Ada', phoneNumber });
+      expect(result.success).toBe(false);
+    },
+  );
 });

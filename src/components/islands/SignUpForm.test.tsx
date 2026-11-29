@@ -13,7 +13,9 @@ import SignUpForm from './SignUpForm';
 describe('SignUpForm — accessibility (plan B6, axe smoke)', () => {
   it('renders its heading as an h1', () => {
     render(<SignUpForm />);
-    expect(screen.getByRole('heading', { level: 1, name: /create your account/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: /create your account/i }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -58,7 +60,9 @@ describe('SignUpForm — happy path', () => {
     await user.type(screen.getByLabelText(/^password$/i), 'longenoughpw');
     await user.click(screen.getByRole('button', { name: /sign up/i }));
 
-    await waitFor(() => expect(signUp).toHaveBeenCalledWith('ada@example.com', 'longenoughpw', 'Ada'));
+    await waitFor(() =>
+      expect(signUp).toHaveBeenCalledWith('ada@example.com', 'longenoughpw', 'Ada'),
+    );
     await waitFor(() => expect(window.location.assign).toHaveBeenCalledWith('/'));
   });
 

@@ -135,12 +135,12 @@ read to be realtime.
 
 ### Stakeholder Analysis
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| End users | The idb-persisted Query cache is a **copy of their data on the device** (every group, expense, settlement they've loaded) — a shared/borrowed device risk if left behind after sign-out. | `src/stores/auth.ts`'s `signOut()` calls `clearPersistedQueryCache()` (`src/lib/queryClient.ts`) — tested in `src/stores/auth.test.ts`. No offline writes in v1: a signed-out or offline visitor sees the last-fetched read-only data, never a queued mutation that could silently apply later under the wrong session (implemented by [ADR 0015](./0015-writes-require-a-connection.md), plan B19c: writes are blocked and refused offline, and mutations run with `networkMode: 'always'`, because TanStack's default pauses and later replays them). |
-| End users (multi-tab / multi-device) | `useLiveQuery`'s Realtime subscription is per-tab; a tab left open indefinitely holds one open Postgres Realtime connection per active collection key. | Torn down on unmount and on a `$user` change (listener-leak test); Realtime connections are cheap relative to the read they replace (no polling), and the app has no background/service-worker sync that would keep a subscription alive after the tab closes. |
-| Maintainer | Owns the client-side translation (camelCase fields ↔ snake_case columns, overflow keys ↔ `extra`) that every write and read depends on; a mistake there corrupts rows for every collection. | One write path: `setDocument`/`updateDocument`/`batchWrite` all build the same op through one `toOp`/`splitFields` function and send it to the atomic `batch_write` RPC. The translation is pinned to the migrations by `schema-map.test.ts`, and the D9 overflow-merge invariant (including concurrent writers) by the backend-agnostic contract suite, run against the memory adapter always and the real adapter as `test:contract:live`. |
-| CyberEco hub | Gains a concrete, tested reference for the `island -> hook -> repo -> StorageAdapter` layering `tradepilot-pilot-integration.md` Seam 2 only prescribes in prose today. | `relational-adapter.ts` is written to the hub's own `SchemaMap` design on purpose, so upstreaming it (Track C' H2) is a move, not a rewrite. |
+| Stakeholder                          | Impact                                                                                                                                                                                      | Mitigation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| End users                            | The idb-persisted Query cache is a **copy of their data on the device** (every group, expense, settlement they've loaded) — a shared/borrowed device risk if left behind after sign-out.    | `src/stores/auth.ts`'s `signOut()` calls `clearPersistedQueryCache()` (`src/lib/queryClient.ts`) — tested in `src/stores/auth.test.ts`. No offline writes in v1: a signed-out or offline visitor sees the last-fetched read-only data, never a queued mutation that could silently apply later under the wrong session (implemented by [ADR 0015](./0015-writes-require-a-connection.md), plan B19c: writes are blocked and refused offline, and mutations run with `networkMode: 'always'`, because TanStack's default pauses and later replays them). |
+| End users (multi-tab / multi-device) | `useLiveQuery`'s Realtime subscription is per-tab; a tab left open indefinitely holds one open Postgres Realtime connection per active collection key.                                      | Torn down on unmount and on a `$user` change (listener-leak test); Realtime connections are cheap relative to the read they replace (no polling), and the app has no background/service-worker sync that would keep a subscription alive after the tab closes.                                                                                                                                                                                                                                                                                          |
+| Maintainer                           | Owns the client-side translation (camelCase fields ↔ snake_case columns, overflow keys ↔ `extra`) that every write and read depends on; a mistake there corrupts rows for every collection. | One write path: `setDocument`/`updateDocument`/`batchWrite` all build the same op through one `toOp`/`splitFields` function and send it to the atomic `batch_write` RPC. The translation is pinned to the migrations by `schema-map.test.ts`, and the D9 overflow-merge invariant (including concurrent writers) by the backend-agnostic contract suite, run against the memory adapter always and the real adapter as `test:contract:live`.                                                                                                            |
+| CyberEco hub                         | Gains a concrete, tested reference for the `island -> hook -> repo -> StorageAdapter` layering `tradepilot-pilot-integration.md` Seam 2 only prescribes in prose today.                     | `relational-adapter.ts` is written to the hub's own `SchemaMap` design on purpose, so upstreaming it (Track C' H2) is a move, not a rewrite.                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 ## Amendment (2026-09-28, plan B8b): live-query failure surfacing
 
@@ -239,12 +239,12 @@ error.
 
 ### Stakeholder Analysis (new rows, this amendment)
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| End users | Now see a visible failure state (generic message + Retry) instead of a silent, indistinguishable-from-empty screen or an endless skeleton. | `ErrorState`'s copy never includes the raw error, SQL, or policy text — a title plus one honest, non-specific hint. Retry is disabled/`aria-busy` for exactly the in-flight window, so it cannot be double-fired into a stuck state. |
-| End users facing a non-recoverable denial | A genuine, permanent RLS denial (e.g. a revoked membership) cannot be fixed by Retry — retrying forever would look like the app is broken. | The error state's second line names the FeedbackFAB ("Report an issue", already on every page) as the path forward, instead of inventing a support email/channel that doesn't exist or implying Retry will eventually succeed. |
-| Supabase / the provider | A user stuck on a failing screen could otherwise hammer Retry, or a naive auto-retry could loop against a denied/rate-limited endpoint. | No automatic retry loop exists anywhere in this layering — retry is always a deliberate user click, and `useLiveQuery` bounds it to exactly one in-flight re-subscribe per click regardless of how many times the (disabled) button is clicked. |
-| Future contributors | The next person extending `StorageAdapter` (a new field, a new backend) has no prior written precedent for how to do that without touching the vendored interface. | The optional-trailing-parameter rule is written once, in `LiveQueryCallback`'s doc comment and here — the next extension is a documented pattern to follow, not a fresh design decision. |
+| Stakeholder                               | Impact                                                                                                                                                             | Mitigation                                                                                                                                                                                                                                      |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| End users                                 | Now see a visible failure state (generic message + Retry) instead of a silent, indistinguishable-from-empty screen or an endless skeleton.                         | `ErrorState`'s copy never includes the raw error, SQL, or policy text — a title plus one honest, non-specific hint. Retry is disabled/`aria-busy` for exactly the in-flight window, so it cannot be double-fired into a stuck state.            |
+| End users facing a non-recoverable denial | A genuine, permanent RLS denial (e.g. a revoked membership) cannot be fixed by Retry — retrying forever would look like the app is broken.                         | The error state's second line names the FeedbackFAB ("Report an issue", already on every page) as the path forward, instead of inventing a support email/channel that doesn't exist or implying Retry will eventually succeed.                  |
+| Supabase / the provider                   | A user stuck on a failing screen could otherwise hammer Retry, or a naive auto-retry could loop against a denied/rate-limited endpoint.                            | No automatic retry loop exists anywhere in this layering — retry is always a deliberate user click, and `useLiveQuery` bounds it to exactly one in-flight re-subscribe per click regardless of how many times the (disabled) button is clicked. |
+| Future contributors                       | The next person extending `StorageAdapter` (a new field, a new backend) has no prior written precedent for how to do that without touching the vendored interface. | The optional-trailing-parameter rule is written once, in `LiveQueryCallback`'s doc comment and here — the next extension is a documented pattern to follow, not a fresh design decision.                                                        |
 
 ## Amendment (2026-09-28, plan B11b): provider placement, NULL columns, id-lookup chunking
 
@@ -299,11 +299,13 @@ suites could not see, because they mock the hooks and the adapter:
 ### Consequences
 
 **Positive**
+
 - The app works end to end for the first time.
 - A saved row is never reported as a failed save.
 - Large ledgers resolve every name.
 
 **Negative**
+
 - One provider per page means one `QueryClient` per page load. A
   cross-page cache is possible only through the persisted idb snapshot
   (this was always the design).
@@ -314,18 +316,19 @@ suites could not see, because they mock the hooks and the adapter:
   This is recorded here and not engineered away.
 
 **Neutral**
+
 - The mocked suites could not see any of these defects. The follow-up is a
   live smoke job in CI that drives the built `dist` against
   `supabase start`. It is tracked as its own plan issue.
 
 ### Stakeholder Analysis (new rows, this amendment)
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| End users | Before this amendment every data page failed, and a successful save could look failed, which invited a duplicate on retry. | The provider is mounted once per page. NULL columns read as absent. Save outcomes now match what was written. Each defect has a red→green test. |
-| Anonymous / denied visitors | A provider mounted above the guard would restore the device's persisted cache (another user's data on a shared device) before any access check. | The provider sits inside `RouteGuard`. The three visitor states are pinned by `AuthGate.query-client.test.tsx`. |
-| Users on shared devices | The sign-out persist race above could leave a stale snapshot. | ADR 0008's reset still deletes the key. The stale snapshot shows only until the first fetch. RLS remains the only authority over reads (CLAUDE.md rule 8). |
-| Supabase / the provider | Chunked id lookups send more requests for very large ledgers. | Each request stays within the server's own 200-id bound. Chunks are sent only when needed, and an empty list sends nothing. |
+| Stakeholder                 | Impact                                                                                                                                          | Mitigation                                                                                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| End users                   | Before this amendment every data page failed, and a successful save could look failed, which invited a duplicate on retry.                      | The provider is mounted once per page. NULL columns read as absent. Save outcomes now match what was written. Each defect has a red→green test.            |
+| Anonymous / denied visitors | A provider mounted above the guard would restore the device's persisted cache (another user's data on a shared device) before any access check. | The provider sits inside `RouteGuard`. The three visitor states are pinned by `AuthGate.query-client.test.tsx`.                                            |
+| Users on shared devices     | The sign-out persist race above could leave a stale snapshot.                                                                                   | ADR 0008's reset still deletes the key. The stale snapshot shows only until the first fetch. RLS remains the only authority over reads (CLAUDE.md rule 8). |
+| Supabase / the provider     | Chunked id lookups send more requests for very large ledgers.                                                                                   | Each request stays within the server's own 200-id bound. Chunks are sent only when needed, and an empty list sends nothing.                                |
 
 ## Supersedes
 
@@ -338,8 +341,8 @@ None.
 - `src/lib/data/{schema-map,relational-adapter,require-adapter}.ts`,
   `src/lib/data/repos/*`, `src/lib/data/hooks/*`, `src/lib/queryClient.ts`
 - `src/tests/{storage-adapter-contract.shared,storage-adapter-contract,
-  collections-mapped,data-boundary,query-provider-boundary,
-  no-data-layer-service}.test.ts`, `src/tests/storage-adapter-contract.live.test.ts`
+collections-mapped,data-boundary,query-provider-boundary,
+no-data-layer-service}.test.ts`, `src/tests/storage-adapter-contract.live.test.ts`
 - Amendment: `src/lib/data/relational-adapter.ts` (`LiveQueryCallback<T>`),
   `src/lib/data/hooks/useLiveQuery.ts` (`isError`/`error`/`refetch`/
   `isRetrying`), `src/components/islands/DashboardIsland.tsx` (the first

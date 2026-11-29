@@ -12,7 +12,9 @@ export interface ResetLocalDataButtonProps {
 // hovered, focused, touched or clicked. `src/tests/lazy-boundaries.test.ts` pins
 // that this file never imports the dialog stack statically.
 const load = () => import('./ResetLocalDataButtonImpl');
-const ResetLocalDataButtonImpl = React.lazy(() => load().then((m) => ({ default: m.ResetLocalDataButtonImpl })));
+const ResetLocalDataButtonImpl = React.lazy(() =>
+  load().then((m) => ({ default: m.ResetLocalDataButtonImpl })),
+);
 
 /**
  * "Reset local data" (plan B17b, ADR 0008): a light shell over

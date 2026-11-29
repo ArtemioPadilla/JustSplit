@@ -44,7 +44,10 @@ export interface EventParticipantResolution {
  * not in it — it is an event expense (`groupId` null) with every event member,
  * which `expenses_insert` allows for members of the event.
  */
-export function resolveEventParticipants(event: EventLike, group: GroupLike | null | undefined): EventParticipantResolution {
+export function resolveEventParticipants(
+  event: EventLike,
+  group: GroupLike | null | undefined,
+): EventParticipantResolution {
   if (event.groupId && group === undefined) return { candidateIds: [] };
   if (event.groupId && group && event.memberIds.every((id) => group.memberIds.includes(id))) {
     return { candidateIds: event.memberIds, groupId: group.id, currency: group.currency };
@@ -74,7 +77,11 @@ export interface AddedMembersContext {
  * Leave the group/event members out of `ctx` when they are unknown (a query
  * still loading) and skip the check instead — RLS decides either way.
  */
-export function violatesAddedMembersRule(newMemberIds: string[], previousMemberIds: string[], ctx: AddedMembersContext): boolean {
+export function violatesAddedMembersRule(
+  newMemberIds: string[],
+  previousMemberIds: string[],
+  ctx: AddedMembersContext,
+): boolean {
   const previous = new Set(previousMemberIds);
   const friends = new Set(ctx.acceptedFriendIds);
   return newMemberIds.some((id) => {
@@ -117,7 +124,9 @@ const union = (...lists: Array<Array<string | undefined>>): string[] =>
 export function resolveMemberIds(input: ResolveMemberIdsInput): string[] {
   const hasGroup = input.hasGroup ?? input.groupMemberIds !== undefined;
   if (input.mode === 'create') {
-    return hasGroup && input.groupMemberIds ? input.groupMemberIds : union(input.participantIds, [input.paidBy, input.uid]);
+    return hasGroup && input.groupMemberIds
+      ? input.groupMemberIds
+      : union(input.participantIds, [input.paidBy, input.uid]);
   }
   const existing = input.existingMemberIds ?? [];
   if (hasGroup) return union(existing, input.participantIds, [input.paidBy]);

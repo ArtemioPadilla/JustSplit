@@ -19,19 +19,32 @@ export interface MonthlyTrendsChartProps {
  */
 export function MonthlyTrendsChart({ data, currency }: MonthlyTrendsChartProps) {
   if (data.length === 0) {
-    return <EmptyState title="No monthly trends yet" description="Add an expense to see monthly totals here." />;
+    return (
+      <EmptyState
+        title="No monthly trends yet"
+        description="Add an expense to see monthly totals here."
+      />
+    );
   }
 
   // `BarChart<T extends Record<string, unknown>>`'s constraint isn't satisfiable by a
   // named `interface` (MonthlyTotal) without an index signature — TypeScript only infers
   // an implicit index signature for object *type literals*, not interfaces. Map into a
   // minimal literal-typed row instead of widening MonthlyTotal itself for one call site.
-  const chartData: { month: string; total: number }[] = data.map((m) => ({ month: m.month, total: m.total }));
+  const chartData: { month: string; total: number }[] = data.map((m) => ({
+    month: m.month,
+    total: m.total,
+  }));
 
   return (
     <div className="flex flex-col gap-3">
       <h2 className="text-base font-semibold text-foreground">Monthly trends</h2>
-      <BarChart data={chartData} index="month" series={['total']} ariaLabel="Monthly expense totals" />
+      <BarChart
+        data={chartData}
+        index="month"
+        series={['total']}
+        ariaLabel="Monthly expense totals"
+      />
       {/* Accessible text alternative — bar height/color never carries information alone. */}
       <table className="sr-only">
         <caption>Monthly expense totals in {currency}</caption>

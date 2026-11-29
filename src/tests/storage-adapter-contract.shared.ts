@@ -23,7 +23,10 @@ export interface ContractHarness {
   cleanup(): Promise<void>;
 }
 
-export function runStorageAdapterContractSuite(name: string, getHarness: () => Promise<ContractHarness> | ContractHarness): void {
+export function runStorageAdapterContractSuite(
+  name: string,
+  getHarness: () => Promise<ContractHarness> | ContractHarness,
+): void {
   describe(`storage-adapter-contract.md (${name})`, () => {
     let harness: ContractHarness;
 
@@ -36,7 +39,9 @@ export function runStorageAdapterContractSuite(name: string, getHarness: () => P
     });
 
     it('never falls back to document mode: an unmapped collection throws (spec D1/D10)', async () => {
-      await expect(harness.adapter.getDocument('not_a_schema_map_collection', 'x')).rejects.toThrow();
+      await expect(
+        harness.adapter.getDocument('not_a_schema_map_collection', 'x'),
+      ).rejects.toThrow();
     });
 
     it('getDocument/query inject `id`, and getDocument of an absent doc returns null (not throw)', async () => {
@@ -59,22 +64,45 @@ export function runStorageAdapterContractSuite(name: string, getHarness: () => P
     // with `conceptId`, which still has no column.
     it("updateDocument merges a patch's overflow keys into extra without erasing others — settledAt never wipes conceptId (spec D9)", async () => {
       const id = harness.adapter.generateId(harness.collection);
-      await harness.adapter.setDocument(harness.collection, id, harness.makeExpense({ conceptId: 'k1' }));
-      await harness.adapter.updateDocument(harness.collection, id, { settledAt: '2026-09-28T00:00:00.000Z' });
-      const doc = await harness.adapter.getDocument<Record<string, unknown>>(harness.collection, id);
+      await harness.adapter.setDocument(
+        harness.collection,
+        id,
+        harness.makeExpense({ conceptId: 'k1' }),
+      );
+      await harness.adapter.updateDocument(harness.collection, id, {
+        settledAt: '2026-09-28T00:00:00.000Z',
+      });
+      const doc = await harness.adapter.getDocument<Record<string, unknown>>(
+        harness.collection,
+        id,
+      );
       expect(doc).toMatchObject({ conceptId: 'k1', settledAt: '2026-09-28T00:00:00.000Z' });
     });
 
     it('concurrent updateDocument calls with different overflow keys both survive (no lost update)', async () => {
       const id = harness.adapter.generateId(harness.collection);
-      await harness.adapter.setDocument(harness.collection, id, harness.makeExpense({ conceptId: 'k1' }));
+      await harness.adapter.setDocument(
+        harness.collection,
+        id,
+        harness.makeExpense({ conceptId: 'k1' }),
+      );
       await Promise.all([
-        harness.adapter.updateDocument(harness.collection, id, { settledAt: '2026-09-28T00:00:00.000Z' }),
+        harness.adapter.updateDocument(harness.collection, id, {
+          settledAt: '2026-09-28T00:00:00.000Z',
+        }),
         harness.adapter.updateDocument(harness.collection, id, { notes: 'a note' }),
         harness.adapter.updateDocument(harness.collection, id, { description: 'Renamed' }),
       ]);
-      const doc = await harness.adapter.getDocument<Record<string, unknown>>(harness.collection, id);
-      expect(doc).toMatchObject({ conceptId: 'k1', settledAt: '2026-09-28T00:00:00.000Z', notes: 'a note', description: 'Renamed' });
+      const doc = await harness.adapter.getDocument<Record<string, unknown>>(
+        harness.collection,
+        id,
+      );
+      expect(doc).toMatchObject({
+        conceptId: 'k1',
+        settledAt: '2026-09-28T00:00:00.000Z',
+        notes: 'a note',
+        description: 'Renamed',
+      });
     });
 
     it('deleting a group sets groupId to null on the expenses that named it (ON DELETE SET NULL, ADR 0013)', async () => {
@@ -82,12 +110,18 @@ export function runStorageAdapterContractSuite(name: string, getHarness: () => P
       await harness.adapter.setDocument('expense_groups', groupId, harness.makeGroup());
       const id = harness.adapter.generateId(harness.collection);
       await harness.adapter.setDocument(harness.collection, id, harness.makeExpense({ groupId }));
-      expect((await harness.adapter.getDocument<{ groupId: string | null }>(harness.collection, id))?.groupId).toBe(groupId);
+      expect(
+        (await harness.adapter.getDocument<{ groupId: string | null }>(harness.collection, id))
+          ?.groupId,
+      ).toBe(groupId);
 
       await harness.adapter.deleteDocument('expense_groups', groupId);
 
       expect(await harness.adapter.getDocument('expense_groups', groupId)).toBeNull();
-      expect((await harness.adapter.getDocument<{ groupId: string | null }>(harness.collection, id))?.groupId).toBeNull();
+      expect(
+        (await harness.adapter.getDocument<{ groupId: string | null }>(harness.collection, id))
+          ?.groupId,
+      ).toBeNull();
     });
 
     it('eventId is a real column: it filters with ==, and deleting the event sets it to null (ADR 0013)', async () => {
@@ -96,13 +130,20 @@ export function runStorageAdapterContractSuite(name: string, getHarness: () => P
       const id = harness.adapter.generateId(harness.collection);
       await harness.adapter.setDocument(harness.collection, id, harness.makeExpense({ eventId }));
 
-      const linked = await harness.adapter.query<{ id: string }>(harness.collection, [{ field: 'eventId', operator: '==', value: eventId }]);
+      const linked = await harness.adapter.query<{ id: string }>(harness.collection, [
+        { field: 'eventId', operator: '==', value: eventId },
+      ]);
       expect(linked.data.map((d) => d.id)).toEqual([id]);
 
       await harness.adapter.deleteDocument('events', eventId);
 
-      expect((await harness.adapter.getDocument<{ eventId: string | null }>(harness.collection, id))?.eventId).toBeNull();
-      const after = await harness.adapter.query(harness.collection, [{ field: 'eventId', operator: '==', value: eventId }]);
+      expect(
+        (await harness.adapter.getDocument<{ eventId: string | null }>(harness.collection, id))
+          ?.eventId,
+      ).toBeNull();
+      const after = await harness.adapter.query(harness.collection, [
+        { field: 'eventId', operator: '==', value: eventId },
+      ]);
       expect(after.data).toEqual([]);
     });
 
@@ -118,7 +159,9 @@ export function runStorageAdapterContractSuite(name: string, getHarness: () => P
 
     it('batchWrite applies every op when the whole batch is valid', async () => {
       const id = harness.adapter.generateId(harness.collection);
-      const result = await harness.adapter.batchWrite([{ type: 'set', collection: harness.collection, id, data: harness.makeExpense() }]);
+      const result = await harness.adapter.batchWrite([
+        { type: 'set', collection: harness.collection, id, data: harness.makeExpense() },
+      ]);
       expect(result).toEqual({ success: true, count: 1 });
       expect(await harness.adapter.getDocument(harness.collection, id)).not.toBeNull();
     });
@@ -130,7 +173,11 @@ export function runStorageAdapterContractSuite(name: string, getHarness: () => P
         const id = harness.adapter.generateId(harness.collection);
         await harness.adapter.setDocument(harness.collection, id, harness.makeExpense());
         const emissions: unknown[][] = [];
-        const unsubscribe = harness.adapter.subscribeToQuery<{ id: string }>(harness.collection, [], (rows) => emissions.push(rows));
+        const unsubscribe = harness.adapter.subscribeToQuery<{ id: string }>(
+          harness.collection,
+          [],
+          (rows) => emissions.push(rows),
+        );
         try {
           await vi.waitFor(() => expect(emissions.length).toBeGreaterThan(0));
           expect(emissions[0]!.some((row) => (row as { id: string }).id === id)).toBe(true);

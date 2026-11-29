@@ -5,7 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 /**
  * `AccountSettings` (plan B15, risk:high): change password (`updatePassword`,
@@ -15,10 +22,16 @@ import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLi
  * navigation, ADR 0008), and the already-built/tested `ResetLocalDataButton`
  * mounted (never duplicated).
  */
-const { signOut, updatePassword } = vi.hoisted(() => ({ signOut: vi.fn(), updatePassword: vi.fn() }));
+const { signOut, updatePassword } = vi.hoisted(() => ({
+  signOut: vi.fn(),
+  updatePassword: vi.fn(),
+}));
 vi.mock('@/stores/auth', () => ({ signOut, updatePassword }));
 
-const { notifySuccess, notifyError } = vi.hoisted(() => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
+const { notifySuccess, notifyError } = vi.hoisted(() => ({
+  notifySuccess: vi.fn(),
+  notifyError: vi.fn(),
+}));
 vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 
 const { AccountSettings } = await import('./AccountSettings');
@@ -108,7 +121,10 @@ describe('AccountSettings', () => {
     await user.click(screen.getByRole('button', { name: /sign out everywhere/i }));
 
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
-    expect(notifySuccess).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ afterNavigation: true }));
+    expect(notifySuccess).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ afterNavigation: true }),
+    );
     expect(location.assign).toHaveBeenCalledWith('/landing');
   });
 
@@ -208,7 +224,9 @@ describe('AccountSettings — offline (plan B19c)', () => {
     await user.type(screen.getByLabelText(/^new password$/i), 'brandnewpw1');
     await user.type(screen.getByLabelText(/confirm new password/i), 'brandnewpw1');
     await user.click(screen.getByRole('button', { name: /update password/i }));
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith('Could not update your password. Please try again.'));
+    await waitFor(() =>
+      expect(notifyError).toHaveBeenCalledWith('Could not update your password. Please try again.'),
+    );
     expect(notifySuccess).not.toHaveBeenCalled();
   });
 

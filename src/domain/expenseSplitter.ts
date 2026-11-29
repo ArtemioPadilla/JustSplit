@@ -42,7 +42,11 @@ export function validateSplit(
   currency: string = DEFAULT_CURRENCY,
 ): SplitValidation {
   if (participantIds.length === 0) {
-    return { valid: false, remaining: splitType === 'percentage' ? 100 : amount, message: 'Select at least one participant.' };
+    return {
+      valid: false,
+      remaining: splitType === 'percentage' ? 100 : amount,
+      message: 'Select at least one participant.',
+    };
   }
 
   if (splitType === 'equal') {
@@ -52,13 +56,18 @@ export function validateSplit(
   const target = splitType === 'percentage' ? 100 : amount;
   const decimals = decimalsFor(currency);
   const scale = 10 ** decimals;
-  const remainingOf = (): number => Math.round((target - sumShares(participantIds, shares)) * 100) / 100;
+  const remainingOf = (): number =>
+    Math.round((target - sumShares(participantIds, shares)) * 100) / 100;
 
   // A negative share turns its owner into a creditor and silently inverts who
   // owes whom, so it is refused even when the total still balances (B21c).
   const values = participantIds.map((id) => shares[id] ?? 0);
   if (values.some((v) => !Number.isFinite(v))) {
-    return { valid: false, remaining: Number.isFinite(remainingOf()) ? remainingOf() : target, message: 'Enter a number for every share.' };
+    return {
+      valid: false,
+      remaining: Number.isFinite(remainingOf()) ? remainingOf() : target,
+      message: 'Enter a number for every share.',
+    };
   }
   if (values.some((v) => v < 0)) {
     return { valid: false, remaining: remainingOf(), message: 'Shares cannot be negative.' };
@@ -66,7 +75,10 @@ export function validateSplit(
   // Exact shares are stored literally, so a share the currency cannot pay (a
   // third of a cent, half a yen) is refused here; percentages are rounded by
   // `materializeSplits` and need no such check.
-  if (splitType === 'exact' && values.some((v) => Math.abs(v * scale - Math.round(v * scale)) > 1e-6)) {
+  if (
+    splitType === 'exact' &&
+    values.some((v) => Math.abs(v * scale - Math.round(v * scale)) > 1e-6)
+  ) {
     return {
       valid: false,
       remaining: remainingOf(),
@@ -79,7 +91,8 @@ export function validateSplit(
   if (valid) return { valid: true, remaining: 0 };
 
   // Two decimals for percentages: one decimal showed "0.0% left" for a real 0.01 gap.
-  const text = (n: number): string => (splitType === 'percentage' ? `${n.toFixed(2)}%` : `${currency} ${n.toFixed(decimals)}`);
+  const text = (n: number): string =>
+    splitType === 'percentage' ? `${n.toFixed(2)}%` : `${currency} ${n.toFixed(decimals)}`;
   return remaining > 0
     ? { valid: false, remaining, message: `${text(remaining)} left to assign` }
     : { valid: false, remaining, message: `${text(Math.abs(remaining))} over the total` };
@@ -111,7 +124,15 @@ export function buildSplits(
     return materializeSplits(amount, { splitType: 'equal', participantIds, payerId }, currency);
   }
   if (splitType === 'exact') {
-    return materializeSplits(amount, { splitType: 'exact', shares: pick(shares, participantIds) }, currency);
+    return materializeSplits(
+      amount,
+      { splitType: 'exact', shares: pick(shares, participantIds) },
+      currency,
+    );
   }
-  return materializeSplits(amount, { splitType: 'percentage', shares: pick(shares, participantIds), payerId }, currency);
+  return materializeSplits(
+    amount,
+    { splitType: 'percentage', shares: pick(shares, participantIds), payerId },
+    currency,
+  );
 }

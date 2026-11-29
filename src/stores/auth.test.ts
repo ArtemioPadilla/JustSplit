@@ -4,7 +4,13 @@ import type { JustSplitProfile } from '@/schemas/profile';
 
 // `vi.mock` factories are hoisted above imports/top-level statements, so the
 // mocked values must be created through `vi.hoisted` to avoid a TDZ error.
-const { signInWithOAuthRedirect, waitForSession, authAdapter, profileStore, clearPersistedQueryCache } = vi.hoisted(() => ({
+const {
+  signInWithOAuthRedirect,
+  waitForSession,
+  authAdapter,
+  profileStore,
+  clearPersistedQueryCache,
+} = vi.hoisted(() => ({
   signInWithOAuthRedirect: vi.fn(),
   waitForSession: vi.fn(),
   authAdapter: {
@@ -55,7 +61,13 @@ import {
   updatePassword,
 } from './auth';
 
-const user = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
+const user = {
+  uid: 'u1',
+  email: 'ana@example.com',
+  displayName: 'Ana',
+  photoURL: null,
+  emailVerified: true,
+};
 
 describe('stores/auth actions (plan B4)', () => {
   beforeEach(() => {
@@ -84,7 +96,7 @@ describe('stores/auth actions (plan B4)', () => {
     expect(authAdapter.signOut).toHaveBeenCalled();
   });
 
-  it('signOut clears the persisted Query cache (ADR 0004: it is a copy of the signed-out user\'s data)', async () => {
+  it("signOut clears the persisted Query cache (ADR 0004: it is a copy of the signed-out user's data)", async () => {
     await signOut();
     expect(clearPersistedQueryCache).toHaveBeenCalled();
   });
@@ -104,7 +116,7 @@ describe('stores/auth actions (plan B4)', () => {
     expect(localStorage.getItem('cybereco-auth-logs')).toBeNull();
   });
 
-  it('signOut removes the auth library\'s persisted logs (email, name, user id)', async () => {
+  it("signOut removes the auth library's persisted logs (email, name, user id)", async () => {
     localStorage.setItem('cybereco-auth-logs', '[{"userId":"u1"}]');
     localStorage.setItem('cybereco-auth-metrics', '{}');
     await signOut();
@@ -133,7 +145,10 @@ describe('stores/auth actions (plan B4)', () => {
     it('passes redirectTo = withBase("/auth/callback/") on the current origin', async () => {
       signInWithOAuthRedirect.mockResolvedValue({ error: null });
       await signInWithGoogle();
-      expect(signInWithOAuthRedirect).toHaveBeenCalledWith('google', 'http://localhost:3000/auth/callback/');
+      expect(signInWithOAuthRedirect).toHaveBeenCalledWith(
+        'google',
+        'http://localhost:3000/auth/callback/',
+      );
     });
 
     it('stashes `next` in sessionStorage rather than passing it through the provider round-trip', async () => {

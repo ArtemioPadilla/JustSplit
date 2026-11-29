@@ -1,12 +1,12 @@
 # Runbook — cutover `inceptor` → `main` (plan B20)
 
-| | |
-|---|---|
-| Decision | [ADR 0009](../decisions/0009-cutover-and-firebase-retirement.md) (cutover, Firebase, `main` protection, rollback), [ADR 0016](../decisions/0016-cloudflare-pages-at-split-cybere-co.md) (Cloudflare Pages, headers, deploy gate) |
-| Preflight | `node scripts/cutover/preflight.mjs` (before), `--phase post` (after), `--launch` (launch gates block) |
-| Companion | [`firebase-retirement.md`](./firebase-retirement.md), [`staging.md`](./staging.md), SETUP.md §4 "B20a" |
-| Who | **Owner** (O): anything needing repository admin or a dashboard (GitHub settings, Cloudflare, Supabase, Google Cloud). **Agent** (A): a Claude Code session that can push branches and call `gh api` (REST); it has no admin rights and never merges into `main` |
-| Time | Prerequisites (§2) on any day before; the cutover itself (§3) is under an hour, most of it waiting for CI |
+|           |                                                                                                                                                                                                                                                                  |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Decision  | [ADR 0009](../decisions/0009-cutover-and-firebase-retirement.md) (cutover, Firebase, `main` protection, rollback), [ADR 0016](../decisions/0016-cloudflare-pages-at-split-cybere-co.md) (Cloudflare Pages, headers, deploy gate)                                 |
+| Preflight | `node scripts/cutover/preflight.mjs` (before), `--phase post` (after), `--launch` (launch gates block)                                                                                                                                                           |
+| Companion | [`firebase-retirement.md`](./firebase-retirement.md), [`staging.md`](./staging.md), SETUP.md §4 "B20a"                                                                                                                                                           |
+| Who       | **Owner** (O): anything needing repository admin or a dashboard (GitHub settings, Cloudflare, Supabase, Google Cloud). **Agent** (A): a Claude Code session that can push branches and call `gh api` (REST); it has no admin rights and never merges into `main` |
+| Time      | Prerequisites (§2) on any day before; the cutover itself (§3) is under an hour, most of it waiting for CI                                                                                                                                                        |
 
 Every step ends with a **check**. The preflight's `STEP` column names the step below that fixes a failing row.
 
@@ -14,17 +14,17 @@ Every step ends with a **check**. The preflight's `STEP` column names the step b
 
 Run before writing this runbook (agent token, so secrets and variables were unreadable):
 
-| Finding | Consequence | Step |
-|---|---|---|
+| Finding                                                                                                                                               | Consequence                                                                                                                           | Step       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | The latest `inceptor` CI run's `Deploy / Cloudflare Pages` job is green **but skipped**: "Cloudflare credentials not set yet: preview deploy skipped" | **The `inceptor` preview has never been deployed.** B18 (audit on the preview) and the first real run on Cloudflare have not happened | P2, P4, P5 |
-| `split.cybere.co`, `justsplit.cybere.co` and `inceptor.justsplit.pages.dev` are NXDOMAIN | SETUP §4 B20a steps 1, 2 and 9 are not done (no project / custom domain / redirect placeholder) | P2 |
-| `main` and `inceptor` are not protected | A3b / B2b protection was never applied | C3 |
-| `main` is an ancestor of `inceptor` (34 ahead, 0 behind), merge-base `0b7fe92` | The cutover merge is conflict-free | C1 |
-| Open PRs against `main`: #1 (`feat/nx-refactor`), #50 and #57 (Dependabot) | Merging any of them moves `main` off the ancestor line | C1 |
-| No `next-final` tag | Expected; created at C2 | C2 |
-| Merge commits allowed; repository **public** | Decision 1 of ADR 0009 is possible; visibility is the owner's call | C5, O1 |
-| `firebase.json`, `.firebaserc`, `firestore.indexes.json`, `apphosting*.yaml`, `docs/development/firebase-deployment.md` still on `inceptor` | Deleted in the cleanup PR | P6 |
-| Sign-up does not handle email confirmation (ADR 0009 decision 7) | Confirmation cannot be turned on until the app is fixed | L0 |
+| `split.cybere.co`, `justsplit.cybere.co` and `inceptor.justsplit.pages.dev` are NXDOMAIN                                                              | SETUP §4 B20a steps 1, 2 and 9 are not done (no project / custom domain / redirect placeholder)                                       | P2         |
+| `main` and `inceptor` are not protected                                                                                                               | A3b / B2b protection was never applied                                                                                                | C3         |
+| `main` is an ancestor of `inceptor` (34 ahead, 0 behind), merge-base `0b7fe92`                                                                        | The cutover merge is conflict-free                                                                                                    | C1         |
+| Open PRs against `main`: #1 (`feat/nx-refactor`), #50 and #57 (Dependabot)                                                                            | Merging any of them moves `main` off the ancestor line                                                                                | C1         |
+| No `next-final` tag                                                                                                                                   | Expected; created at C2                                                                                                               | C2         |
+| Merge commits allowed; repository **public**                                                                                                          | Decision 1 of ADR 0009 is possible; visibility is the owner's call                                                                    | C5, O1     |
+| `firebase.json`, `.firebaserc`, `firestore.indexes.json`, `apphosting*.yaml`, `docs/development/firebase-deployment.md` still on `inceptor`           | Deleted in the cleanup PR                                                                                                             | P6         |
+| Sign-up does not handle email confirmation (ADR 0009 decision 7)                                                                                      | Confirmation cannot be turned on until the app is fixed                                                                               | L0         |
 
 ## 2. Prerequisites (any day before the cutover)
 
@@ -77,16 +77,16 @@ are PASS. `split.cybere.co` resolves but serves nothing useful until C6: that is
 
 Supabase dashboard → project `justsplit`:
 
-| Where | Setting | Value |
-|---|---|---|
-| Authentication → URL Configuration | Site URL | `https://split.cybere.co` |
-| | Redirect URLs | `https://split.cybere.co/auth/callback/` and `https://*.justsplit.pages.dev/auth/callback/`. **Nothing else**: remove any `localhost` / `127.0.0.1` entry (they belong to `supabase/config.toml`, never production) |
-| Authentication → Sign In / Providers | Email | **on**; "Allow new users to sign up" on |
-| | Google | **off** (owner decision; SETUP "Enable Google later") |
-| | Anonymous sign-ins | off (the app never uses them) |
-| | Minimum password length | **8** (the sign-up form's `RegisterSchema`; more than 8 would reject passwords the form accepts) |
-| Authentication → Attack Protection | CAPTCHA | **off**: the app sends no captcha token, so turning it on breaks every sign-in and sign-up |
-| | Secure email change | on |
+| Where                                | Setting                 | Value                                                                                                                                                                                                               |
+| ------------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authentication → URL Configuration   | Site URL                | `https://split.cybere.co`                                                                                                                                                                                           |
+|                                      | Redirect URLs           | `https://split.cybere.co/auth/callback/` and `https://*.justsplit.pages.dev/auth/callback/`. **Nothing else**: remove any `localhost` / `127.0.0.1` entry (they belong to `supabase/config.toml`, never production) |
+| Authentication → Sign In / Providers | Email                   | **on**; "Allow new users to sign up" on                                                                                                                                                                             |
+|                                      | Google                  | **off** (owner decision; SETUP "Enable Google later")                                                                                                                                                               |
+|                                      | Anonymous sign-ins      | off (the app never uses them)                                                                                                                                                                                       |
+|                                      | Minimum password length | **8** (the sign-up form's `RegisterSchema`; more than 8 would reject passwords the form accepts)                                                                                                                    |
+| Authentication → Attack Protection   | CAPTCHA                 | **off**: the app sends no captcha token, so turning it on breaks every sign-in and sign-up                                                                                                                          |
+|                                      | Secure email change     | on                                                                                                                                                                                                                  |
 
 Then apply the migrations if any are new since the last run (SETUP B20a step 7):
 `gh workflow run db-migrate.yml --ref inceptor -f command=migrate`, then `npm run -s db:audit -- "$SUPABASE_DB_URL"`
@@ -158,14 +158,14 @@ The cutover makes `https://split.cybere.co` publicly reachable. **Recommended: f
 public URL never runs without confirmation. If the owner cuts over first, nobody is invited until
 `node scripts/cutover/preflight.mjs --phase post --launch` exits 0.
 
-| Step | Who | What |
-|---|---|---|
+| Step   | Who        | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **L0** | A (app PR) | Make sign-up work with email confirmation (ADR 0009 decision 7): when `signUp` returns no session, show "Check your email to confirm your address" instead of "Account created — redirecting…" and do not navigate into a guarded page; pass `emailRedirectTo: <origin>/auth/callback/` so the link lands on the callback island; add a live-smoke flow with `enable_confirmations = true` that reads the link from the local mail catcher (Mailpit/Inbucket in `supabase start`). An application change, so it is its own issue (or one of the audit packages if one already covers it); not on this branch |
-| **L1** | O | **Custom SMTP** (Authentication → Emails → SMTP Settings): a transactional provider of the owner's choice; sender `no-reply@cybere.co` (or a subdomain the provider verifies), sender name `JustSplit`; add the provider's SPF / DKIM records and a DMARC record in the `cybere.co` zone; send a test email from the dashboard |
-| **L2** | O | **Email confirmation on** (Authentication → Sign In / Providers → Email → "Confirm email"), only after L0 is deployed and L1 works. Keep "Secure email change" on |
-| **L3** | O | **Rate limits** (Authentication → Rate Limits): emails sent per hour to **60** (custom SMTP raises the ceiling; the built-in sender's tiny limit is why L1 exists); keep the per-IP defaults for sign-ups/sign-ins, token refreshes and verifications unless monitoring (B21) shows real users hitting them |
-| **L4** | O | B18's manual screen-reader pass (NVDA, VoiceOver, TalkBack) |
-| **O1** | O | Repository visibility: JustSplit is closed source for now and the repository is public. Making it private (Settings → General → Danger Zone) is the owner's decision; nothing in the cutover depends on it. If it goes private: GitHub Actions minutes become metered, and branch protection on a private repository needs a paid plan (Pro or Team) — check before relying on C3 |
+| **L1** | O          | **Custom SMTP** (Authentication → Emails → SMTP Settings): a transactional provider of the owner's choice; sender `no-reply@cybere.co` (or a subdomain the provider verifies), sender name `JustSplit`; add the provider's SPF / DKIM records and a DMARC record in the `cybere.co` zone; send a test email from the dashboard                                                                                                                                                                                                                                                                               |
+| **L2** | O          | **Email confirmation on** (Authentication → Sign In / Providers → Email → "Confirm email"), only after L0 is deployed and L1 works. Keep "Secure email change" on                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **L3** | O          | **Rate limits** (Authentication → Rate Limits): emails sent per hour to **60** (custom SMTP raises the ceiling; the built-in sender's tiny limit is why L1 exists); keep the per-IP defaults for sign-ups/sign-ins, token refreshes and verifications unless monitoring (B21) shows real users hitting them                                                                                                                                                                                                                                                                                                  |
+| **L4** | O          | B18's manual screen-reader pass (NVDA, VoiceOver, TalkBack)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **O1** | O          | Repository visibility: JustSplit is closed source for now and the repository is public. Making it private (Settings → General → Danger Zone) is the owner's decision; nothing in the cutover depends on it. If it goes private: GitHub Actions minutes become metered, and branch protection on a private repository needs a paid plan (Pro or Team) — check before relying on C3                                                                                                                                                                                                                            |
 
 **Check:** `node scripts/cutover/preflight.mjs --launch` (or `--phase post --launch`) shows `supabase.*.email-confirmation`,
 `supabase.config.smtp` and `supabase.config.rate-limit.email` PASS.
@@ -174,17 +174,17 @@ public URL never runs without confirmation. If the owner cuts over first, nobody
 
 Freeze: from C0 until C6 nobody merges into `inceptor` or `main`.
 
-| Step | Who | Minutes | What | Check |
-|---|---|---|---|---|
-| **C0** | A | 3 | Run the preflight (the owner's run in P8, or again now) | Exit 0 |
-| **C1** | O | 3 | **Freeze `main`.** Close #1, #50, #57 (and any other PR against `main`) **unmerged**, with a comment "Superseded by the cutover (ADR 0009); Dependabot will reopen against the new tree". The agent may close them with the owner's go-ahead: `gh api -X PATCH repos/ArtemioPadilla/JustSplit/pulls/<n> -f state=closed` | `github.open-prs` PASS; `github.ancestry` PASS |
-| **C4** | A | 2 (+ ~20 CI) | **Open the cutover PR** right after C1, so CI runs while the owner does C2–C3 (see §4 for the command and body) | PR open; `Build & Check` and `RLS & contract (supabase start)` running |
-| **C2** | O | 2 | **Tag `next-final`** (§4) and add the tag ruleset | `github.tag` PASS (`next-final = main`) |
-| **C3** | O | 5 | **Protect `main`** (§5) | `github.main.protection.*` PASS |
-| **C5** | O | 1 | When both required checks are green on the PR: **merge with "Create a merge commit"** (§4). Do not delete the `inceptor` branch (B22 does) | `main^1 = next-final`, `main^2 =` the PR head (§4) |
-| **C6** | A | 15 | **Watch the push run on `main`**: `Build & Check`, `RLS & contract`, then `Deploy / Cloudflare Pages` (production); `DB Migrate` (no-op). Then `node scripts/cutover/preflight.mjs --phase post` and the smoke checks in §8 | All green; preflight exit 0 |
-| **C7** | O | 5 | **Browser smoke** on `https://split.cybere.co` (§8, "In a browser") | Every item passes |
-| **C8** | A | 5 | Follow-up PR to `main`: ADR 0009's "Executed" line (merge SHA, PR number, date), plan B20 boxes ticked, SETUP §4 B20 rows dated. It goes through the new protection, which proves it | Merged by the owner |
+| Step   | Who | Minutes      | What                                                                                                                                                                                                                                                                                                                     | Check                                                                  |
+| ------ | --- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| **C0** | A   | 3            | Run the preflight (the owner's run in P8, or again now)                                                                                                                                                                                                                                                                  | Exit 0                                                                 |
+| **C1** | O   | 3            | **Freeze `main`.** Close #1, #50, #57 (and any other PR against `main`) **unmerged**, with a comment "Superseded by the cutover (ADR 0009); Dependabot will reopen against the new tree". The agent may close them with the owner's go-ahead: `gh api -X PATCH repos/ArtemioPadilla/JustSplit/pulls/<n> -f state=closed` | `github.open-prs` PASS; `github.ancestry` PASS                         |
+| **C4** | A   | 2 (+ ~20 CI) | **Open the cutover PR** right after C1, so CI runs while the owner does C2–C3 (see §4 for the command and body)                                                                                                                                                                                                          | PR open; `Build & Check` and `RLS & contract (supabase start)` running |
+| **C2** | O   | 2            | **Tag `next-final`** (§4) and add the tag ruleset                                                                                                                                                                                                                                                                        | `github.tag` PASS (`next-final = main`)                                |
+| **C3** | O   | 5            | **Protect `main`** (§5)                                                                                                                                                                                                                                                                                                  | `github.main.protection.*` PASS                                        |
+| **C5** | O   | 1            | When both required checks are green on the PR: **merge with "Create a merge commit"** (§4). Do not delete the `inceptor` branch (B22 does)                                                                                                                                                                               | `main^1 = next-final`, `main^2 =` the PR head (§4)                     |
+| **C6** | A   | 15           | **Watch the push run on `main`**: `Build & Check`, `RLS & contract`, then `Deploy / Cloudflare Pages` (production); `DB Migrate` (no-op). Then `node scripts/cutover/preflight.mjs --phase post` and the smoke checks in §8                                                                                              | All green; preflight exit 0                                            |
+| **C7** | O   | 5            | **Browser smoke** on `https://split.cybere.co` (§8, "In a browser")                                                                                                                                                                                                                                                      | Every item passes                                                      |
+| **C8** | A   | 5            | Follow-up PR to `main`: ADR 0009's "Executed" line (merge SHA, PR number, date), plan B20 boxes ticked, SETUP §4 B20 rows dated. It goes through the new protection, which proves it                                                                                                                                     | Merged by the owner                                                    |
 
 Abort rule: until C5, abort means "do not merge" and costs nothing. After C5, see §9.
 
@@ -260,15 +260,15 @@ git log --first-parent --oneline -3 origin/main
 
 Settings → Branches → Add branch ruleset (or classic rule) for `main`:
 
-| Setting | Value | Why |
-|---|---|---|
-| Require a pull request before merging | **on**, required approvals **0** | PRs only; a solo owner cannot approve their own PR |
-| Require status checks to pass | **on**: `Build & Check`, `RLS & contract (supabase start)` | Owner decision; the same two jobs `deploy` needs |
-| Require branches to be up to date | on | The tested commit is the merged commit |
-| Require conversation resolution | on (optional) | |
-| Require linear history | **off** | It forbids the cutover merge commit |
-| Allow force pushes / deletions | **off** | |
-| Do not allow bypassing the above settings | **on** | A push to `main` is a production deploy, the owner's included |
+| Setting                                   | Value                                                      | Why                                                           |
+| ----------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------- |
+| Require a pull request before merging     | **on**, required approvals **0**                           | PRs only; a solo owner cannot approve their own PR            |
+| Require status checks to pass             | **on**: `Build & Check`, `RLS & contract (supabase start)` | Owner decision; the same two jobs `deploy` needs              |
+| Require branches to be up to date         | on                                                         | The tested commit is the merged commit                        |
+| Require conversation resolution           | on (optional)                                              |                                                               |
+| Require linear history                    | **off**                                                    | It forbids the cutover merge commit                           |
+| Allow force pushes / deletions            | **off**                                                    |                                                               |
+| Do not allow bypassing the above settings | **on**                                                     | A push to `main` is a production deploy, the owner's included |
 
 `Deploy / Cloudflare Pages` and `Lint workflows (actionlint)` are not required (the first never runs on PRs).
 The same through the API (owner's token; classic protection):
@@ -314,17 +314,17 @@ merge commit's SHA, and `split.cybere.co` is listed as Active under Custom domai
 
 ## 7. Supabase production settings (reference)
 
-| Area | Setting | Value | Gate |
-|---|---|---|---|
-| URL Configuration | Site URL | `https://split.cybere.co` | cutover (P3) |
-| | Redirect URLs | `https://split.cybere.co/auth/callback/`, `https://*.justsplit.pages.dev/auth/callback/`; no local URLs | cutover (P3) |
-| Providers | Email on, sign-ups allowed; Google off; anonymous off | | cutover (P3) |
-| | Minimum password length 8 | | cutover (P3) |
-| Attack Protection | CAPTCHA off (until the app supports it) | | cutover (P3) |
-| Emails | Custom SMTP, verified sender on `cybere.co`, SPF/DKIM/DMARC | | launch (L1) |
-| Providers → Email | Confirm email **on**, secure email change on | after L0 | launch (L2) |
-| Rate Limits | Emails sent: 60/hour; other limits at their defaults | | launch (L3) |
-| Database | Migrations applied by `db-migrate.yml`; `db:audit` shows no diff | | cutover (P3) |
+| Area              | Setting                                                          | Value                                                                                                   | Gate         |
+| ----------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------ |
+| URL Configuration | Site URL                                                         | `https://split.cybere.co`                                                                               | cutover (P3) |
+|                   | Redirect URLs                                                    | `https://split.cybere.co/auth/callback/`, `https://*.justsplit.pages.dev/auth/callback/`; no local URLs | cutover (P3) |
+| Providers         | Email on, sign-ups allowed; Google off; anonymous off            |                                                                                                         | cutover (P3) |
+|                   | Minimum password length 8                                        |                                                                                                         | cutover (P3) |
+| Attack Protection | CAPTCHA off (until the app supports it)                          |                                                                                                         | cutover (P3) |
+| Emails            | Custom SMTP, verified sender on `cybere.co`, SPF/DKIM/DMARC      |                                                                                                         | launch (L1)  |
+| Providers → Email | Confirm email **on**, secure email change on                     | after L0                                                                                                | launch (L2)  |
+| Rate Limits       | Emails sent: 60/hour; other limits at their defaults             |                                                                                                         | launch (L3)  |
+| Database          | Migrations applied by `db-migrate.yml`; `db:audit` shows no diff |                                                                                                         | cutover (P3) |
 
 The preflight reads the public `/auth/v1/settings` with the publishable key, and the full auth config through
 the Management API when `SUPABASE_ACCESS_TOKEN` is set (GET only). The B18 test account lives in the same

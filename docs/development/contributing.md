@@ -6,7 +6,7 @@ Thank you for your interest in contributing to JustSplit! We welcome contributio
 
 1. **Reporting Issues**: If you encounter any bugs or have suggestions for improvements, please open an issue in the GitHub repository. Provide as much detail as possible, including steps to reproduce the issue, screenshots, and any relevant information.
 
-2. **Submitting Pull Requests**: 
+2. **Submitting Pull Requests**:
    - Fork the repository and create a new branch for your feature or bug fix.
    - Make your changes and ensure that your code adheres to the project's coding standards.
    - Write clear and concise commit messages.

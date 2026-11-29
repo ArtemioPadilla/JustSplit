@@ -10,7 +10,11 @@ import { MAX_PENDING_TOASTS, PendingToastQueueSchema, PendingToastSchema } from 
  */
 describe('PendingToastSchema', () => {
   it('accepts a valid entry with a description', () => {
-    const result = PendingToastSchema.safeParse({ kind: 'error', title: 'Something broke', description: 'Try again.' });
+    const result = PendingToastSchema.safeParse({
+      kind: 'error',
+      title: 'Something broke',
+      description: 'Try again.',
+    });
     expect(result.success).toBe(true);
   });
 
@@ -37,21 +41,32 @@ describe('PendingToastSchema', () => {
 
 describe('PendingToastQueueSchema', () => {
   it('accepts an array up to MAX_PENDING_TOASTS entries', () => {
-    const queue = Array.from({ length: MAX_PENDING_TOASTS }, (_, i) => ({ kind: 'info' as const, title: `Toast ${i}` }));
+    const queue = Array.from({ length: MAX_PENDING_TOASTS }, (_, i) => ({
+      kind: 'info' as const,
+      title: `Toast ${i}`,
+    }));
     expect(PendingToastQueueSchema.safeParse(queue).success).toBe(true);
   });
 
   it('rejects an array longer than MAX_PENDING_TOASTS entries', () => {
-    const queue = Array.from({ length: MAX_PENDING_TOASTS + 1 }, (_, i) => ({ kind: 'info' as const, title: `Toast ${i}` }));
+    const queue = Array.from({ length: MAX_PENDING_TOASTS + 1 }, (_, i) => ({
+      kind: 'info' as const,
+      title: `Toast ${i}`,
+    }));
     expect(PendingToastQueueSchema.safeParse(queue).success).toBe(false);
   });
 
   it('rejects a non-array (e.g. hand-edited devtools value, or a stale non-queue shape)', () => {
-    expect(PendingToastQueueSchema.safeParse({ kind: 'info', title: 'not an array' }).success).toBe(false);
+    expect(PendingToastQueueSchema.safeParse({ kind: 'info', title: 'not an array' }).success).toBe(
+      false,
+    );
   });
 
   it('rejects an array containing one malformed entry', () => {
-    const queue = [{ kind: 'info', title: 'ok' }, { kind: 'bogus', title: 'bad' }];
+    const queue = [
+      { kind: 'info', title: 'ok' },
+      { kind: 'bogus', title: 'bad' },
+    ];
     expect(PendingToastQueueSchema.safeParse(queue).success).toBe(false);
   });
 });

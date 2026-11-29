@@ -24,7 +24,12 @@ describe('SettlementSchema (plan B3)', () => {
   });
 
   it('parses a row whose nullable columns (method, notes, transactionId) are null, reading them as absent', () => {
-    const parsed = SettlementSchema.parse({ ...validSettlement, method: null, notes: null, transactionId: null });
+    const parsed = SettlementSchema.parse({
+      ...validSettlement,
+      method: null,
+      notes: null,
+      transactionId: null,
+    });
     expect(parsed.method).toBeUndefined();
     expect(parsed.notes).toBeUndefined();
     expect(parsed.transactionId).toBeUndefined();
@@ -62,9 +67,15 @@ describe('CreateSettlementInputSchema (plan B3)', () => {
 });
 
 describe('SettleInputSchema (plan B14a — what a caller hands repos.settlements.settle)', () => {
-  const valid = { fromUserId: 'user1', toUserId: 'user2', amount: 50, currency: 'USD', date: '2026-09-28' };
+  const valid = {
+    fromUserId: 'user1',
+    toUserId: 'user2',
+    amount: 50,
+    currency: 'USD',
+    date: '2026-09-28',
+  };
 
-  it('parses the minimal input; identity, memberIds and groupId are the repo\'s to fill, never the caller\'s', () => {
+  it("parses the minimal input; identity, memberIds and groupId are the repo's to fill, never the caller's", () => {
     const parsed = SettleInputSchema.parse(valid);
     expect(parsed).toEqual(valid);
     expect(Object.keys(SettleInputSchema.shape)).not.toEqual(expect.arrayContaining(['createdBy']));
@@ -73,7 +84,9 @@ describe('SettleInputSchema (plan B14a — what a caller hands repos.settlements
   });
 
   it('accepts the optional eventId, method and notes', () => {
-    expect(SettleInputSchema.parse({ ...valid, eventId: 'ev1', method: 'cash', notes: 'thanks' })).toMatchObject({ eventId: 'ev1', method: 'cash' });
+    expect(
+      SettleInputSchema.parse({ ...valid, eventId: 'ev1', method: 'cash', notes: 'thanks' }),
+    ).toMatchObject({ eventId: 'ev1', method: 'cash' });
   });
 
   it('rejects paying yourself', () => {

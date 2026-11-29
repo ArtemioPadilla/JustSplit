@@ -39,12 +39,18 @@ export interface AttachRowsPanelProps {
  * many could not be attached rather than claiming every checked row
  * succeeded.
  */
-export function AttachRowsPanel({ groupId, attachableExpenses, attachableEvents, write: pageWrite }: AttachRowsPanelProps) {
+export function AttachRowsPanel({
+  groupId,
+  attachableExpenses,
+  attachableEvents,
+  write: pageWrite,
+}: AttachRowsPanelProps) {
   const { write, owned } = useSharedWrite(pageWrite);
   if (attachableExpenses.length === 0 && attachableEvents.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Nothing to attach right now — ungrouped expenses/events whose participants are all already in this group will show up here.
+        Nothing to attach right now — ungrouped expenses/events whose participants are all already
+        in this group will show up here.
       </p>
     );
   }
@@ -52,15 +58,24 @@ export function AttachRowsPanel({ groupId, attachableExpenses, attachableEvents,
   return (
     <div className="flex flex-col gap-6">
       {owned && <OfflineWriteNotice write={write} />}
-      {attachableExpenses.length > 0 && <AttachExpensesSection groupId={groupId} expenses={attachableExpenses} write={write} />}
-      {attachableEvents.length > 0 && <AttachEventsSection groupId={groupId} events={attachableEvents} write={write} />}
+      {attachableExpenses.length > 0 && (
+        <AttachExpensesSection groupId={groupId} expenses={attachableExpenses} write={write} />
+      )}
+      {attachableEvents.length > 0 && (
+        <AttachEventsSection groupId={groupId} events={attachableEvents} write={write} />
+      )}
     </div>
   );
 }
 
-function summarize(kind: 'expense' | 'event', result: { attached: string[]; skipped: string[] }): void {
+function summarize(
+  kind: 'expense' | 'event',
+  result: { attached: string[]; skipped: string[] },
+): void {
   if (result.skipped.length === 0) {
-    notifySuccess(`Attached ${result.attached.length} ${kind}${result.attached.length === 1 ? '' : 's'}`);
+    notifySuccess(
+      `Attached ${result.attached.length} ${kind}${result.attached.length === 1 ? '' : 's'}`,
+    );
     return;
   }
   notifyError(
@@ -84,12 +99,22 @@ function reportAttachFailure(error: unknown): void {
   notifyError(writeErrorMessage(error, "Couldn't attach these items. Please try again."));
 }
 
-function AttachExpensesSection({ groupId, expenses, write }: { groupId: string; expenses: AttachableExpense[]; write: WriteState }) {
+function AttachExpensesSection({
+  groupId,
+  expenses,
+  write,
+}: {
+  groupId: string;
+  expenses: AttachableExpense[];
+  write: WriteState;
+}) {
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
   const attachExpenses = useAttachExpensesToGroup();
 
   function toggle(id: string, checked: boolean) {
-    setSelectedIds((prev) => (checked ? [...prev, id] : prev.filter((existing) => existing !== id)));
+    setSelectedIds((prev) =>
+      checked ? [...prev, id] : prev.filter((existing) => existing !== id),
+    );
   }
 
   async function handleAttach() {
@@ -110,7 +135,10 @@ function AttachExpensesSection({ groupId, expenses, write }: { groupId: string; 
     <fieldset className="flex flex-col gap-2">
       <legend className="text-sm font-medium text-foreground">Attach expenses</legend>
       {expenses.map((expense) => (
-        <label key={expense.id} className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+        <label
+          key={expense.id}
+          className="flex cursor-pointer items-center gap-2 text-sm text-foreground"
+        >
           <Checkbox
             checked={selectedIds.includes(expense.id)}
             onCheckedChange={(checked) => toggle(expense.id, checked === true)}
@@ -133,12 +161,22 @@ function AttachExpensesSection({ groupId, expenses, write }: { groupId: string; 
   );
 }
 
-function AttachEventsSection({ groupId, events, write }: { groupId: string; events: AttachableEvent[]; write: WriteState }) {
+function AttachEventsSection({
+  groupId,
+  events,
+  write,
+}: {
+  groupId: string;
+  events: AttachableEvent[];
+  write: WriteState;
+}) {
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
   const attachEvents = useAttachEventsToGroup();
 
   function toggle(id: string, checked: boolean) {
-    setSelectedIds((prev) => (checked ? [...prev, id] : prev.filter((existing) => existing !== id)));
+    setSelectedIds((prev) =>
+      checked ? [...prev, id] : prev.filter((existing) => existing !== id),
+    );
   }
 
   async function handleAttach() {
@@ -156,7 +194,10 @@ function AttachEventsSection({ groupId, events, write }: { groupId: string; even
     <fieldset className="flex flex-col gap-2">
       <legend className="text-sm font-medium text-foreground">Attach events</legend>
       {events.map((event) => (
-        <label key={event.id} className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+        <label
+          key={event.id}
+          className="flex cursor-pointer items-center gap-2 text-sm text-foreground"
+        >
           <Checkbox
             checked={selectedIds.includes(event.id)}
             onCheckedChange={(checked) => toggle(event.id, checked === true)}

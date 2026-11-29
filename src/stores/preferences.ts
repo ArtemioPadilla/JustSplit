@@ -1,6 +1,11 @@
 import { computed } from 'nanostores';
 import { persistentAtom } from '@nanostores/persistent';
-import { DEFAULT_CURRENCY, createRateCache, type RateCache, type RateCacheEntry } from '@/domain/currency';
+import {
+  DEFAULT_CURRENCY,
+  createRateCache,
+  type RateCache,
+  type RateCacheEntry,
+} from '@/domain/currency';
 import { $profile } from './session';
 
 /**
@@ -58,7 +63,8 @@ export const $rateCache = persistentAtom<RateCache>(RATE_CACHE_KEY, createRateCa
   // deleted key as `newValue: undefined` instead, which does NOT match that
   // `=== null` check and falls through to `decode(undefined)`. `JSON.parse`
   // coerces its argument to the string `"undefined"`, which is invalid JSON.
-  decode: (raw) => (raw ? new Map(JSON.parse(raw) as [string, RateCacheEntry][]) : createRateCache()),
+  decode: (raw) =>
+    raw ? new Map(JSON.parse(raw) as [string, RateCacheEntry][]) : createRateCache(),
 });
 
 /**

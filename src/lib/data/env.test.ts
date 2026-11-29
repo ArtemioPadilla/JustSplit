@@ -9,21 +9,30 @@ describe('resolveSupabaseEnv (plan B2a)', () => {
   });
 
   it('is disabled when only one of the two values is set', () => {
-    expect(resolveSupabaseEnv({ PUBLIC_SUPABASE_URL: 'https://x.supabase.co' }).enabled).toBe(false);
+    expect(resolveSupabaseEnv({ PUBLIC_SUPABASE_URL: 'https://x.supabase.co' }).enabled).toBe(
+      false,
+    );
     expect(resolveSupabaseEnv({ PUBLIC_SUPABASE_KEY: 'k' }).enabled).toBe(false);
   });
 
   it('treats whitespace-only values as missing', () => {
-    expect(resolveSupabaseEnv({ PUBLIC_SUPABASE_URL: '  ', PUBLIC_SUPABASE_KEY: ' ' }).enabled).toBe(false);
+    expect(
+      resolveSupabaseEnv({ PUBLIC_SUPABASE_URL: '  ', PUBLIC_SUPABASE_KEY: ' ' }).enabled,
+    ).toBe(false);
   });
 
   it('is enabled with both values, trimmed', () => {
-    const env = resolveSupabaseEnv({ PUBLIC_SUPABASE_URL: ' https://x.supabase.co ', PUBLIC_SUPABASE_KEY: 'k\n' });
+    const env = resolveSupabaseEnv({
+      PUBLIC_SUPABASE_URL: ' https://x.supabase.co ',
+      PUBLIC_SUPABASE_KEY: 'k\n',
+    });
     expect(env).toEqual({ enabled: true, url: 'https://x.supabase.co', key: 'k', local: false });
   });
 
   it('PUBLIC_SUPABASE_LOCAL=true defaults the URL to the supabase start stack', () => {
-    expect(resolveSupabaseEnv({ PUBLIC_SUPABASE_LOCAL: 'true', PUBLIC_SUPABASE_KEY: 'local-anon' })).toEqual({
+    expect(
+      resolveSupabaseEnv({ PUBLIC_SUPABASE_LOCAL: 'true', PUBLIC_SUPABASE_KEY: 'local-anon' }),
+    ).toEqual({
       enabled: true,
       url: LOCAL_SUPABASE_URL,
       key: 'local-anon',
@@ -36,12 +45,19 @@ describe('resolveSupabaseEnv (plan B2a)', () => {
   });
 
   it('an explicit URL wins over the local default', () => {
-    const env = resolveSupabaseEnv({ PUBLIC_SUPABASE_LOCAL: 'true', PUBLIC_SUPABASE_URL: 'http://localhost:9999', PUBLIC_SUPABASE_KEY: 'k' });
+    const env = resolveSupabaseEnv({
+      PUBLIC_SUPABASE_LOCAL: 'true',
+      PUBLIC_SUPABASE_URL: 'http://localhost:9999',
+      PUBLIC_SUPABASE_KEY: 'k',
+    });
     expect(env.url).toBe('http://localhost:9999');
   });
 
   it('ignores the local switch in production builds', () => {
-    expect(resolveSupabaseEnv({ PUBLIC_SUPABASE_LOCAL: 'true', PUBLIC_SUPABASE_KEY: 'k', PROD: true }).enabled).toBe(false);
+    expect(
+      resolveSupabaseEnv({ PUBLIC_SUPABASE_LOCAL: 'true', PUBLIC_SUPABASE_KEY: 'k', PROD: true })
+        .enabled,
+    ).toBe(false);
   });
 
   it('only the literal "true" turns the local switch on', () => {

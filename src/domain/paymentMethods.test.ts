@@ -243,19 +243,21 @@ describe('accessibleLabel', () => {
 });
 
 describe('payLink: B21c money rules (ADR 0020)', () => {
-  it('writes the amount in the currency\'s own decimals (JPY/KRW have none)', () => {
+  it("writes the amount in the currency's own decimals (JPY/KRW have none)", () => {
     expect(payLink('paypal', 'anaruiz', 1500, 'JPY')).toBe('https://paypal.me/anaruiz/1500JPY');
     expect(payLink('paypal', 'anaruiz', 1500, 'krw')).toBe('https://paypal.me/anaruiz/1500KRW');
     expect(payLink('paypal', 'anaruiz', 12.5, 'MXN')).toBe('https://paypal.me/anaruiz/12.50MXN');
   });
 
-  it('gives no link for an amount below the currency\'s smallest unit', () => {
+  it("gives no link for an amount below the currency's smallest unit", () => {
     expect(payLink('paypal', 'anaruiz', 0.4, 'JPY')).toBeNull();
     expect(payLink('paypal', 'anaruiz', 0.004, 'EUR')).toBeNull();
   });
 
   it('gives no link above MAX_AMOUNT (numeric(14,2))', () => {
-    expect(payLink('paypal', 'anaruiz', 999999999999.99, 'EUR')).toBe('https://paypal.me/anaruiz/999999999999.99EUR');
+    expect(payLink('paypal', 'anaruiz', 999999999999.99, 'EUR')).toBe(
+      'https://paypal.me/anaruiz/999999999999.99EUR',
+    );
     expect(payLink('paypal', 'anaruiz', 1e12, 'EUR')).toBeNull();
   });
 });

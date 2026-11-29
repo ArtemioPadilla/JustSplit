@@ -68,6 +68,7 @@ describe('supabase/seed.sql (local dev fixture)', () => {
     expect(match, 'the seed inserts an expense_groups row with a members[] literal').not.toBeNull();
     const members = JSON.parse(match![1]!) as unknown[];
     expect(members.length).toBeGreaterThan(0);
-    for (const member of members) expect(ExpenseGroupMemberSchema.safeParse(member).success).toBe(true);
+    for (const member of members)
+      expect(ExpenseGroupMemberSchema.safeParse(member).success).toBe(true);
   });
 });

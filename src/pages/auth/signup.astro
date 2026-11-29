@@ -6,7 +6,10 @@ import SignUpForm from '../../components/islands/SignUpForm';
 ---
 
 <BaseLayout title={`Sign up · ${SITE.name}`} description={`Create a ${SITE.name} account.`} noindex>
-  <main id="main-content" class="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-4 py-12">
+  <main
+    id="main-content"
+    class="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-4 py-12"
+  >
     <div class="w-full space-y-6">
       <header class="text-center">
         <a
@@ -32,8 +35,9 @@ import SignUpForm from '../../components/islands/SignUpForm';
         </SignUpForm>
       </div>
       <p class="text-center text-xs text-muted-foreground">
-        By creating an account you agree to the <a href={withBase('/terms')} class="underline">Terms</a> and
-        the <a href={withBase('/privacy')} class="underline">Privacy</a> notice.
+        By creating an account you agree to the <a href={withBase('/terms')} class="underline"
+          >Terms</a
+        > and the <a href={withBase('/privacy')} class="underline">Privacy</a> notice.
       </p>
     </div>
   </main>

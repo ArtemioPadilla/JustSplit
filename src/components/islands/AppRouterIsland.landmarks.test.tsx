@@ -15,7 +15,9 @@ import { render, screen } from '@testing-library/react';
  * including its own sr-only h1, so the page has exactly one level-1 heading).
  */
 vi.mock('./AuthIsland', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div data-testid="auth-island">{children}</div>,
+  default: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="auth-island">{children}</div>
+  ),
 }));
 
 vi.mock('./routes/ExpenseDetailView', async () => {
@@ -39,7 +41,9 @@ describe('AppRouterIsland landmarks (plan A7)', () => {
   it('a detail route that resolves to "not found" still has a single main landmark', async () => {
     window.history.replaceState(null, '', '/expenses/nope');
     render(<AppRouterIsland />);
-    expect(await screen.findByRole('heading', { level: 2, name: /page not found/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: /page not found/i }),
+    ).toBeInTheDocument();
     expect(screen.getAllByRole('main')).toHaveLength(1);
     // The expense view's own sr-only h1 is the page heading; a second one here was the bug (plan B19d).
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);

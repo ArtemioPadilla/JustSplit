@@ -9,7 +9,9 @@ import { createTimeoutFetch } from './fetch-timeout';
 function hangingFetch() {
   return vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
     return new Promise<Response>((_resolve, reject) => {
-      init?.signal?.addEventListener('abort', () => reject(init.signal?.reason ?? new Error('aborted')));
+      init?.signal?.addEventListener('abort', () =>
+        reject(init.signal?.reason ?? new Error('aborted')),
+      );
     });
   });
 }
@@ -44,7 +46,10 @@ describe('createTimeoutFetch (B21e)', () => {
   });
 
   it('leaves storage transfers alone: a slow upload is not a hung request', async () => {
-    const base = vi.fn(async (_i: RequestInfo | URL, init?: RequestInit) => new Response(String(init?.signal ?? 'none')));
+    const base = vi.fn(
+      async (_i: RequestInfo | URL, init?: RequestInit) =>
+        new Response(String(init?.signal ?? 'none')),
+    );
     const timed = createTimeoutFetch(15_000, base);
     const res = await timed('http://x/storage/v1/object/receipts/a.png', { method: 'POST' });
     expect(await res.text()).toBe('none');

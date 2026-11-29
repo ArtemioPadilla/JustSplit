@@ -249,10 +249,7 @@ const columnFilterInputClass = cn(
  * entirely. Callers pass their own `zIndex` since the header/filter row (20)
  * must stack above the body (10).
  */
-function getPinStyle<TData>(
-  column: Column<TData, unknown>,
-  zIndex: number,
-): React.CSSProperties {
+function getPinStyle<TData>(column: Column<TData, unknown>, zIndex: number): React.CSSProperties {
   const pinnedSide = column.getIsPinned();
   if (!pinnedSide) return {};
   return {
@@ -269,8 +266,7 @@ function getPinStyle<TData>(
 // `meta.filterOptions`. Deliberately simple — PropertyFilter is the
 // token-based structured-filtering component for cases that need more.
 function ColumnFilterInput<TData>({ column }: { column: Column<TData, unknown> }) {
-  const label =
-    typeof column.columnDef.header === 'string' ? column.columnDef.header : column.id;
+  const label = typeof column.columnDef.header === 'string' ? column.columnDef.header : column.id;
   const value = (column.getFilterValue() as string | undefined) ?? '';
   const options = column.columnDef.meta?.filterOptions;
 
@@ -552,7 +548,12 @@ export function DataTable<TData, TValue>({
       request({ sorting, globalFilter, columnFilters })
         .then((result) => {
           if (cancelled) return;
-          setRequestState({ data: result.data, total: result.total, isLoading: false, error: null });
+          setRequestState({
+            data: result.data,
+            total: result.total,
+            isLoading: false,
+            error: null,
+          });
         })
         .catch((err: unknown) => {
           if (cancelled) return;
@@ -564,7 +565,15 @@ export function DataTable<TData, TValue>({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [isServerDriven, request, sorting, globalFilter, columnFilters, requestDebounceMs, retryNonce]);
+  }, [
+    isServerDriven,
+    request,
+    sorting,
+    globalFilter,
+    columnFilters,
+    requestDebounceMs,
+    retryNonce,
+  ]);
 
   // The five-state loading/error/empty-zero/empty-filtered/ready model (see
   // docs/COMPONENTS.md §13). Always computed (useListing is a pure function,
@@ -666,8 +675,7 @@ export function DataTable<TData, TValue>({
   // instead of the virtualizer silently under-counting expanded content's
   // height (see the DataTableProps.renderSubRow doc comment).
   type FlatItem =
-    | { kind: 'row'; row: TableRowModel<TData> }
-    | { kind: 'detail'; row: TableRowModel<TData> };
+    { kind: 'row'; row: TableRowModel<TData> } | { kind: 'detail'; row: TableRowModel<TData> };
 
   const flatItems = React.useMemo<FlatItem[]>(() => {
     if (!renderSubRow) return rows.map((row) => ({ kind: 'row' as const, row }));
@@ -748,7 +756,11 @@ export function DataTable<TData, TValue>({
        * client-array consumers are unaffected (isServerDriven is false).
        */}
       {isServerDriven && listing.status === 'loading' ? (
-        <div className="space-y-2 rounded-md border border-border p-3" role="status" aria-label="Loading">
+        <div
+          className="space-y-2 rounded-md border border-border p-3"
+          role="status"
+          aria-label="Loading"
+        >
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-8 w-full" />
@@ -777,242 +789,240 @@ export function DataTable<TData, TValue>({
         <EmptyState title="No results" description="Try a different search term." />
       ) : (
         <>
-      {/* Scroll container measured by the virtualizer */}
-      <div
-        ref={parentRef}
-        style={{
-          height: typeof height === 'number' ? `${height}px` : height,
-          overflow: 'auto',
-        }}
-        className="rounded-md border border-border"
-      >
-        {/*
-         * We bypass the <Table> wrapper's `overflow-auto` div here because the
-         * scroll is managed by parentRef above. Rendering the table directly
-         * inside lets the virtualizer measure the true offset of each row.
-         */}
-        <table className="w-full caption-bottom text-sm">
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow
-                key={headerGroup.id}
-                className="sticky z-10 bg-background"
-                style={{ top: stickyHeaderOffset }}
-              >
-                {headerGroup.headers.map((header) => {
-                  // aria-sort belongs on the <th> element (TableHead), not on an inner div.
-                  const sortDir = header.column.getIsSorted();
-                  const ariaSortValue: React.AriaAttributes['aria-sort'] = sortDir === 'asc'
-                    ? 'ascending'
-                    : sortDir === 'desc'
-                      ? 'descending'
-                      : 'none';
-                  // Column-pinning (Epic 23): sticky-position pinned-left/right
-                  // columns so they stay visible during horizontal scroll.
-                  const pinnedSide = header.column.getIsPinned();
-                  const pinStyle = getPinStyle(header.column, 20);
-                  const headerLabel =
-                    typeof header.column.columnDef.header === 'string'
-                      ? header.column.columnDef.header
-                      : header.column.id;
-                  return (
-                    <TableHead
-                      key={header.id}
-                      style={{ width: header.getSize(), ...pinStyle }}
-                      className="relative select-none whitespace-nowrap"
-                      aria-sort={header.column.getCanSort() ? ariaSortValue : undefined}
-                      data-pinned={pinnedSide || undefined}
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        {header.isPlaceholder ? null : (
-                          // Sortable headers use a real <button> for keyboard accessibility.
-                          // The button is visually unstyled (appearance:none) so it looks
-                          // identical to a plain div; focus ring added.
-                          header.column.getCanSort() ? (
-                            <button
-                              type="button"
-                              className={cn(
-                                'flex min-w-0 items-center cursor-pointer hover:text-foreground',
-                                'focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring rounded-sm',
-                              )}
-                              onClick={header.column.getToggleSortingHandler()}
-                            >
-                              {flexRender(header.column.columnDef.header, header.getContext())}
-                              <SortIcon direction={sortDir} />
-                            </button>
-                          ) : (
-                            <div className="flex min-w-0 items-center">
-                              {flexRender(header.column.columnDef.header, header.getContext())}
-                            </div>
-                          )
-                        )}
-                        {enableColumnPinning && header.column.getCanPin() && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              header.column.pin(pinnedSide ? false : 'left')
-                            }
-                            aria-label={
-                              pinnedSide
-                                ? `Unpin ${headerLabel} column`
-                                : `Pin ${headerLabel} column left`
-                            }
-                            className={cn(
-                              'inline-flex shrink-0 items-center justify-center rounded-sm p-0.5',
-                              'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-                              'focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring',
-                              pinnedSide && 'text-primary',
-                            )}
-                          >
-                            {pinnedSide ? (
-                              <PinOffIcon className="h-3 w-3" />
-                            ) : (
-                              <PinIcon className="h-3 w-3" />
-                            )}
-                          </button>
-                        )}
-                      </div>
-                      {/* Column resize handle — drag to resize column width */}
-                      {header.column.getCanResize() && (
-                        <div
-                          onMouseDown={header.getResizeHandler()}
-                          onTouchStart={header.getResizeHandler()}
-                          className={cn(
-                            'absolute right-0 top-0 h-full w-1 cursor-col-resize touch-none select-none',
-                            'bg-border opacity-0 hover:opacity-100',
-                            header.column.getIsResizing() && 'bg-primary opacity-100',
-                          )}
-                          aria-hidden="true"
-                        />
-                      )}
-                    </TableHead>
-                  );
-                })}
-              </TableRow>
-            ))}
-            {/* Per-column filter row (Epic 23) — one input/select per
-             * filterable leaf column, independent of the global filter.
-             * Pinned columns get the same sticky styling (via getPinStyle)
-             * as the sort-header row directly above, so a pinned column's
-             * filter input doesn't visually detach from its header on
-             * horizontal scroll. */}
-            {enableColumnFilters && (
-              <TableRow>
-                {(table.getHeaderGroups().at(-1)?.headers ?? []).map((header) => {
-                  const pinnedSide = header.column.getIsPinned();
-                  return (
-                    <TableHead
-                      key={`${header.id}-filter`}
-                      style={getPinStyle(header.column, 20)}
-                      className="py-1.5"
-                      data-pinned={pinnedSide || undefined}
-                    >
-                      {header.column.getCanFilter() && (
-                        <ColumnFilterInput column={header.column} />
-                      )}
-                    </TableHead>
-                  );
-                })}
-              </TableRow>
-            )}
-          </TableHeader>
-          <TableBody>
-            {/* Top spacer — pushes the visible virtual window down */}
-            {paddingTop > 0 && (
-              <tr aria-hidden="true">
-                <td style={{ height: paddingTop }} />
-              </tr>
-            )}
-            {isDataEmpty ? (
-              <tr>
-                <td
-                  colSpan={tableColumns.length}
-                  className="h-24 text-center text-muted-foreground"
-                >
-                  No results.
-                </td>
-              </tr>
-            ) : (
-              virtualItems.map((virtualRow) => {
-                // Non-null: virtualRow.index is always within flatItems bounds
-                // (virtualizer is constructed with count = flatItems.length).
-                const item = flatItems[virtualRow.index]!;
-
-                if (item.kind === 'detail') {
-                  return (
-                    <tr
-                      key={`${item.row.id}-detail`}
-                      data-index={virtualRow.index}
-                      ref={rowVirtualizer.measureElement}
-                    >
-                      <td colSpan={tableColumns.length} className="bg-muted/30 p-3">
-                        {renderSubRow?.(item.row.original)}
-                      </td>
-                    </tr>
-                  );
-                }
-
-                const row = item.row;
-                return (
+          {/* Scroll container measured by the virtualizer */}
+          <div
+            ref={parentRef}
+            style={{
+              height: typeof height === 'number' ? `${height}px` : height,
+              overflow: 'auto',
+            }}
+            className="rounded-md border border-border"
+          >
+            {/*
+             * We bypass the <Table> wrapper's `overflow-auto` div here because the
+             * scroll is managed by parentRef above. Rendering the table directly
+             * inside lets the virtualizer measure the true offset of each row.
+             */}
+            <table className="w-full caption-bottom text-sm">
+              <TableHeader>
+                {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow
-                    key={row.id}
-                    data-index={virtualRow.index}
-                    ref={rowVirtualizer.measureElement}
+                    key={headerGroup.id}
+                    className="sticky z-10 bg-background"
+                    style={{ top: stickyHeaderOffset }}
                   >
-                    {row.getVisibleCells().map((cell) => {
-                      const pinnedSide = cell.column.getIsPinned();
-                      const cellPinStyle = getPinStyle(cell.column, 10);
+                    {headerGroup.headers.map((header) => {
+                      // aria-sort belongs on the <th> element (TableHead), not on an inner div.
+                      const sortDir = header.column.getIsSorted();
+                      const ariaSortValue: React.AriaAttributes['aria-sort'] =
+                        sortDir === 'asc'
+                          ? 'ascending'
+                          : sortDir === 'desc'
+                            ? 'descending'
+                            : 'none';
+                      // Column-pinning (Epic 23): sticky-position pinned-left/right
+                      // columns so they stay visible during horizontal scroll.
+                      const pinnedSide = header.column.getIsPinned();
+                      const pinStyle = getPinStyle(header.column, 20);
+                      const headerLabel =
+                        typeof header.column.columnDef.header === 'string'
+                          ? header.column.columnDef.header
+                          : header.column.id;
                       return (
-                        <TableCell key={cell.id} style={cellPinStyle} data-pinned={pinnedSide || undefined}>
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
+                        <TableHead
+                          key={header.id}
+                          style={{ width: header.getSize(), ...pinStyle }}
+                          className="relative select-none whitespace-nowrap"
+                          aria-sort={header.column.getCanSort() ? ariaSortValue : undefined}
+                          data-pinned={pinnedSide || undefined}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            {/* Sortable headers use a real <button> for keyboard accessibility. The
+                                button is visually unstyled (appearance:none) so it looks identical to
+                                a plain div; focus ring added. */}
+                            {header.isPlaceholder ? null : header.column.getCanSort() ? (
+                              <button
+                                type="button"
+                                className={cn(
+                                  'flex min-w-0 items-center cursor-pointer hover:text-foreground',
+                                  'focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring rounded-sm',
+                                )}
+                                onClick={header.column.getToggleSortingHandler()}
+                              >
+                                {flexRender(header.column.columnDef.header, header.getContext())}
+                                <SortIcon direction={sortDir} />
+                              </button>
+                            ) : (
+                              <div className="flex min-w-0 items-center">
+                                {flexRender(header.column.columnDef.header, header.getContext())}
+                              </div>
+                            )}
+                            {enableColumnPinning && header.column.getCanPin() && (
+                              <button
+                                type="button"
+                                onClick={() => header.column.pin(pinnedSide ? false : 'left')}
+                                aria-label={
+                                  pinnedSide
+                                    ? `Unpin ${headerLabel} column`
+                                    : `Pin ${headerLabel} column left`
+                                }
+                                className={cn(
+                                  'inline-flex shrink-0 items-center justify-center rounded-sm p-0.5',
+                                  'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                                  'focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring',
+                                  pinnedSide && 'text-primary',
+                                )}
+                              >
+                                {pinnedSide ? (
+                                  <PinOffIcon className="h-3 w-3" />
+                                ) : (
+                                  <PinIcon className="h-3 w-3" />
+                                )}
+                              </button>
+                            )}
+                          </div>
+                          {/* Column resize handle — drag to resize column width */}
+                          {header.column.getCanResize() && (
+                            <div
+                              onMouseDown={header.getResizeHandler()}
+                              onTouchStart={header.getResizeHandler()}
+                              className={cn(
+                                'absolute right-0 top-0 h-full w-1 cursor-col-resize touch-none select-none',
+                                'bg-border opacity-0 hover:opacity-100',
+                                header.column.getIsResizing() && 'bg-primary opacity-100',
+                              )}
+                              aria-hidden="true"
+                            />
+                          )}
+                        </TableHead>
                       );
                     })}
                   </TableRow>
-                );
-              })
-            )}
-            {/* Bottom spacer — reserves space for rows below the viewport */}
-            {paddingBottom > 0 && (
-              <tr aria-hidden="true">
-                <td style={{ height: paddingBottom }} />
-              </tr>
-            )}
-          </TableBody>
-          {/* Optional summary/footer row (Epic 23) — e.g. computed totals. */}
-          {summaryRow && (
-            <TableFooter>
-              <TableRow>
-                {table.getVisibleLeafColumns().map((col) => (
-                  <TableCell key={col.id} className="font-medium">
-                    {summaryRow[col.id] ?? null}
-                  </TableCell>
                 ))}
-              </TableRow>
-            </TableFooter>
-          )}
-        </table>
-      </div>
+                {/* Per-column filter row (Epic 23) — one input/select per
+                 * filterable leaf column, independent of the global filter.
+                 * Pinned columns get the same sticky styling (via getPinStyle)
+                 * as the sort-header row directly above, so a pinned column's
+                 * filter input doesn't visually detach from its header on
+                 * horizontal scroll. */}
+                {enableColumnFilters && (
+                  <TableRow>
+                    {(table.getHeaderGroups().at(-1)?.headers ?? []).map((header) => {
+                      const pinnedSide = header.column.getIsPinned();
+                      return (
+                        <TableHead
+                          key={`${header.id}-filter`}
+                          style={getPinStyle(header.column, 20)}
+                          className="py-1.5"
+                          data-pinned={pinnedSide || undefined}
+                        >
+                          {header.column.getCanFilter() && (
+                            <ColumnFilterInput column={header.column} />
+                          )}
+                        </TableHead>
+                      );
+                    })}
+                  </TableRow>
+                )}
+              </TableHeader>
+              <TableBody>
+                {/* Top spacer — pushes the visible virtual window down */}
+                {paddingTop > 0 && (
+                  <tr aria-hidden="true">
+                    <td style={{ height: paddingTop }} />
+                  </tr>
+                )}
+                {isDataEmpty ? (
+                  <tr>
+                    <td
+                      colSpan={tableColumns.length}
+                      className="h-24 text-center text-muted-foreground"
+                    >
+                      No results.
+                    </td>
+                  </tr>
+                ) : (
+                  virtualItems.map((virtualRow) => {
+                    // Non-null: virtualRow.index is always within flatItems bounds
+                    // (virtualizer is constructed with count = flatItems.length).
+                    const item = flatItems[virtualRow.index]!;
 
-      <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
-        <span>
-          {table.getFilteredRowModel().rows.length} row
-          {table.getFilteredRowModel().rows.length === 1 ? '' : 's'}
-        </span>
-        <span>
-          Showing {virtualItems.length} of {rows.length} in viewport
-        </span>
-      </div>
+                    if (item.kind === 'detail') {
+                      return (
+                        <tr
+                          key={`${item.row.id}-detail`}
+                          data-index={virtualRow.index}
+                          ref={rowVirtualizer.measureElement}
+                        >
+                          <td colSpan={tableColumns.length} className="bg-muted/30 p-3">
+                            {renderSubRow?.(item.row.original)}
+                          </td>
+                        </tr>
+                      );
+                    }
+
+                    const row = item.row;
+                    return (
+                      <TableRow
+                        key={row.id}
+                        data-index={virtualRow.index}
+                        ref={rowVirtualizer.measureElement}
+                      >
+                        {row.getVisibleCells().map((cell) => {
+                          const pinnedSide = cell.column.getIsPinned();
+                          const cellPinStyle = getPinStyle(cell.column, 10);
+                          return (
+                            <TableCell
+                              key={cell.id}
+                              style={cellPinStyle}
+                              data-pinned={pinnedSide || undefined}
+                            >
+                              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                            </TableCell>
+                          );
+                        })}
+                      </TableRow>
+                    );
+                  })
+                )}
+                {/* Bottom spacer — reserves space for rows below the viewport */}
+                {paddingBottom > 0 && (
+                  <tr aria-hidden="true">
+                    <td style={{ height: paddingBottom }} />
+                  </tr>
+                )}
+              </TableBody>
+              {/* Optional summary/footer row (Epic 23) — e.g. computed totals. */}
+              {summaryRow && (
+                <TableFooter>
+                  <TableRow>
+                    {table.getVisibleLeafColumns().map((col) => (
+                      <TableCell key={col.id} className="font-medium">
+                        {summaryRow[col.id] ?? null}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                </TableFooter>
+              )}
+            </table>
+          </div>
+
+          <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
+            <span>
+              {table.getFilteredRowModel().rows.length} row
+              {table.getFilteredRowModel().rows.length === 1 ? '' : 's'}
+            </span>
+            <span>
+              Showing {virtualItems.length} of {rows.length} in viewport
+            </span>
+          </div>
         </>
       )}
 
       {/* Bulk-action toolbar (Epic 22's ActionBar) — only rendered when rows
        * are selectable and 1+ are currently selected. */}
       {enableSelection && (
-        <ActionBar
-          selectedCount={selectedRows.length}
-          onClearSelection={() => setRowSelection({})}
-        >
+        <ActionBar selectedCount={selectedRows.length} onClearSelection={() => setRowSelection({})}>
           {renderBulkActions?.(selectedRows)}
         </ActionBar>
       )}

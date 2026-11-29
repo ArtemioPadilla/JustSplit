@@ -25,13 +25,17 @@ function walk(dir: string, out: string[] = []): string[] {
 
 describe('forced-colors focus (B21i)', () => {
   it('no shared component removes the outline without a transparent replacement', () => {
-    const offenders = walk(resolve(ROOT, 'src')).filter((f) => /focus-visible:outline-none/.test(readFileSync(f, 'utf8')));
+    const offenders = walk(resolve(ROOT, 'src')).filter((f) =>
+      /focus-visible:outline-none/.test(readFileSync(f, 'utf8')),
+    );
     expect(offenders).toEqual([]);
   });
 
   it('global.css restores a visible focus outline under forced-colors', () => {
     const css = read('src/styles/global.css');
-    expect(css).toMatch(/@media\s*\(forced-colors:\s*active\)[\s\S]*:focus-visible[\s\S]*outline:\s*2px solid/);
+    expect(css).toMatch(
+      /@media\s*\(forced-colors:\s*active\)[\s\S]*:focus-visible[\s\S]*outline:\s*2px solid/,
+    );
   });
 });
 
@@ -65,7 +69,9 @@ describe('headings and required fields (B21i)', () => {
     const src = read('src/components/features/expenses/ExpenseForm.tsx');
     expect(src).toMatch(/id="expense-form-description"[^>]*aria-required/);
     expect(src).toMatch(/id="expense-form-amount"[^>]*aria-required/);
-    expect(src).toMatch(/<FormItem className="flex flex-col">\s*<FormLabel htmlFor="expense-form-category"/);
+    expect(src).toMatch(
+      /<FormItem className="flex flex-col">\s*<FormLabel htmlFor="expense-form-category"/,
+    );
   });
 });
 

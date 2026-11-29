@@ -43,7 +43,7 @@ describe('<NumberField> accessible name', () => {
   // `useId()`-generated id for the real <input> — but Decrement/Increment's
   // `aria-controls` still reference that internal id, so it ends up pointing
   // at an <input> with no id at all (axe: "aria-valid-attr-value").
-  it('does not blank out the real <input>\'s id when the caller passes no id (so Decrement/Increment aria-controls still resolves)', () => {
+  it("does not blank out the real <input>'s id when the caller passes no id (so Decrement/Increment aria-controls still resolves)", () => {
     render(<NumberField aria-label="Quantity" defaultValue={3} min={0} max={99} />);
     const input = screen.getByRole('textbox', { name: 'Quantity' });
     const decrement = screen.getByRole('button', { name: 'Decrease' });

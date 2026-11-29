@@ -12,8 +12,13 @@ export function useEvents(uid: string | undefined) {
 
 /** A group's events (plan B5a: "B5a hooks already load (useGroupExpenses, useGroupEvents)"). */
 export function useGroupEvents(groupId: string | undefined) {
-  return useLiveQuery<Event>(['events', 'group', groupId], 'events', groupId ? eventsRepo.forGroupFilters(groupId) : [], {
-    enabled: Boolean(groupId),
-    persist: true,
-  });
+  return useLiveQuery<Event>(
+    ['events', 'group', groupId],
+    'events',
+    groupId ? eventsRepo.forGroupFilters(groupId) : [],
+    {
+      enabled: Boolean(groupId),
+      persist: true,
+    },
+  );
 }

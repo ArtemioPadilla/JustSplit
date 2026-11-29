@@ -20,7 +20,13 @@ import { notifyError, notifySuccess } from '@/stores/notifications';
 import { money, personName } from './labels';
 
 export interface UndoSettlementDialogProps {
-  settlement: { id: string; fromUserId: string; toUserId: string; amount: number; currency: string };
+  settlement: {
+    id: string;
+    fromUserId: string;
+    toUserId: string;
+    amount: number;
+    currency: string;
+  };
   /** The signed-in user. The caller renders this only for a settlement the viewer created (RLS deletes are creator-only). */
   viewerId: string;
   names: Record<string, string>;
@@ -77,7 +83,10 @@ export function UndoSettlementDialogImpl({
       setOpen(false);
     } catch (error) {
       // Never the raw error: `remove()`'s messages are for developers.
-      const message = error instanceof SettlementDeleteNotAllowedError ? NOT_ALLOWED : writeErrorMessage(error, FAILED);
+      const message =
+        error instanceof SettlementDeleteNotAllowedError
+          ? NOT_ALLOWED
+          : writeErrorMessage(error, FAILED);
       setFailure(message);
       notifyError(message);
     }
@@ -103,15 +112,25 @@ export function UndoSettlementDialogImpl({
       >
         Undo
       </DialogTrigger>
-      <DialogContent finalFocus={() => (undoneRef.current && returnFocusTo?.current ? returnFocusTo.current : (triggerRef.current ?? true))}>
+      <DialogContent
+        finalFocus={() =>
+          undoneRef.current && returnFocusTo?.current
+            ? returnFocusTo.current
+            : (triggerRef.current ?? true)
+        }
+      >
         <DialogHeader>
           <DialogTitle>Undo this payment?</DialogTitle>
           <DialogDescription>
-            This removes your note that {from} paid {to} {amount}. Balances go back to what they were before you recorded it.
+            This removes your note that {from} paid {to} {amount}. Balances go back to what they
+            were before you recorded it.
           </DialogDescription>
         </DialogHeader>
         {failure && (
-          <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+          <p
+            role="alert"
+            className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+          >
             {failure}
           </p>
         )}

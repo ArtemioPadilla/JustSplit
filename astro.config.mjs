@@ -49,7 +49,9 @@ export default defineConfig({
     // utilities; a browser bundle has no `process`, so these two keys are
     // statically replaced at build time (cybereco-hub/examples/static-app/README.md).
     define: {
-      'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV === 'production' ? 'production' : 'development'),
+      'process.env.NODE_ENV': JSON.stringify(
+        process.env.NODE_ENV === 'production' ? 'production' : 'development',
+      ),
       'process.env.NEXT_PUBLIC_HUB_URL': JSON.stringify(process.env.PUBLIC_HUB_URL ?? ''),
     },
   },

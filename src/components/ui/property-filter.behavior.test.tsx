@@ -4,7 +4,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as React from 'react';
-import { PropertyFilter, filterByTokens, type FilterToken, type FilterProperty } from './property-filter';
+import {
+  PropertyFilter,
+  filterByTokens,
+  type FilterToken,
+  type FilterProperty,
+} from './property-filter';
 import type { FieldType } from '@/lib/field-type';
 
 interface Row extends Record<string, unknown> {
@@ -35,21 +40,24 @@ describe('filterByTokens (pure predicate)', () => {
     expect(filterByTokens(rows, t).map((r) => r.name)).toEqual(['Alice']);
   });
   it('contains (:) is case-insensitive substring', () => {
-    expect(filterByTokens(rows, [{ property: 'name', operator: ':', value: 'a' }]).map((r) => r.name)).toEqual([
-      'Alice',
-      'Carol',
-    ]);
+    expect(
+      filterByTokens(rows, [{ property: 'name', operator: ':', value: 'a' }]).map((r) => r.name),
+    ).toEqual(['Alice', 'Carol']);
   });
   it('!= excludes matches', () => {
-    expect(filterByTokens(rows, [{ property: 'role', operator: '!=', value: 'admin' }]).map((r) => r.name)).toEqual([
-      'Bob',
-    ]);
+    expect(
+      filterByTokens(rows, [{ property: 'role', operator: '!=', value: 'admin' }]).map(
+        (r) => r.name,
+      ),
+    ).toEqual(['Bob']);
   });
   it('numeric ops coerce; non-numeric value yields no match', () => {
-    expect(filterByTokens(rows, [{ property: 'score', operator: '<', value: '50' }]).map((r) => r.name)).toEqual([
-      'Bob',
-    ]);
-    expect(filterByTokens(rows, [{ property: 'score', operator: '>', value: 'x' }])).toHaveLength(0);
+    expect(
+      filterByTokens(rows, [{ property: 'score', operator: '<', value: '50' }]).map((r) => r.name),
+    ).toEqual(['Bob']);
+    expect(filterByTokens(rows, [{ property: 'score', operator: '>', value: 'x' }])).toHaveLength(
+      0,
+    );
   });
 });
 

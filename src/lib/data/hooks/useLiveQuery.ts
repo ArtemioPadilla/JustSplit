@@ -13,7 +13,10 @@ export interface UseLiveQueryOptions {
   persist?: boolean;
 }
 
-export type UseLiveQueryResult<T> = Omit<ReturnType<typeof useQuery<T[]>>, 'isError' | 'isStale' | 'error' | 'refetch'> & {
+export type UseLiveQueryResult<T> = Omit<
+  ReturnType<typeof useQuery<T[]>>,
+  'isError' | 'isStale' | 'error' | 'refetch'
+> & {
   /**
    * True when the adapter's subscription reported a failure AND there is
    * nothing to show (coordinator review, plan B8b). With cached rows (the
@@ -112,7 +115,11 @@ export function useLiveQuery<T>(
       setQueryError(null);
       queryClient.setQueryData(queryKey, rows);
     };
-    const unsubscribe = adapter.subscribeToQuery<T>(collection, JSON.parse(filtersJson) as QueryFilter[], callback);
+    const unsubscribe = adapter.subscribeToQuery<T>(
+      collection,
+      JSON.parse(filtersJson) as QueryFilter[],
+      callback,
+    );
     disposer.add(unsubscribe);
     return disposer.dispose;
     // `queryKey`/`filters` are plain values rebuilt every render by the
@@ -149,5 +156,12 @@ export function useLiveQuery<T>(
   }, []);
 
   const hasData = query.data !== undefined;
-  return { ...query, isError: hasError && !hasData, isStale: hasError && hasData, error: queryError, refetch, isRetrying };
+  return {
+    ...query,
+    isError: hasError && !hasData,
+    isStale: hasError && hasData,
+    error: queryError,
+    refetch,
+    isRetrying,
+  };
 }

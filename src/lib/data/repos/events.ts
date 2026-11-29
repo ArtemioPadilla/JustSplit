@@ -1,5 +1,12 @@
 import type { QueryFilter } from '@cyber-eco/types';
-import { CreateEventInputSchema, EventPatchSchema, EventSchema, type CreateEventInput, type Event, type EventPatch } from '@/schemas/event';
+import {
+  CreateEventInputSchema,
+  EventPatchSchema,
+  EventSchema,
+  type CreateEventInput,
+  type Event,
+  type EventPatch,
+} from '@/schemas/event';
 import { assertOnline, requireStorageAdapter } from '../require-adapter';
 
 /** `events` repo (plan B5a). JustSplit-local collection, not a universal `@cyber-eco/types` type (see `src/schemas/event.ts`). */
@@ -27,7 +34,10 @@ export async function listForGroup(groupId: string): Promise<Event[]> {
   return data.map((doc) => EventSchema.parse(doc));
 }
 
-export async function create(input: CreateEventInput, options: { id?: string } = {}): Promise<Event> {
+export async function create(
+  input: CreateEventInput,
+  options: { id?: string } = {},
+): Promise<Event> {
   assertOnline();
   const adapter = requireStorageAdapter();
   const parsed = CreateEventInputSchema.parse(input);

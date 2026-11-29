@@ -1,8 +1,32 @@
+# Generated output and caches
 dist/
 dist-offline/
+dist-*/
+coverage/
 .astro/
 node_modules/
-package-lock.json
-public/
 reports/
+
+# Lockfile and vendored tarballs: never hand-formatted
+package-lock.json
+vendor/
+
+# public/ assets must stay byte-identical: render-icons and the app-icons
+# tests check the SVG/PNG bytes and sizes
+public/
+
+# Design sources (brand assets) and the self-contained HTML sketches
+design/
+docs/design/sketches/
+
+# Migrations are SQL (no Prettier parser) and are append-only history
+db/migrations/
+supabase/migrations/
+
+# The plan and spec are read by tests and by agents; keep them byte-stable
 docs/superpowers/
+
+# prettier-plugin-astro cannot parse a <script is:inline> nested in a JSX
+# expression ({cond && (<script>…)}): SyntaxError on the first statement.
+# The script is CSP-hashed at build, so it stays hand-formatted.
+src/components/common/SiteHeader.astro

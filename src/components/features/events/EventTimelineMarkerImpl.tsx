@@ -2,7 +2,12 @@ import * as React from 'react';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { formatCurrency } from '@/domain/formatters';
 import { formatTimelineDate } from '@/domain/timeline';
-import { expenseAriaLabel, isSettled, paidByName, type EventTimelineExpense } from './event-timeline-shared';
+import {
+  expenseAriaLabel,
+  isSettled,
+  paidByName,
+  type EventTimelineExpense,
+} from './event-timeline-shared';
 
 // The real marker (a Base UI hover card: trigger + popup), loaded on first use by
 // the light timeline (`EventTimeline.tsx`, plan B19b); nothing else imports this
@@ -39,7 +44,12 @@ export interface EventTimelineMarkerImplProps {
   focusOnMount?: boolean;
 }
 
-export function EventTimelineMarkerImpl({ markerProps, card, defaultOpen = false, focusOnMount = false }: EventTimelineMarkerImplProps) {
+export function EventTimelineMarkerImpl({
+  markerProps,
+  card,
+  defaultOpen = false,
+  focusOnMount = false,
+}: EventTimelineMarkerImplProps) {
   const { group, users, convert, currency, onNavigate, showSettlementStatus } = card;
   const isGrouped = group.expenses.length > 1;
   // Base UI types the trigger's ref as an anchor even when `render` makes it a button; only `.focus()` is used.
@@ -52,14 +62,22 @@ export function EventTimelineMarkerImpl({ markerProps, card, defaultOpen = false
 
   return (
     <HoverCard defaultOpen={defaultOpen}>
-      <HoverCardTrigger ref={triggerRef} render={<button type="button" />} delay={0} {...markerProps} />
+      <HoverCardTrigger
+        ref={triggerRef}
+        render={<button type="button" />}
+        delay={0}
+        {...markerProps}
+      />
       <HoverCardContent className="w-72">
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-medium text-popover-foreground">{isGrouped ? `${group.expenses.length} expenses` : 'Expense details'}</p>
+            <p className="text-sm font-medium text-popover-foreground">
+              {isGrouped ? `${group.expenses.length} expenses` : 'Expense details'}
+            </p>
             {isGrouped && showSettlementStatus && (
               <p className="text-xs text-muted-foreground">
-                {group.expenses.filter(isSettled).length} settled, {group.expenses.filter((e) => !isSettled(e)).length} unsettled
+                {group.expenses.filter(isSettled).length} settled,{' '}
+                {group.expenses.filter((e) => !isSettled(e)).length} unsettled
               </p>
             )}
           </div>
@@ -75,13 +93,19 @@ export function EventTimelineMarkerImpl({ markerProps, card, defaultOpen = false
                 >
                   <span className="flex items-center justify-between gap-2 font-medium text-popover-foreground">
                     <span>{expense.description}</span>
-                    {showSettlementStatus && <span>{isSettled(expense) ? 'Settled' : 'Unsettled'}</span>}
+                    {showSettlementStatus && (
+                      <span>{isSettled(expense) ? 'Settled' : 'Unsettled'}</span>
+                    )}
                   </span>
                   <span className="flex items-center justify-between gap-2 text-muted-foreground">
                     <span>{formatTimelineDate(expense.date)}</span>
-                    <span>{formatCurrency(convert(expense.amount, expense.currency), currency)}</span>
+                    <span>
+                      {formatCurrency(convert(expense.amount, expense.currency), currency)}
+                    </span>
                   </span>
-                  <span className="text-muted-foreground">Paid by {paidByName(users, expense.paidBy)}</span>
+                  <span className="text-muted-foreground">
+                    Paid by {paidByName(users, expense.paidBy)}
+                  </span>
                 </button>
               </li>
             ))}

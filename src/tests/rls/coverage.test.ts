@@ -20,22 +20,27 @@ describe('RLS coverage guard', () => {
                       where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') and not relrowsecurity`);
     expect(off).toEqual([]);
     const tables = sql(`select tablename from pg_tables where schemaname = 'public' order by 1`);
-    expect(tables).toEqual(expect.arrayContaining([...SCHEMA_MAP_TABLES, 'profiles', 'schema_migrations']));
+    expect(tables).toEqual(
+      expect.arrayContaining([...SCHEMA_MAP_TABLES, 'profiles', 'schema_migrations']),
+    );
   });
 
-  it.each(SCHEMA_MAP_TABLES)('%s has a policy for every command (to authenticated only)', (table) => {
-    const rows = sql(`select cmd || '|' || array_to_string(roles, ',') from pg_policies
+  it.each(SCHEMA_MAP_TABLES)(
+    '%s has a policy for every command (to authenticated only)',
+    (table) => {
+      const rows = sql(`select cmd || '|' || array_to_string(roles, ',') from pg_policies
                        where schemaname = 'public' and tablename = '${table}'`);
-    const cmds = new Set(rows.map((r) => r.split('|')[0]));
-    for (const cmd of COMMANDS) {
-      if (NO_POLICY_BY_DESIGN[table]?.includes(cmd)) {
-        expect(cmds.has(cmd), `${table} ${cmd} must stay without a policy`).toBe(false);
-      } else {
-        expect(cmds.has(cmd), `${table} has no ${cmd} policy`).toBe(true);
+      const cmds = new Set(rows.map((r) => r.split('|')[0]));
+      for (const cmd of COMMANDS) {
+        if (NO_POLICY_BY_DESIGN[table]?.includes(cmd)) {
+          expect(cmds.has(cmd), `${table} ${cmd} must stay without a policy`).toBe(false);
+        } else {
+          expect(cmds.has(cmd), `${table} has no ${cmd} policy`).toBe(true);
+        }
       }
-    }
-    for (const r of rows) expect(r.split('|')[1], `${table}: ${r}`).toBe('authenticated');
-  });
+      for (const r of rows) expect(r.split('|')[1], `${table}: ${r}`).toBe('authenticated');
+    },
+  );
 
   it.each(SCHEMA_MAP_TABLES)('%s has its guard_<table> BEFORE UPDATE trigger', (table) => {
     const rows = sql(`select t.tgname from pg_trigger t join pg_class c on c.oid = t.tgrelid
@@ -45,16 +50,21 @@ describe('RLS coverage guard', () => {
   });
 
   it('profiles keeps its own-row policy', () => {
-    const rows = sql(`select policyname from pg_policies where schemaname = 'public' and tablename = 'profiles'`);
+    const rows = sql(
+      `select policyname from pg_policies where schemaname = 'public' and tablename = 'profiles'`,
+    );
     expect(rows).toEqual(['profiles_own_row']);
   });
 
   it('schema_migrations has RLS and no grant to anon or authenticated', () => {
-    const grants = sql(`select grantee || ' ' || privilege_type from information_schema.role_table_grants
+    const grants =
+      sql(`select grantee || ' ' || privilege_type from information_schema.role_table_grants
                          where table_schema = 'public' and table_name = 'schema_migrations'
                            and grantee in ('anon', 'authenticated')`);
     expect(grants).toEqual([]);
-    expect(sql(`select count(*) from pg_policies where tablename = 'schema_migrations'`)).toEqual(['0']);
+    expect(sql(`select count(*) from pg_policies where tablename = 'schema_migrations'`)).toEqual([
+      '0',
+    ]);
   });
 
   it('no function in public is executable by anon', () => {
@@ -65,7 +75,8 @@ describe('RLS coverage guard', () => {
   });
 
   it('SECURITY DEFINER functions pin search_path; only the profile lookups, the B2d membership helpers and the B21a helpers are definer', () => {
-    const rows = sql(`select p.proname || '|' || coalesce(array_to_string(p.proconfig, ';'), '') from pg_proc p
+    const rows =
+      sql(`select p.proname || '|' || coalesce(array_to_string(p.proconfig, ';'), '') from pg_proc p
                        where p.pronamespace = 'public'::regnamespace and p.prosecdef order by 1`);
     expect(rows.map((r) => r.split('|')[0])).toEqual([
       'can_see_expense',
@@ -88,7 +99,8 @@ describe('RLS coverage guard', () => {
   });
 
   it('the membership helpers are executable by authenticated (policies run as that role) and never by anon or public', () => {
-    const rows = sql(`select p.proname || ' auth=' || has_function_privilege('authenticated', p.oid, 'execute')::text
+    const rows =
+      sql(`select p.proname || ' auth=' || has_function_privilege('authenticated', p.oid, 'execute')::text
                                      || ' anon=' || has_function_privilege('anon', p.oid, 'execute')::text
                         from pg_proc p
                        where p.pronamespace = 'public'::regnamespace
@@ -108,7 +120,8 @@ describe('RLS coverage guard', () => {
                            and coalesce(qual, '') ~ 'can_see_shared_row' order by 1`);
     expect(shared).toEqual(['expenses_select', 'expenses_update', 'settlements_select']);
 
-    const receipts = sql(`select policyname || '|' || (coalesce(qual, '') || coalesce(with_check, '') ~ 'can_see_expense')::text
+    const receipts =
+      sql(`select policyname || '|' || (coalesce(qual, '') || coalesce(with_check, '') ~ 'can_see_expense')::text
                                             || '|' || (coalesce(qual, '') || coalesce(with_check, '') ~ 'member_ids')::text
                             from pg_policies
                            where schemaname = 'storage' and tablename = 'objects' and policyname like 'receipts_expenses_%' order by 1`);
@@ -136,9 +149,13 @@ describe('RLS coverage guard', () => {
   });
 
   it('public.documents does not exist and no migration creates it', () => {
-    expect(sql(`select count(*) from pg_tables where schemaname = 'public' and tablename = 'documents'`)).toEqual(['0']);
+    expect(
+      sql(`select count(*) from pg_tables where schemaname = 'public' and tablename = 'documents'`),
+    ).toEqual(['0']);
     for (const f of readdirSync(MIGRATIONS)) {
-      expect(readFileSync(resolve(MIGRATIONS, f), 'utf8'), f).not.toMatch(/create\s+table[^;]*\bdocuments\b/i);
+      expect(readFileSync(resolve(MIGRATIONS, f), 'utf8'), f).not.toMatch(
+        /create\s+table[^;]*\bdocuments\b/i,
+      );
     }
   });
 
@@ -157,7 +174,9 @@ describe('RLS coverage guard', () => {
     const published = sql(`select tablename from pg_publication_tables
                             where pubname = 'supabase_realtime' and schemaname = 'public' order by 1`);
     expect(published).toEqual(expect.arrayContaining(SCHEMA_MAP_TABLES));
-    const full = sql(`select relname from pg_class where relnamespace = 'public'::regnamespace and relreplident = 'f'`);
+    const full = sql(
+      `select relname from pg_class where relnamespace = 'public'::regnamespace and relreplident = 'f'`,
+    );
     expect(full).toEqual([]);
   });
 

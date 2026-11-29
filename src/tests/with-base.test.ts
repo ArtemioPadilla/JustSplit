@@ -16,7 +16,9 @@ const sources = import.meta.glob('../**/*.{astro,tsx,ts}', {
   eager: true,
 }) as Record<string, string>;
 
-const files = Object.entries(sources).filter(([p]) => !/\.(test|behavior\.test)\.[tj]sx?$/.test(p) && !p.includes('/tests/'));
+const files = Object.entries(sources).filter(
+  ([p]) => !/\.(test|behavior\.test)\.[tj]sx?$/.test(p) && !p.includes('/tests/'),
+);
 
 const BARE = /\b(href|src)=["']\/(?!\/)[^"']*["']/;
 
@@ -26,6 +28,9 @@ describe('internal links go through withBase() (spec D2)', () => {
       .split('\n')
       .map((line, i) => ({ line, n: i + 1 }))
       .filter(({ line }) => BARE.test(line) && !line.includes('withBase('));
-    expect(offenders.map((o) => `${o.n}: ${o.line.trim()}`), 'use withBase()').toEqual([]);
+    expect(
+      offenders.map((o) => `${o.n}: ${o.line.trim()}`),
+      'use withBase()',
+    ).toEqual([]);
   });
 });

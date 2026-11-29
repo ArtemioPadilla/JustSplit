@@ -52,18 +52,18 @@ With no connection, every control that writes is blocked and says why. Nothing i
 **The alternative, a background-sync queue** (Workbox `BackgroundSyncPlugin`, or an outbox in
 IndexedDB replayed on reconnect), was considered and rejected for now:
 
-- *The person must never believe money was recorded when it was not.* A settlement is an attestation
+- _The person must never believe money was recorded when it was not._ A settlement is an attestation
   ("Marked as paid by Ana", ADR 0014): a queued one reads as recorded to its author and to nobody
   else, for an unbounded time.
-- *A replay is a new decision under changed facts.* Meanwhile the row may have been deleted or edited
+- _A replay is a new decision under changed facts._ Meanwhile the row may have been deleted or edited
   by someone else, the friendship revoked, the actor removed from the group (RLS decides on replay,
   and its answer can differ), the session replaced. Each needs a conflict story and a UI for it.
-- *Multi-step writes have no clean replay.* Receipts and rows would need an ordered, idempotent
+- _Multi-step writes have no clean replay._ Receipts and rows would need an ordered, idempotent
   outbox with per-step status.
-- *This is a static MPA.* Every save ends in a full page load; an in-memory queue dies with it, and
+- _This is a static MPA._ Every save ends in a full page load; an in-memory queue dies with it, and
   a durable one has to survive sign-out and account switching (the Query cache is wiped on sign-out
   for exactly that reason).
-- *A silent queue is the failure mode, not the feature.* It turns a visible, immediate "can't save"
+- _A silent queue is the failure mode, not the feature._ It turns a visible, immediate "can't save"
   into an invisible later surprise.
 
 Revisit only as its own issue, with an explicit outbox surface (what is waiting, per-write status,
@@ -74,8 +74,8 @@ work from the cache as before, writes wait for a connection.
 
 - `src/lib/offline-write.ts` (no imports, so any bundle can carry it): `isOffline()` is true **only**
   when `navigator.onLine === false` (reliable: no network at all; `true` only means "some network"
-  and never blocks); `OFFLINE_WRITE_MESSAGE` is the one sentence, *"You're offline. Changes can't be
-  saved until you reconnect."*; `OfflineWriteError`; `assertOnline()`; `refuseIfOffline(event?)`;
+  and never blocks); `OFFLINE_WRITE_MESSAGE` is the one sentence, _"You're offline. Changes can't be
+  saved until you reconnect."_; `OfflineWriteError`; `assertOnline()`; `refuseIfOffline(event?)`;
   `writeErrorMessage(error, fallback)`.
 - `useCanWrite()` (`src/lib/use-can-write.ts`) is `useClientPreference` over the window's own
   `online` / `offline` events, so it is hydration-safe (server and first render say "can write") and
@@ -144,8 +144,8 @@ decides who may write.
 
 ### 5. The displayed role comes from `admin_ids`; the database refuses inconsistent labels
 
-- **Display.** `displayedRole(group, userId)` (`src/domain/groups.ts`): *Admin* if the id is in
-  `admin_ids`, otherwise *Member*; the *Owner* is `created_by` (immutable, enforced by the guard
+- **Display.** `displayedRole(group, userId)` (`src/domain/groups.ts`): _Admin_ if the id is in
+  `admin_ids`, otherwise _Member_; the _Owner_ is `created_by` (immutable, enforced by the guard
   trigger) **while that person is still an admin**, so a badge never claims a power the person does
   not have. The stored `members[].role` is ignored for display, including a stored `moderator`
   (nothing writes one). Owner is derived, not stored, so it needs no separate honesty rule.
@@ -185,8 +185,7 @@ label can neither mislead nor be promoted, and cannot be stored.
 
 **Negative** — a person who paid someone in person while offline cannot record it until they
 reconnect (the sentence says so; the form keeps what they typed so they can come back to it). Firestore
-had a persistent write queue, so this is a deliberate behavioural regression, already accepted in ADR
-0004. `navigator.onLine === true` does not prove a route to Supabase ("lie-fi"): such a write is not
+had a persistent write queue, so this is a deliberate behavioural regression, already accepted in ADR 0004. `navigator.onLine === true` does not prove a route to Supabase ("lie-fi"): such a write is not
 blocked and fails on its own path. Every write control now reads one more hook (about +1 kB gzip per
 app page, inside the existing budgets, none raised). Migration 017 touches every group row whose label
 was forged (a demotion of the label only).
@@ -196,18 +195,18 @@ on it. Signing out offline is still allowed.
 
 ## Stakeholder Analysis
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| Someone offline who wants to record something (paid in person, on a plane, on a bad train) | Cannot save until they reconnect; a payment recorded later shows a later date and is seen later by the other party. | One plain sentence next to the control; the form keeps everything typed and re-enables on reconnect; no partial write; reads keep working. Not hidden: this is the documented cost of never queuing. |
-| Someone on a flaky connection (`onLine` true, no route) | Not blocked; the write fails on its own path. | The existing plain failure text on every surface (tested per surface: never a success), and the repo's multi-step ordering rules already make a partial receipt upload visible (ADR 0005). Ping-based detection is out of scope and recorded as an open question. |
-| Screen-reader and keyboard users | A blocked control that vanished from the tab order, or one that silently did nothing, would leave them unable to learn why. | `aria-disabled` + `aria-describedby` on the visible sentence, still focusable; a refused activation does nothing further; one sentence per page, not per row; the banner announces the change politely. Not verified with a real screen reader (open question). |
-| The payer / payee of a settlement | A settlement can no longer be recorded or undone offline; nothing is queued that could later attest a payment neither remembers. | Decision §1; the ledger stays exactly what the last successful writes made it. |
-| The user of a shared or borrowed device | A queued write could apply later under a different session. | There is no queue: `networkMode: 'always'` removes the one TanStack was keeping; sign-out still wipes the persisted Query cache. |
-| A group admin | An unwitting admin patch used to promote a member who had forged a label. | Patches start from `admin_ids`; labels are rewritten from it; the database refuses the forged label. |
-| A plain group member | Can no longer label themselves or others owner/admin (23514); still may rename the group and edit other ordinary fields. | Intended: the label was never theirs to grant. |
-| Other CyberEco apps sharing the database | Their writes of `members[]` are constrained too. | The rule is one-way and only concerns `owner`/`admin` labels; `admin_ids`-only writes are unaffected. |
-| The owner running migrations | Migration 017 runs on the shared project (staging and production): it demotes forged labels, then validates. | One transaction, a data-only demotion that never promotes, full down; SETUP owner-actions row; the app is safe to deploy before or after it. |
-| Future contributors | A new write path could skip the rule. | `assertOnline()` first in every data-layer writer, `useCanWrite()` in every write component, both enforced by a source scan, plus the per-surface suites. |
+| Stakeholder                                                                                | Impact                                                                                                                           | Mitigation                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Someone offline who wants to record something (paid in person, on a plane, on a bad train) | Cannot save until they reconnect; a payment recorded later shows a later date and is seen later by the other party.              | One plain sentence next to the control; the form keeps everything typed and re-enables on reconnect; no partial write; reads keep working. Not hidden: this is the documented cost of never queuing.                                                              |
+| Someone on a flaky connection (`onLine` true, no route)                                    | Not blocked; the write fails on its own path.                                                                                    | The existing plain failure text on every surface (tested per surface: never a success), and the repo's multi-step ordering rules already make a partial receipt upload visible (ADR 0005). Ping-based detection is out of scope and recorded as an open question. |
+| Screen-reader and keyboard users                                                           | A blocked control that vanished from the tab order, or one that silently did nothing, would leave them unable to learn why.      | `aria-disabled` + `aria-describedby` on the visible sentence, still focusable; a refused activation does nothing further; one sentence per page, not per row; the banner announces the change politely. Not verified with a real screen reader (open question).   |
+| The payer / payee of a settlement                                                          | A settlement can no longer be recorded or undone offline; nothing is queued that could later attest a payment neither remembers. | Decision §1; the ledger stays exactly what the last successful writes made it.                                                                                                                                                                                    |
+| The user of a shared or borrowed device                                                    | A queued write could apply later under a different session.                                                                      | There is no queue: `networkMode: 'always'` removes the one TanStack was keeping; sign-out still wipes the persisted Query cache.                                                                                                                                  |
+| A group admin                                                                              | An unwitting admin patch used to promote a member who had forged a label.                                                        | Patches start from `admin_ids`; labels are rewritten from it; the database refuses the forged label.                                                                                                                                                              |
+| A plain group member                                                                       | Can no longer label themselves or others owner/admin (23514); still may rename the group and edit other ordinary fields.         | Intended: the label was never theirs to grant.                                                                                                                                                                                                                    |
+| Other CyberEco apps sharing the database                                                   | Their writes of `members[]` are constrained too.                                                                                 | The rule is one-way and only concerns `owner`/`admin` labels; `admin_ids`-only writes are unaffected.                                                                                                                                                             |
+| The owner running migrations                                                               | Migration 017 runs on the shared project (staging and production): it demotes forged labels, then validates.                     | One transaction, a data-only demotion that never promotes, full down; SETUP owner-actions row; the app is safe to deploy before or after it.                                                                                                                      |
+| Future contributors                                                                        | A new write path could skip the rule.                                                                                            | `assertOnline()` first in every data-layer writer, `useCanWrite()` in every write component, both enforced by a source scan, plus the per-surface suites.                                                                                                         |
 
 ## Open questions
 

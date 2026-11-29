@@ -32,7 +32,10 @@ beforeAll(() => {
 });
 afterAll(() => rmSync(dist, { recursive: true, force: true }));
 
-async function withServer<T>(options: Record<string, unknown>, run: (origin: string) => Promise<T>): Promise<T> {
+async function withServer<T>(
+  options: Record<string, unknown>,
+  run: (origin: string) => Promise<T>,
+): Promise<T> {
   const { startStaticServer } = await import(/* @vite-ignore */ LIB);
   const server = await startStaticServer({ dist, ...options });
   try {
@@ -99,7 +102,7 @@ describe('startStaticServer as Cloudflare Pages (plan B20a)', () => {
       writeFileSync(join(dir, '_astro', 'a.js'), 'export {}');
       writeFileSync(
         join(dir, '_headers'),
-        '/*\n  Content-Security-Policy: default-src \'self\'\n  Cache-Control: no-cache\n/_astro/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n',
+        "/*\n  Content-Security-Policy: default-src 'self'\n  Cache-Control: no-cache\n/_astro/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n",
       );
       const { startStaticServer } = await import(/* @vite-ignore */ LIB);
       const server = await startStaticServer({ dist: dir, notFoundShell: true });

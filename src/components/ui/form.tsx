@@ -43,9 +43,7 @@ type FormFieldContextValue<
 };
 
 // intra-island only — see file header
-const FormFieldContext = React.createContext<FormFieldContextValue>(
-  {} as FormFieldContextValue,
-);
+const FormFieldContext = React.createContext<FormFieldContextValue>({} as FormFieldContextValue);
 
 // FormField wraps react-hook-form's Controller and provides the field name via context
 function FormField<
@@ -65,9 +63,7 @@ function FormField<
 // defined until a real axe-core "select-name" critical failure on
 // ShowcaseFieldType's demo <select> exposed the gap (see form.test.ts).
 type FormItemContextValue = { id: string };
-const FormItemContext = React.createContext<FormItemContextValue>(
-  {} as FormItemContextValue,
-);
+const FormItemContext = React.createContext<FormItemContextValue>({} as FormItemContextValue);
 
 function useFormField() {
   const fieldContext = React.useContext(FormFieldContext);
@@ -102,11 +98,7 @@ const FormItem = React.forwardRef<
 
   return (
     <FormItemContext.Provider value={{ id }}>
-      <Field.Root
-        ref={ref}
-        className={cn('space-y-2', className)}
-        {...props}
-      />
+      <Field.Root ref={ref} className={cn('space-y-2', className)} {...props} />
     </FormItemContext.Provider>
   );
 });
@@ -144,9 +136,7 @@ const FormControl = React.forwardRef<
   const childProps = {
     ref,
     id: formItemId,
-    'aria-describedby': error
-      ? `${formDescriptionId} ${formMessageId}`
-      : formDescriptionId,
+    'aria-describedby': error ? `${formDescriptionId} ${formMessageId}` : formDescriptionId,
     'aria-invalid': !!error,
     ...props,
     ...(children.props as Record<string, unknown>),

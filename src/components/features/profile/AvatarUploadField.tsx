@@ -66,7 +66,12 @@ function usePreviewUrl(file: File | null): string | null {
  * avatar object (an external URL, or another user's path) — no point
  * generating a removal error for something that was never going to work.
  */
-export function AvatarUploadField({ uid, name, avatarPath, write: pageWrite }: AvatarUploadFieldProps) {
+export function AvatarUploadField({
+  uid,
+  name,
+  avatarPath,
+  write: pageWrite,
+}: AvatarUploadFieldProps) {
   const { write, owned } = useSharedWrite(pageWrite);
   const [pendingFile, setPendingFile] = React.useState<File | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -110,7 +115,9 @@ export function AvatarUploadField({ uid, name, avatarPath, write: pageWrite }: A
       } catch {
         // Best-effort cleanup; the failure below is reported either way.
       }
-      notifyError(writeErrorMessage(error, 'Could not update your profile photo. Please try again.'));
+      notifyError(
+        writeErrorMessage(error, 'Could not update your profile photo. Please try again.'),
+      );
       setBusy(false);
       return;
     }
@@ -158,10 +165,23 @@ export function AvatarUploadField({ uid, name, avatarPath, write: pageWrite }: A
         />
         {pendingFile && (
           <div className="flex items-center gap-2">
-            <Button type="button" size="sm" onClick={() => void handleSave()} disabled={busy} aria-busy={busy} {...write.blocked}>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => void handleSave()}
+              disabled={busy}
+              aria-busy={busy}
+              {...write.blocked}
+            >
               {busy ? 'Uploading…' : 'Save photo'}
             </Button>
-            <Button type="button" size="sm" variant="ghost" onClick={clearSelection} disabled={busy}>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={clearSelection}
+              disabled={busy}
+            >
               Remove selection
             </Button>
           </div>

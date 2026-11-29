@@ -21,9 +21,21 @@ import {
 
 describe('Timeline Utility Functions — date range (ported from the legacy Jest suite, plan B11a)', () => {
   const mockExpenses: TimelineExpenseInput[] = [
-    { id: 'exp1', amount: 100, currency: 'USD', settledAt: '2023-05-21T00:00:00.000Z', date: '2023-05-20' },
+    {
+      id: 'exp1',
+      amount: 100,
+      currency: 'USD',
+      settledAt: '2023-05-21T00:00:00.000Z',
+      date: '2023-05-20',
+    },
     { id: 'exp2', amount: 50, currency: 'USD', settledAt: null, date: '2023-06-01' },
-    { id: 'exp3', amount: 200, currency: 'USD', settledAt: '2023-06-06T00:00:00.000Z', date: '2023-06-05' },
+    {
+      id: 'exp3',
+      amount: 200,
+      currency: 'USD',
+      settledAt: '2023-06-06T00:00:00.000Z',
+      date: '2023-06-05',
+    },
     { id: 'exp4', amount: 75, currency: 'EUR', settledAt: null, date: '2023-06-05' },
     { id: 'exp5', amount: 25, currency: 'USD', settledAt: null, date: '2023-06-10' },
   ];

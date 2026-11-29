@@ -5,7 +5,10 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CurrencySelector, useWarmCurrencyCombobox } from '@/components/features/currency/CurrencySelector';
+import {
+  CurrencySelector,
+  useWarmCurrencyCombobox,
+} from '@/components/features/currency/CurrencySelector';
 import { EventCard } from '@/components/features/events/EventCard';
 import {
   eventStats,
@@ -54,7 +57,9 @@ export default function EventsListIsland() {
   return (
     <PageContainer>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Events</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+          Events
+        </h1>
         <NewEventLink />
       </div>
       <ErrorBoundary name="EventsListIsland">
@@ -71,14 +76,19 @@ export default function EventsListIsland() {
 const ALL_DATES = 'all';
 
 /** The order a field starts in when it is chosen: newest, A to Z, highest. */
-const DEFAULT_ORDER: Record<EventSortField, SortOrder> = { date: 'desc', name: 'asc', total: 'desc' };
+const DEFAULT_ORDER: Record<EventSortField, SortOrder> = {
+  date: 'desc',
+  name: 'asc',
+  total: 'desc',
+};
 const ORDER_LABELS: Record<EventSortField, Record<SortOrder, string>> = {
   date: { desc: 'Newest first', asc: 'Oldest first' },
   name: { asc: 'A to Z', desc: 'Z to A' },
   total: { desc: 'Highest first', asc: 'Lowest first' },
 };
 
-const SELECT_CLASS = 'h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring';
+const SELECT_CLASS =
+  'h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring';
 
 function EventsListContent() {
   const user = useStore($user);
@@ -130,7 +140,8 @@ function EventsListContent() {
   const currencies = React.useMemo(() => {
     const list: string[] = [];
     for (const rows of byEvent.values()) for (const expense of rows) list.push(expense.currency);
-    for (const rows of settlementsOfEvent.values()) for (const settlement of rows) list.push(settlement.currency);
+    for (const rows of settlementsOfEvent.values())
+      for (const settlement of rows) list.push(settlement.currency);
     return list;
   }, [byEvent, settlementsOfEvent]);
   const { convert, ready, approximate } = useDisplayConversion(currencies, displayCurrency);
@@ -141,17 +152,37 @@ function EventsListContent() {
 
   const totals = React.useMemo(() => {
     const map: Record<string, number> = {};
-    for (const event of events) map[event.id] = eventStats(byEvent.get(event.id) ?? [], settlementsOfEvent.get(event.id) ?? [], convert).total;
+    for (const event of events)
+      map[event.id] = eventStats(
+        byEvent.get(event.id) ?? [],
+        settlementsOfEvent.get(event.id) ?? [],
+        convert,
+      ).total;
     return map;
   }, [events, byEvent, settlementsOfEvent, convert]);
   const years = React.useMemo(() => eventYears(events), [events]);
   const visible = React.useMemo(
-    () => sortEvents(filterEventsByYear(events, year === ALL_DATES ? 'all' : Number(year)), { field: sortField, order: sortOrder }, totals),
+    () =>
+      sortEvents(
+        filterEventsByYear(events, year === ALL_DATES ? 'all' : Number(year)),
+        { field: sortField, order: sortOrder },
+        totals,
+      ),
     [events, year, sortField, sortOrder, totals],
   );
 
-  const isError = Boolean(eventsQuery.isError || expensesQuery.isError || settlementsQuery.isError || profilesQuery.isError);
-  const isRetrying = Boolean(eventsQuery.isRetrying || expensesQuery.isRetrying || settlementsQuery.isRetrying || profilesQuery.isFetching);
+  const isError = Boolean(
+    eventsQuery.isError ||
+    expensesQuery.isError ||
+    settlementsQuery.isError ||
+    profilesQuery.isError,
+  );
+  const isRetrying = Boolean(
+    eventsQuery.isRetrying ||
+    expensesQuery.isRetrying ||
+    settlementsQuery.isRetrying ||
+    profilesQuery.isFetching,
+  );
   function handleRetry() {
     eventsQuery.refetch();
     expensesQuery.refetch();
@@ -173,7 +204,11 @@ function EventsListContent() {
     );
   }
 
-  if (eventsQuery.data === undefined || expensesQuery.data === undefined || settlementsQuery.data === undefined) {
+  if (
+    eventsQuery.data === undefined ||
+    expensesQuery.data === undefined ||
+    settlementsQuery.data === undefined
+  ) {
     // Card-shaped blocks, so the list does not jump when the real cards arrive.
     return (
       <div className="flex flex-col gap-4" aria-busy="true">
@@ -206,7 +241,12 @@ function EventsListContent() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-4">
-        <CurrencySelector value={displayCurrency} onChange={setDisplayCurrency} label="Display currency" id="events-list-currency" />
+        <CurrencySelector
+          value={displayCurrency}
+          onChange={setDisplayCurrency}
+          label="Display currency"
+          id="events-list-currency"
+        />
 
         <div className="flex flex-col gap-1">
           <label htmlFor="events-list-sort" className="text-sm font-medium text-foreground">
@@ -242,7 +282,12 @@ function EventsListContent() {
           <label htmlFor="events-list-date" className="text-sm font-medium text-foreground">
             Date
           </label>
-          <select id="events-list-date" value={year} onChange={(e) => setYear(e.target.value)} className={SELECT_CLASS}>
+          <select
+            id="events-list-date"
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+            className={SELECT_CLASS}
+          >
             <option value={ALL_DATES}>All dates</option>
             {years.map((y) => (
               <option key={y} value={String(y)}>
@@ -259,7 +304,9 @@ function EventsListContent() {
         {year !== ALL_DATES && ` starting in ${year}`}
       </p>
 
-      {ready && approximate && <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>}
+      {ready && approximate && (
+        <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>
+      )}
 
       {visible.length === 0 ? (
         <EmptyState

@@ -1,6 +1,11 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
-import { calculateTimelineProgress, formatTimelineDate, groupNearbyExpenses, type TimelineEventInput } from '@/domain/timeline';
+import {
+  calculateTimelineProgress,
+  formatTimelineDate,
+  groupNearbyExpenses,
+  type TimelineEventInput,
+} from '@/domain/timeline';
 import {
   STATUS_LABEL,
   STATUS_MARKER_CLASSES,
@@ -115,22 +120,38 @@ const loadMarkerImpl = () =>
   });
 
 /** A marker that looks and reads like the real one; asks for the real one when reached for. */
-function TimelineMarker({ markerProps, card }: { markerProps: MarkerButtonProps; card: TimelineMarkerCard }) {
+function TimelineMarker({
+  markerProps,
+  card,
+}: {
+  markerProps: MarkerButtonProps;
+  card: TimelineMarkerCard;
+}) {
   // The real marker plus where the user's pointer and focus were WHEN IT ARRIVED (read in the load callback,
   // never during render), so it opens at once for a hover or focus that is still going on.
-  const [real, setReal] = React.useState<{ Impl: MarkerImpl; open: boolean; focus: boolean } | undefined>(() =>
-    loadedMarkerImpl ? { Impl: loadedMarkerImpl, open: false, focus: false } : undefined,
-  );
+  const [real, setReal] = React.useState<
+    { Impl: MarkerImpl; open: boolean; focus: boolean } | undefined
+  >(() => (loadedMarkerImpl ? { Impl: loadedMarkerImpl, open: false, focus: false } : undefined));
   const hovered = React.useRef(false);
   const focused = React.useRef(false);
   const request = () => {
     // A failed warm-up is ignored: the marker stays a plain button and the text list is unaffected.
     loadMarkerImpl()
-      .then((Impl) => setReal({ Impl, open: hovered.current || focused.current, focus: focused.current }))
+      .then((Impl) =>
+        setReal({ Impl, open: hovered.current || focused.current, focus: focused.current }),
+      )
       .catch(() => {});
   };
 
-  if (real) return <real.Impl markerProps={markerProps} card={card} defaultOpen={real.open} focusOnMount={real.focus} />;
+  if (real)
+    return (
+      <real.Impl
+        markerProps={markerProps}
+        card={card}
+        defaultOpen={real.open}
+        focusOnMount={real.focus}
+      />
+    );
   return (
     <button
       type="button"
@@ -154,12 +175,23 @@ function TimelineMarker({ markerProps, card }: { markerProps: MarkerButtonProps;
   );
 }
 
-export function EventTimeline({ event, expenses, users, convert, currency, onNavigate, showSettlementStatus = true, className }: EventTimelineProps) {
+export function EventTimeline({
+  event,
+  expenses,
+  users,
+  convert,
+  currency,
+  onNavigate,
+  showSettlementStatus = true,
+  className,
+}: EventTimelineProps) {
   const [panelFocused, setPanelFocused] = React.useState(false);
   const startDate = event.startDate ?? event.date;
 
   if (!startDate) {
-    return <p className={cn('text-sm text-muted-foreground', className)}>No dates set for this event.</p>;
+    return (
+      <p className={cn('text-sm text-muted-foreground', className)}>No dates set for this event.</p>
+    );
   }
 
   const timelineProgress = calculateTimelineProgress(startDate, event.endDate);
@@ -168,7 +200,9 @@ export function EventTimeline({ event, expenses, users, convert, currency, onNav
   const hasPostEvent = groups.some((group) => group.position > 100);
   const hasSettled = showSettlementStatus && expenses.some(isSettled);
   const hasUnsettled = showSettlementStatus && expenses.some((expense) => !isSettled(expense));
-  const hasMixedGroup = showSettlementStatus && groups.some((group) => group.expenses.length > 1 && groupStatus(group.expenses) === 'mixed');
+  const hasMixedGroup =
+    showSettlementStatus &&
+    groups.some((group) => group.expenses.length > 1 && groupStatus(group.expenses) === 'mixed');
 
   return (
     <div className={cn('flex flex-col gap-3', className)}>
@@ -185,10 +219,16 @@ export function EventTimeline({ event, expenses, users, convert, currency, onNav
             const isPreEvent = group.position < 0;
             const isPostEvent = group.position > 100;
             const clampedLeft = isPreEvent ? 0 : isPostEvent ? 100 : group.position;
-            const status: SettlementStatus = showSettlementStatus ? groupStatus(group.expenses) : 'neutral';
+            const status: SettlementStatus = showSettlementStatus
+              ? groupStatus(group.expenses)
+              : 'neutral';
             const isGrouped = group.expenses.length > 1;
 
-            const placement = isPreEvent ? ', before the event' : isPostEvent ? ', after the event' : '';
+            const placement = isPreEvent
+              ? ', before the event'
+              : isPostEvent
+                ? ', after the event'
+                : '';
             const label = isGrouped
               ? showSettlementStatus
                 ? `${group.expenses.length} expenses (${STATUS_LABEL[status]}) — ${group.expenses.filter(isSettled).length} settled, ${
@@ -232,31 +272,46 @@ export function EventTimeline({ event, expenses, users, convert, currency, onNav
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {hasSettled && (
             <span className="inline-flex items-center gap-1.5">
-              <span className={cn('size-2 rounded-full', STATUS_MARKER_CLASSES.settled)} aria-hidden="true" />
+              <span
+                className={cn('size-2 rounded-full', STATUS_MARKER_CLASSES.settled)}
+                aria-hidden="true"
+              />
               Settled
             </span>
           )}
           {hasUnsettled && (
             <span className="inline-flex items-center gap-1.5">
-              <span className={cn('size-2 rounded-full', STATUS_MARKER_CLASSES.unsettled)} aria-hidden="true" />
+              <span
+                className={cn('size-2 rounded-full', STATUS_MARKER_CLASSES.unsettled)}
+                aria-hidden="true"
+              />
               Unsettled
             </span>
           )}
           {hasMixedGroup && (
             <span className="inline-flex items-center gap-1.5">
-              <span className={cn('size-2 rounded-full', STATUS_MARKER_CLASSES.mixed)} aria-hidden="true" />
+              <span
+                className={cn('size-2 rounded-full', STATUS_MARKER_CLASSES.mixed)}
+                aria-hidden="true"
+              />
               Mixed settlement
             </span>
           )}
           {hasPreEvent && (
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full border-2 border-dashed border-foreground" aria-hidden="true" />
+              <span
+                className="size-2 rounded-full border-2 border-dashed border-foreground"
+                aria-hidden="true"
+              />
               Before the event
             </span>
           )}
           {hasPostEvent && (
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full border-2 border-dashed border-foreground" aria-hidden="true" />
+              <span
+                className="size-2 rounded-full border-2 border-dashed border-foreground"
+                aria-hidden="true"
+              />
               After the event
             </span>
           )}

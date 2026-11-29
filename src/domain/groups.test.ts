@@ -56,7 +56,10 @@ function expense(overrides: Partial<Expense> = {}): Expense {
     currency: 'USD',
     paidBy: 'u1',
     splitType: 'equal',
-    splits: [{ userId: 'u1', amount: 50 }, { userId: 'u2', amount: 50 }],
+    splits: [
+      { userId: 'u1', amount: 50 },
+      { userId: 'u2', amount: 50 },
+    ],
     date: '2026-09-28',
     memberIds: ['u1', 'u2'],
     createdBy: 'u1',
@@ -120,7 +123,11 @@ describe('buildCreateGroupInput', () => {
     ]);
     expect(input.memberIds).toEqual(['u1', 'u2']);
     expect(input.adminIds).toEqual(['u1']);
-    expect(input.settings).toEqual({ defaultSplitType: 'equal', simplifyDebts: true, maxMembers: MAX_GROUP_MEMBERS });
+    expect(input.settings).toEqual({
+      defaultSplitType: 'equal',
+      simplifyDebts: true,
+      maxMembers: MAX_GROUP_MEMBERS,
+    });
     expect(input.totalExpenses).toBe(0);
     expect(input.createdBy).toBe('u1');
   });
@@ -142,7 +149,13 @@ describe('withAddedMembers', () => {
   it('appends invitees as role member and recomputes memberIds/adminIds', () => {
     const patch = withAddedMembers(group(), [{ userId: 'u3', displayName: 'Caro' }], 'u1', NOW);
     expect(patch.members.map((m) => m.userId)).toEqual(['u1', 'u2', 'u3']);
-    expect(patch.members[2]).toEqual({ userId: 'u3', displayName: 'Caro', role: 'member', joinedAt: NOW, invitedBy: 'u1' });
+    expect(patch.members[2]).toEqual({
+      userId: 'u3',
+      displayName: 'Caro',
+      role: 'member',
+      joinedAt: NOW,
+      invitedBy: 'u1',
+    });
     expect(patch.memberIds).toEqual(['u1', 'u2', 'u3']);
     expect(patch.adminIds).toEqual(['u1']);
   });
@@ -177,15 +190,32 @@ describe('isLastAdmin', () => {
 describe('isExpenseAttachable / filterAttachableExpenses', () => {
   it('offers only UNGROUPED expenses whose splits ∪ paidBy ⊆ group.memberIds', () => {
     const g = group({ memberIds: ['u1', 'u2'] });
-    const attachable = expense({ id: 'e1', groupId: null, paidBy: 'u1', splits: [{ userId: 'u1', amount: 100 }] });
-    const alreadyGrouped = expense({ id: 'e2', groupId: 'g-other', paidBy: 'u1', splits: [{ userId: 'u1', amount: 100 }] });
-    const outsideParticipant = expense({ id: 'e3', groupId: null, paidBy: 'u1', splits: [{ userId: 'u3', amount: 100 }] });
+    const attachable = expense({
+      id: 'e1',
+      groupId: null,
+      paidBy: 'u1',
+      splits: [{ userId: 'u1', amount: 100 }],
+    });
+    const alreadyGrouped = expense({
+      id: 'e2',
+      groupId: 'g-other',
+      paidBy: 'u1',
+      splits: [{ userId: 'u1', amount: 100 }],
+    });
+    const outsideParticipant = expense({
+      id: 'e3',
+      groupId: null,
+      paidBy: 'u1',
+      splits: [{ userId: 'u3', amount: 100 }],
+    });
 
     expect(isExpenseAttachable(attachable, g)).toBe(true);
     expect(isExpenseAttachable(alreadyGrouped, g)).toBe(false);
     expect(isExpenseAttachable(outsideParticipant, g)).toBe(false);
 
-    expect(filterAttachableExpenses([attachable, alreadyGrouped, outsideParticipant], g)).toEqual([attachable]);
+    expect(filterAttachableExpenses([attachable, alreadyGrouped, outsideParticipant], g)).toEqual([
+      attachable,
+    ]);
   });
 });
 
@@ -200,7 +230,9 @@ describe('isEventAttachable / filterAttachableEvents', () => {
     expect(isEventAttachable(alreadyGrouped, g)).toBe(false);
     expect(isEventAttachable(outsideParticipant, g)).toBe(false);
 
-    expect(filterAttachableEvents([attachable, alreadyGrouped, outsideParticipant], g)).toEqual([attachable]);
+    expect(filterAttachableEvents([attachable, alreadyGrouped, outsideParticipant], g)).toEqual([
+      attachable,
+    ]);
   });
 });
 
@@ -265,7 +297,14 @@ describe('membership patches never derive admin_ids from the stored labels (B19c
   });
 
   it('removing a member removes that id from admin_ids and adds nobody: a forged label is not promoted', () => {
-    const patch = withRemovedMember(group({ ...forged, members: [...forged.members, member({ userId: 'u3' })], memberIds: ['u1', 'u2', 'u3'] }), 'u3');
+    const patch = withRemovedMember(
+      group({
+        ...forged,
+        members: [...forged.members, member({ userId: 'u3' })],
+        memberIds: ['u1', 'u2', 'u3'],
+      }),
+      'u3',
+    );
     expect(patch.adminIds).toEqual(['u1']);
   });
 
@@ -288,7 +327,11 @@ describe('membership patches never derive admin_ids from the stored labels (B19c
 
   it('labels an admin who is not the creator "admin" and a creator who lost admin_ids "member", so the stored labels stay consistent with admin_ids', () => {
     const g = group({
-      members: [member({ userId: 'u1', role: 'owner' }), member({ userId: 'u2', role: 'member' }), member({ userId: 'u3', role: 'owner' })],
+      members: [
+        member({ userId: 'u1', role: 'owner' }),
+        member({ userId: 'u2', role: 'member' }),
+        member({ userId: 'u3', role: 'owner' }),
+      ],
       memberIds: ['u1', 'u2', 'u3'],
       adminIds: ['u2', 'u3'],
       createdBy: 'u1',
@@ -302,9 +345,22 @@ describe('membership patches never derive admin_ids from the stored labels (B19c
   });
 
   it('keeps every other field of a member (name, joinedAt, invitedBy)', () => {
-    const g = group({ members: [member({ userId: 'u1', role: 'owner' }), member({ userId: 'u2', role: 'member', invitedBy: 'u1' })] });
-    const patch = withRemovedMember({ ...g, members: [...g.members, member({ userId: 'u3' })] }, 'u3');
-    expect(patch.members[1]).toEqual({ userId: 'u2', displayName: 'Ana', role: 'member', joinedAt: NOW, invitedBy: 'u1' });
+    const g = group({
+      members: [
+        member({ userId: 'u1', role: 'owner' }),
+        member({ userId: 'u2', role: 'member', invitedBy: 'u1' }),
+      ],
+    });
+    const patch = withRemovedMember(
+      { ...g, members: [...g.members, member({ userId: 'u3' })] },
+      'u3',
+    );
+    expect(patch.members[1]).toEqual({
+      userId: 'u2',
+      displayName: 'Ana',
+      role: 'member',
+      joinedAt: NOW,
+      invitedBy: 'u1',
+    });
   });
 });
-

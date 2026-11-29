@@ -21,14 +21,19 @@ const rc = JSON.parse(readFileSync(resolve(ROOT, '.lighthouserc.json'), 'utf8'))
     collect: { staticDistDir?: string; url: string[]; settings?: Record<string, unknown> };
     assert: {
       assertions?: unknown;
-      assertMatrix: { matchingUrlPattern: string; assertions: Record<string, [string, Record<string, number>]> }[];
+      assertMatrix: {
+        matchingUrlPattern: string;
+        assertions: Record<string, [string, Record<string, number>]>;
+      }[];
     };
   };
 };
 const budgets = JSON.parse(readFileSync(resolve(ROOT, 'performance-budgets.json'), 'utf8')) as {
   groups: Record<string, { maxStaticJsGzKb: number; overrides?: Record<string, number> }>;
 };
-const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
+const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')) as {
+  scripts: Record<string, string>;
+};
 
 const STAGING = 'https://inceptor.justsplit.pages.dev';
 const scriptBudgetKb = (pattern: string) => {
@@ -36,12 +41,18 @@ const scriptBudgetKb = (pattern: string) => {
   expect(entry, pattern).toBeTruthy();
   return entry!.assertions['resource-summary:script:size']![1].maxNumericValue / 1024;
 };
-const patternFor = (url: string) => rc.ci.assert.assertMatrix.find((m) => new RegExp(m.matchingUrlPattern).test(url))?.matchingUrlPattern;
+const patternFor = (url: string) =>
+  rc.ci.assert.assertMatrix.find((m) => new RegExp(m.matchingUrlPattern).test(url))
+    ?.matchingUrlPattern;
 
 describe('.lighthouserc.json (plan B19)', () => {
   it('audits the live staging site (the inceptor preview): absolute URLs, no static server, no local build', () => {
     expect(rc.ci.collect.staticDistDir).toBeUndefined();
-    expect(rc.ci.collect.url).toEqual([`${STAGING}/landing/`, `${STAGING}/auth/signin/`, `${STAGING}/`]);
+    expect(rc.ci.collect.url).toEqual([
+      `${STAGING}/landing/`,
+      `${STAGING}/auth/signin/`,
+      `${STAGING}/`,
+    ]);
     expect(pkg.scripts.perf).toBe('lhci collect && lhci assert');
   });
 
@@ -55,13 +66,17 @@ describe('.lighthouserc.json (plan B19)', () => {
     for (const url of rc.ci.collect.url) expect(patternFor(url), url).toBeTruthy();
     // and each URL lands in exactly one entry
     for (const url of rc.ci.collect.url) {
-      expect(rc.ci.assert.assertMatrix.filter((m) => new RegExp(m.matchingUrlPattern).test(url))).toHaveLength(1);
+      expect(
+        rc.ci.assert.assertMatrix.filter((m) => new RegExp(m.matchingUrlPattern).test(url)),
+      ).toHaveLength(1);
     }
   });
 
   it('keeps the category scores and the script budget in every entry', () => {
     for (const entry of rc.ci.assert.assertMatrix) {
-      expect(entry.assertions['categories:performance']?.[0], entry.matchingUrlPattern).toBe('error');
+      expect(entry.assertions['categories:performance']?.[0], entry.matchingUrlPattern).toBe(
+        'error',
+      );
       expect(entry.assertions['categories:accessibility']?.[0]).toBe('error');
       expect(entry.assertions['categories:best-practices']?.[0]).toBe('error');
       expect(entry.assertions['categories:seo']?.[0]).toBe('error');
@@ -69,7 +84,7 @@ describe('.lighthouserc.json (plan B19)', () => {
     }
   });
 
-  it('marketing pages keep Inceptor\'s 150 kB script budget', () => {
+  it("marketing pages keep Inceptor's 150 kB script budget", () => {
     expect(scriptBudgetKb(patternFor(`${STAGING}/landing/`)!)).toBe(150);
   });
 
@@ -79,9 +94,12 @@ describe('.lighthouserc.json (plan B19)', () => {
   it.each([
     ['auth', `${STAGING}/auth/signin/`, () => budgets.groups.auth.maxStaticJsGzKb],
     ['the dashboard shell', `${STAGING}/`, () => budgets.groups.app.overrides!['/']!],
-  ])('%s: the Lighthouse script budget tracks the hard gate in performance-budgets.json', (_name, url, gate) => {
-    const lighthouse = scriptBudgetKb(patternFor(url)!);
-    expect(lighthouse).toBeGreaterThanOrEqual(gate());
-    expect(lighthouse).toBeLessThanOrEqual(Math.ceil(gate() * 1.1));
-  });
+  ])(
+    '%s: the Lighthouse script budget tracks the hard gate in performance-budgets.json',
+    (_name, url, gate) => {
+      const lighthouse = scriptBudgetKb(patternFor(url)!);
+      expect(lighthouse).toBeGreaterThanOrEqual(gate());
+      expect(lighthouse).toBeLessThanOrEqual(Math.ceil(gate() * 1.1));
+    },
+  );
 });

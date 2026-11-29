@@ -48,7 +48,6 @@ describe.each(Object.entries(PAGES))('%s.astro (plan B7)', (_name, src) => {
     expect(src).not.toMatch(/\/auth\/register/);
     expect(src).not.toMatch(/withBase\(['"]\/contact/);
   });
-
 });
 
 describe('landing.astro content', () => {
@@ -82,13 +81,16 @@ describe('about.astro content', () => {
 describe('help.astro Google sign-in copy follows the build flag (plan B20a)', () => {
   const src = PAGES.help!;
   it('imports the flag helper', () => {
-    expect(src).toMatch(/import\s*\{[^}]*isGoogleSignInEnabled[^}]*\}\s*from\s*['"][^'"]*auth-providers['"]/);
+    expect(src).toMatch(
+      /import\s*\{[^}]*isGoogleSignInEnabled[^}]*\}\s*from\s*['"][^'"]*auth-providers['"]/,
+    );
   });
 
   it('mentions Google only inside a branch on the flag', () => {
     const lines = src.split('\n').filter((line) => /google/i.test(line));
     expect(lines.length).toBeGreaterThan(0);
-    for (const line of lines) expect(line, line.trim()).toMatch(/isGoogleSignInEnabled|googleSignIn/);
+    for (const line of lines)
+      expect(line, line.trim()).toMatch(/isGoogleSignInEnabled|googleSignIn/);
   });
 
   it('the account answer still offers email sign-up when the flag is off', () => {
@@ -123,11 +125,16 @@ describe('no fabricated social proof (ethics checklist items 2 and 4)', () => {
   // Nothing in this project backs a user count, a founding date or customer
   // quotes. Unsupported claims presented as fact are deceptive; the pages
   // describe what the product does instead.
-  it.each(['landing', 'about', 'help'])('%s makes no unverifiable user-count or founding-date claim', (name) => {
-    const src = PAGES[name]!;
-    expect(src).not.toMatch(/thousands of users|millions of users|\d[\d,.]*\+?\s*(users|customers|groups)/i);
-    expect(src).not.toMatch(/since\s+(19|20)\d\d/i);
-  });
+  it.each(['landing', 'about', 'help'])(
+    '%s makes no unverifiable user-count or founding-date claim',
+    (name) => {
+      const src = PAGES[name]!;
+      expect(src).not.toMatch(
+        /thousands of users|millions of users|\d[\d,.]*\+?\s*(users|customers|groups)/i,
+      );
+      expect(src).not.toMatch(/since\s+(19|20)\d\d/i);
+    },
+  );
 
   it('landing carries no invented testimonials', () => {
     expect(PAGES.landing!).not.toMatch(/testimonial|What our users say|<blockquote/i);

@@ -17,13 +17,21 @@ import { render, screen } from '@testing-library/react';
  *     decision 1: "In the unconfigured build it renders AuthIsland's 'not
  *     configured' state. That is fine.").
  */
-vi.mock('./AuthIsland', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock('./AuthGate', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+vi.mock('./AuthIsland', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock('./AuthGate', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 
-const { ProfileForm } = vi.hoisted(() => ({ ProfileForm: vi.fn(() => <div data-testid="profile-form" />) }));
+const { ProfileForm } = vi.hoisted(() => ({
+  ProfileForm: vi.fn(() => <div data-testid="profile-form" />),
+}));
 vi.mock('@/components/features/profile/ProfileForm', () => ({ ProfileForm }));
 
-const { AccountSettings } = vi.hoisted(() => ({ AccountSettings: vi.fn(() => <div data-testid="account-settings" />) }));
+const { AccountSettings } = vi.hoisted(() => ({
+  AccountSettings: vi.fn(() => <div data-testid="account-settings" />),
+}));
 vi.mock('@/components/features/profile/AccountSettings', () => ({ AccountSettings }));
 
 const { default: ProfileIsland } = await import('./ProfileIsland');

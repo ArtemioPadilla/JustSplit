@@ -32,7 +32,9 @@ describe('profiles', () => {
   it('update: own row only', async () => {
     allowed(await A.db.from('profiles').update({ name: 'Ana' }).eq('id', A.id));
     noRows(await B.db.from('profiles').update({ name: 'x' }).eq('id', A.id).select('id'));
-    expect((await anonDb.from('profiles').update({ name: 'x' }).eq('id', A.id).select('id')).data ?? []).toEqual([]);
+    expect(
+      (await anonDb.from('profiles').update({ name: 'x' }).eq('id', A.id).select('id')).data ?? [],
+    ).toEqual([]);
     const { data } = await admin.from('profiles').select('name').eq('id', A.id).single();
     expect(data!.name).toBe('Ana');
   });
@@ -43,7 +45,9 @@ describe('profiles', () => {
 
   it('delete: own row only', async () => {
     noRows(await B.db.from('profiles').delete().eq('id', A.id).select('id'));
-    expect((await anonDb.from('profiles').delete().eq('id', A.id).select('id')).data ?? []).toEqual([]);
+    expect((await anonDb.from('profiles').delete().eq('id', A.id).select('id')).data ?? []).toEqual(
+      [],
+    );
     allowed(await A.db.from('profiles').delete().eq('id', A.id));
     const { data } = await admin.from('profiles').select('id').eq('id', A.id);
     expect(data).toEqual([]);

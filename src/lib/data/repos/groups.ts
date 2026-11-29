@@ -1,6 +1,11 @@
 import type { BatchOperation, QueryFilter } from '@cyber-eco/types';
 import { isEventAttachable, isExpenseAttachable } from '@/domain/groups';
-import { CreateExpenseGroupInputSchema, ExpenseGroupSchema, type CreateExpenseGroupInput, type ExpenseGroup } from '@/schemas/group';
+import {
+  CreateExpenseGroupInputSchema,
+  ExpenseGroupSchema,
+  type CreateExpenseGroupInput,
+  type ExpenseGroup,
+} from '@/schemas/group';
 import { assertOnline, requireStorageAdapter, requireUid } from '../require-adapter';
 import * as expensesRepo from './expenses';
 import * as eventsRepo from './events';
@@ -30,7 +35,10 @@ export async function listForUser(uid: string): Promise<ExpenseGroup[]> {
 }
 
 /** `memberIds` must include every member's id (D10: the RLS membership mirror reads it on every row). */
-export async function create(input: CreateExpenseGroupInput, options: { id?: string } = {}): Promise<ExpenseGroup> {
+export async function create(
+  input: CreateExpenseGroupInput,
+  options: { id?: string } = {},
+): Promise<ExpenseGroup> {
   assertOnline();
   const adapter = requireStorageAdapter();
   const parsed = CreateExpenseGroupInputSchema.parse(input);
@@ -57,7 +65,11 @@ export async function create(input: CreateExpenseGroupInput, options: { id?: str
  * Throws `GroupNotFoundError` when no visible row matched (plan B21f) and, when the caller passes the `updatedAt` it
  * loaded, `GroupConflictError` if the group changed since (e.g. two admins editing the member list).
  */
-export async function update(id: string, patch: Partial<ExpenseGroup>, options: { expectedUpdatedAt?: string } = {}): Promise<ExpenseGroup | null> {
+export async function update(
+  id: string,
+  patch: Partial<ExpenseGroup>,
+  options: { expectedUpdatedAt?: string } = {},
+): Promise<ExpenseGroup | null> {
   assertOnline();
   if (options.expectedUpdatedAt !== undefined) {
     const current = await get(id);
@@ -173,7 +185,12 @@ export async function attachExpenses(groupId: string, expenseIds: string[]): Pro
       skipped.push(id);
       continue;
     }
-    ops.push({ type: 'update', collection: 'expenses', id, data: { groupId, memberIds: group.memberIds } });
+    ops.push({
+      type: 'update',
+      collection: 'expenses',
+      id,
+      data: { groupId, memberIds: group.memberIds },
+    });
   }
 
   if (ops.length === 0) return { attached: [], skipped };

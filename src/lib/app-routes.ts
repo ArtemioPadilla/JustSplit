@@ -43,7 +43,13 @@ export const DYNAMIC_ROUTES: readonly RoutePattern[] = [
  * family. If one of them reaches the shell the page is missing, which is a
  * not-found, never "an expense whose id is `list`".
  */
-export const RESERVED_SEGMENTS: ReadonlySet<string> = new Set(['list', 'new', 'edit', 'index', 'index.html']);
+export const RESERVED_SEGMENTS: ReadonlySet<string> = new Set([
+  'list',
+  'new',
+  'edit',
+  'index',
+  'index.html',
+]);
 
 /** Removes Astro's `base` (e.g. `/JustSplit/`) from the front of a pathname. */
 export function stripBase(pathname: string, base: string): string {

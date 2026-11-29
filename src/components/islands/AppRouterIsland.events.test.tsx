@@ -45,11 +45,14 @@ describe('AppRouterIsland — events (plan B11b)', () => {
     expect(screen.queryByTestId('event-detail-view')).not.toBeInTheDocument();
   });
 
-  it.each(['/events/list', '/events/new'])('%s never reaches a route view — it is a reserved segment (a real static page)', (path) => {
-    at(path);
-    render(<AppRouterIsland />);
-    expect(screen.queryByTestId('event-detail-view')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('event-edit-view')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: /not found/i })).toBeInTheDocument();
-  });
+  it.each(['/events/list', '/events/new'])(
+    '%s never reaches a route view — it is a reserved segment (a real static page)',
+    (path) => {
+      at(path);
+      render(<AppRouterIsland />);
+      expect(screen.queryByTestId('event-detail-view')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('event-edit-view')).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: /not found/i })).toBeInTheDocument();
+    },
+  );
 });

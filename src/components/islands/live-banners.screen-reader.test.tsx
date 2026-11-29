@@ -57,7 +57,11 @@ describe('OfflineBanner', () => {
     const log = await announcements.settled();
 
     expect(log).toHaveLength(1);
-    expect(log[0]).toMatchObject({ politeness: 'polite', text: expect.stringMatching(/offline/i), inserted: false });
+    expect(log[0]).toMatchObject({
+      politeness: 'polite',
+      text: expect.stringMatching(/offline/i),
+      inserted: false,
+    });
     expect(announcements.problems()).toEqual([]);
     // A status has no name of its own: the reader speaks "status", then its content.
     const phrases = await readAll();
@@ -166,7 +170,11 @@ describe('OfflineBanner: coming back online', () => {
     // The first reconnect's timer must not fire into the outage.
     await tick(5000);
     expect(screen.getByText(/You're offline/)).toBeInTheDocument();
-    expect(texts()).toEqual([expect.stringMatching(/offline/i), BACK, expect.stringMatching(/offline/i)]);
+    expect(texts()).toEqual([
+      expect.stringMatching(/offline/i),
+      BACK,
+      expect.stringMatching(/offline/i),
+    ]);
   });
 
   it('a later reconnect keeps its full 4 seconds, whatever an earlier one scheduled', async () => {
@@ -236,7 +244,11 @@ describe('UpdateToast', () => {
     const log = await announcements.settled();
 
     expect(log).toHaveLength(1);
-    expect(log[0]).toMatchObject({ politeness: 'polite', text: expect.stringContaining('Update available'), inserted: false });
+    expect(log[0]).toMatchObject({
+      politeness: 'polite',
+      text: expect.stringContaining('Update available'),
+      inserted: false,
+    });
     expect(announcements.problems()).toEqual([]);
     const phrases = await readAll();
     expect(phrases).toContain('status');

@@ -30,14 +30,18 @@ export function readStack(env = process.env) {
     try {
       status = JSON.parse(execFileSync('supabase', ['status', '-o', 'json'], { encoding: 'utf8' }));
     } catch (cause) {
-      throw new Error('live smoke: no local Supabase keys. Run `npm run db:start && npm run db:migrate` first.', { cause });
+      throw new Error(
+        'live smoke: no local Supabase keys. Run `npm run db:start && npm run db:migrate` first.',
+        { cause },
+      );
     }
   }
   const url = fromEnv.API_URL ?? status.API_URL;
   // The same pair `scripts/db-env.mjs` writes for `npm run dev`.
   const publicKey = fromEnv.ANON_KEY ?? (status.PUBLISHABLE_KEY || status.ANON_KEY);
   const serviceKey = fromEnv.SERVICE_ROLE_KEY ?? status.SERVICE_ROLE_KEY;
-  if (!url || !publicKey || !serviceKey) throw new Error('live smoke: `supabase status` did not report the API URL and keys.');
+  if (!url || !publicKey || !serviceKey)
+    throw new Error('live smoke: `supabase status` did not report the API URL and keys.');
   if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url)) {
     throw new Error(`live smoke refuses to run against a non-local Supabase (${url}).`);
   }
@@ -91,9 +95,19 @@ const today = () => new Date().toISOString().slice(0, 10);
 export async function seed(admin, created = []) {
   const tag = randomUUID().slice(0, 8);
   const users = {};
-  for (const [key, name] of [['ana', 'Ana Smoke'], ['beto', 'Beto Smoke'], ['cami', 'Cami Smoke'], ['dani', 'Dani Smoke']]) {
+  for (const [key, name] of [
+    ['ana', 'Ana Smoke'],
+    ['beto', 'Beto Smoke'],
+    ['cami', 'Cami Smoke'],
+    ['dani', 'Dani Smoke'],
+  ]) {
     const email = `${key}-${tag}@live-smoke.test`;
-    const { data, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { name } });
+    const { data, error } = await admin.auth.admin.createUser({
+      email,
+      password: PASSWORD,
+      email_confirm: true,
+      user_metadata: { name },
+    });
     throwIf(error);
     created.push(data.user.id); // the caller cleans these up even if a later insert throws
     users[key] = { id: data.user.id, email, name };
@@ -117,7 +131,12 @@ export async function seed(admin, created = []) {
         id: groupId,
         name: 'Casa (smoke)',
         currency: 'USD',
-        members: [ana, beto].map((u, i) => ({ userId: u.id, displayName: u.name, role: i === 0 ? 'admin' : 'member', joinedAt: new Date().toISOString() })),
+        members: [ana, beto].map((u, i) => ({
+          userId: u.id,
+          displayName: u.name,
+          role: i === 0 ? 'admin' : 'member',
+          joinedAt: new Date().toISOString(),
+        })),
         member_ids: [ana.id, beto.id],
         admin_ids: [ana.id],
         created_by: ana.id,
@@ -127,7 +146,15 @@ export async function seed(admin, created = []) {
 
   const eventId = randomUUID();
   throwIf(
-    (await admin.from('events').insert({ id: eventId, name: 'Seed trip', kind: 'event', member_ids: [ana.id, beto.id], created_by: ana.id })).error,
+    (
+      await admin.from('events').insert({
+        id: eventId,
+        name: 'Seed trip',
+        kind: 'event',
+        member_ids: [ana.id, beto.id],
+        created_by: ana.id,
+      })
+    ).error,
   );
 
   const half = (amount) => [ana, beto].map((u) => ({ userId: u.id, amount: amount / 2 }));
@@ -137,12 +164,29 @@ export async function seed(admin, created = []) {
     (
       await admin.from('expenses').insert([
         {
-          id: groceriesId, description: 'Seed groceries', amount: 100, currency: 'USD', paid_by: beto.id,
-          split_type: 'equal', splits: half(100), date: today(), member_ids: [ana.id, beto.id], created_by: beto.id,
+          id: groceriesId,
+          description: 'Seed groceries',
+          amount: 100,
+          currency: 'USD',
+          paid_by: beto.id,
+          split_type: 'equal',
+          splits: half(100),
+          date: today(),
+          member_ids: [ana.id, beto.id],
+          created_by: beto.id,
         },
         {
-          id: fuelId, description: 'Seed fuel', amount: 40, currency: 'USD', paid_by: ana.id, event_id: eventId,
-          split_type: 'equal', splits: half(40), date: today(), member_ids: [ana.id, beto.id], created_by: ana.id,
+          id: fuelId,
+          description: 'Seed fuel',
+          amount: 40,
+          currency: 'USD',
+          paid_by: ana.id,
+          event_id: eventId,
+          split_type: 'equal',
+          splits: half(40),
+          date: today(),
+          member_ids: [ana.id, beto.id],
+          created_by: ana.id,
         },
       ])
     ).error,

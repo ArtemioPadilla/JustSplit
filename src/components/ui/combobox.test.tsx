@@ -125,18 +125,22 @@ describe('Combobox: Escape (plan A7)', () => {
 });
 
 describe('Combobox search (B21i)', () => {
-  it('finds a currency by its name or symbol, not only its code', async () => {
-    const user = userEvent.setup();
-    const items = [
-      { code: 'USD', symbol: '$', name: 'US Dollar' },
-      { code: 'EUR', symbol: '€', name: 'Euro' },
-      { code: 'MXN', symbol: '$', name: 'Mexican Peso' },
-    ];
-    render(<Combobox items={items} />);
-    const input = screen.getByRole('combobox');
-    await user.click(input);
-    await user.type(input, 'peso');
-    expect(await screen.findByRole('option', { name: /MXN/ }, WAIT_OPTS)).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: /EUR/ })).not.toBeInTheDocument();
-  }, TEST_TIMEOUT);
+  it(
+    'finds a currency by its name or symbol, not only its code',
+    async () => {
+      const user = userEvent.setup();
+      const items = [
+        { code: 'USD', symbol: '$', name: 'US Dollar' },
+        { code: 'EUR', symbol: '€', name: 'Euro' },
+        { code: 'MXN', symbol: '$', name: 'Mexican Peso' },
+      ];
+      render(<Combobox items={items} />);
+      const input = screen.getByRole('combobox');
+      await user.click(input);
+      await user.type(input, 'peso');
+      expect(await screen.findByRole('option', { name: /MXN/ }, WAIT_OPTS)).toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: /EUR/ })).not.toBeInTheDocument();
+    },
+    TEST_TIMEOUT,
+  );
 });

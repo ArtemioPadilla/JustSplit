@@ -11,56 +11,99 @@ const issuesHref = `${REPO_URL}/issues`;
 const advisoryHref = `${REPO_URL}/security/advisories/new`;
 ---
 
-<BaseLayout title={`Privacy · ${SITE.name}`} description={`What ${SITE.name} stores about you, who processes it, and how to have it deleted.`} marketing>
+<BaseLayout
+  title={`Privacy · ${SITE.name}`}
+  description={`What ${SITE.name} stores about you, who processes it, and how to have it deleted.`}
+  marketing
+>
   <main id="main-content" class="mx-auto max-w-3xl px-5 py-16">
     <h1 class="font-display text-4xl font-semibold tracking-tight text-foreground">Privacy</h1>
     <p class="mt-2 text-sm text-muted-foreground">Last updated {updated}</p>
     <p class="mt-6 text-muted-foreground">
-      {SITE.name} is run by Artemio Padilla. This page says what the app stores, who handles it for us and what you can ask for.
-      It is written in plain language on purpose.
+      {SITE.name} is run by Artemio Padilla. This page says what the app stores, who handles it for us
+      and what you can ask for. It is written in plain language on purpose.
     </p>
 
     <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">What we store</h2>
     <ul class="mt-3 list-disc space-y-2 pl-6 text-muted-foreground">
-      <li><strong class="text-foreground">Your account:</strong> email address, a password hash (we never see your password), and your display name and avatar if you set them.</li>
-      <li><strong class="text-foreground">What you record:</strong> groups, events, expenses (amounts, currencies, descriptions, dates, who paid and how it is split), settlements, friend requests and receipt images you upload.</li>
-      <li><strong class="text-foreground">Your preferences:</strong> for example your preferred currency and theme.</li>
+      <li>
+        <strong class="text-foreground">Your account:</strong> email address, a password hash (we never
+        see your password), and your display name and avatar if you set them.
+      </li>
+      <li>
+        <strong class="text-foreground">What you record:</strong> groups, events, expenses (amounts, currencies,
+        descriptions, dates, who paid and how it is split), settlements, friend requests and receipt images
+        you upload.
+      </li>
+      <li>
+        <strong class="text-foreground">Your preferences:</strong> for example your preferred currency
+        and theme.
+      </li>
     </ul>
     <p class="mt-3 text-muted-foreground">
-      Other people can see what they are part of: members of a group or event see its expenses, and friends see your name and avatar.
-      Database row-level security enforces this; nobody else can read your rows.
-      Receipt images are in a private bucket, shown through short-lived links to the people on that expense.
+      Other people can see what they are part of: members of a group or event see its expenses, and
+      friends see your name and avatar. Database row-level security enforces this; nobody else can
+      read your rows. Receipt images are in a private bucket, shown through short-lived links to the
+      people on that expense.
     </p>
 
-    <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">What stays on your device</h2>
+    <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">
+      What stays on your device
+    </h2>
     <p class="mt-3 text-muted-foreground">
-      The app keeps a copy of your data in your browser (IndexedDB, local storage and the service worker cache) so it opens fast and shows your data offline.
-      Signing out clears it. We do not use advertising or tracking cookies, and we run no analytics.
+      The app keeps a copy of your data in your browser (IndexedDB, local storage and the service
+      worker cache) so it opens fast and shows your data offline. Signing out clears it. We do not
+      use advertising or tracking cookies, and we run no analytics.
     </p>
 
     <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">Who processes it</h2>
     <ul class="mt-3 list-disc space-y-2 pl-6 text-muted-foreground">
-      <li><strong class="text-foreground">Supabase:</strong> database, sign-in and file storage for your account and records.</li>
-      <li><strong class="text-foreground">Cloudflare:</strong> hosts this website and delivers it to you; it sees your IP address and request metadata like any host.</li>
-      <li><strong class="text-foreground">open.er-api.com:</strong> provides exchange rates. The request carries a currency code, not your account.</li>
-      <li><strong class="text-foreground">Google, only if you choose it:</strong> to sign in with Google, if that option is offered.</li>
-      <li><strong class="text-foreground">GitHub:</strong> if you file a report, it is a public GitHub issue under your GitHub account.</li>
+      <li>
+        <strong class="text-foreground">Supabase:</strong> database, sign-in and file storage for your
+        account and records.
+      </li>
+      <li>
+        <strong class="text-foreground">Cloudflare:</strong> hosts this website and delivers it to you;
+        it sees your IP address and request metadata like any host.
+      </li>
+      <li>
+        <strong class="text-foreground">open.er-api.com:</strong> provides exchange rates. The request
+        carries a currency code, not your account.
+      </li>
+      <li>
+        <strong class="text-foreground">Google, only if you choose it:</strong> to sign in with Google,
+        if that option is offered.
+      </li>
+      <li>
+        <strong class="text-foreground">GitHub:</strong> if you file a report, it is a public GitHub issue
+        under your GitHub account.
+      </li>
     </ul>
     <p class="mt-3 text-muted-foreground">We do not sell your data or share it for advertising.</p>
 
     <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">How long we keep it</h2>
     <p class="mt-3 text-muted-foreground">
-      Until you ask us to delete your account. Expenses you share with other people are part of their records too, so settle balances before you leave;
-      we remove your account and personal details, and shared entries may remain for the others, without your profile.
+      Until you ask us to delete your account. Expenses you share with other people are part of
+      their records too, so settle balances before you leave; we remove your account and personal
+      details, and shared entries may remain for the others, without your profile.
     </p>
 
-    <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">Your choices and contact</h2>
+    <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">
+      Your choices and contact
+    </h2>
     <p class="mt-3 text-muted-foreground">
-      You can change your password from your profile. There is no delete button yet: to have your account and data deleted, or to ask what we hold about you,
-      <a href={issuesHref} rel="noopener" class="text-primary hover:underline">open an issue</a> with only the email address you signed up with.
-      Issues are public, so leave out anything personal or financial.
-      For a security problem use GitHub's <a href={advisoryHref} rel="noopener" class="text-primary hover:underline">private advisory form</a>.
+      You can change your password from your profile. There is no delete button yet: to have your
+      account and data deleted, or to ask what we hold about you,
+      <a href={issuesHref} rel="noopener" class="text-primary hover:underline">open an issue</a> with
+      only the email address you signed up with. Issues are public, so leave out anything personal or
+      financial. For a security problem use GitHub's <a
+        href={advisoryHref}
+        rel="noopener"
+        class="text-primary hover:underline">private advisory form</a
+      >.
     </p>
-    <p class="mt-6 text-sm text-muted-foreground">See also the <a href={withBase('/terms')} class="text-primary hover:underline">Terms</a>.</p>
+    <p class="mt-6 text-sm text-muted-foreground">
+      See also the <a href={withBase('/terms')} class="text-primary hover:underline">Terms</a>.
+    </p>
   </main>
 </BaseLayout>

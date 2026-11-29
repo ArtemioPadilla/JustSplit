@@ -22,12 +22,21 @@ import {
  */
 describe('parseSettlementsScope', () => {
   it('no query is the personal view', () => {
-    expect(parseSettlementsScope('')).toEqual({ scope: { kind: 'personal' }, groupRequested: false });
-    expect(parseSettlementsScope('?')).toEqual({ scope: { kind: 'personal' }, groupRequested: false });
+    expect(parseSettlementsScope('')).toEqual({
+      scope: { kind: 'personal' },
+      groupRequested: false,
+    });
+    expect(parseSettlementsScope('?')).toEqual({
+      scope: { kind: 'personal' },
+      groupRequested: false,
+    });
   });
 
   it('?event=<id> is the event scope', () => {
-    expect(parseSettlementsScope('?event=ev1')).toEqual({ scope: { kind: 'event', eventId: 'ev1' }, groupRequested: false });
+    expect(parseSettlementsScope('?event=ev1')).toEqual({
+      scope: { kind: 'event', eventId: 'ev1' },
+      groupRequested: false,
+    });
   });
 
   it('an empty or blank ?event= is the personal view, not an event with no id', () => {
@@ -36,15 +45,24 @@ describe('parseSettlementsScope', () => {
   });
 
   it('?group=<id> keeps the personal view and asks for the "coming soon" note', () => {
-    expect(parseSettlementsScope('?group=g1')).toEqual({ scope: { kind: 'personal' }, groupRequested: true });
+    expect(parseSettlementsScope('?group=g1')).toEqual({
+      scope: { kind: 'personal' },
+      groupRequested: true,
+    });
   });
 
   it('?event and ?group together: the event scope wins and the note is still asked for', () => {
-    expect(parseSettlementsScope('?event=ev1&group=g1')).toEqual({ scope: { kind: 'event', eventId: 'ev1' }, groupRequested: true });
+    expect(parseSettlementsScope('?event=ev1&group=g1')).toEqual({
+      scope: { kind: 'event', eventId: 'ev1' },
+      groupRequested: true,
+    });
   });
 
   it('ignores unrelated params and decodes the event id', () => {
-    expect(parseSettlementsScope('?foo=1&event=a%2Fb').scope).toEqual({ kind: 'event', eventId: 'a/b' });
+    expect(parseSettlementsScope('?foo=1&event=a%2Fb').scope).toEqual({
+      kind: 'event',
+      eventId: 'a/b',
+    });
   });
 });
 
@@ -161,7 +179,9 @@ describe('pairwise personal view', () => {
   const ANA = 'u1';
   const BETO = 'u2';
   const CARLA = 'u3';
-  const expense = (over: Partial<Expense> & Pick<Expense, 'id' | 'paidBy' | 'amount' | 'splits' | 'memberIds'>): Expense => ({
+  const expense = (
+    over: Partial<Expense> & Pick<Expense, 'id' | 'paidBy' | 'amount' | 'splits' | 'memberIds'>,
+  ): Expense => ({
     groupId: null,
     description: 'x',
     currency: 'USD',
@@ -173,30 +193,77 @@ describe('pairwise personal view', () => {
   });
   // The live-run fixture that showed Beto "You owe Ana 80" and Ana "Beto owes you 60".
   const EXPENSES: Expense[] = [
-    expense({ id: 'p1', paidBy: ANA, amount: 90, memberIds: [ANA, BETO, CARLA], splits: [{ userId: ANA, amount: 30 }, { userId: BETO, amount: 30 }, { userId: CARLA, amount: 30 }] }),
-    expense({ id: 'e1', paidBy: CARLA, amount: 40, memberIds: [BETO, CARLA], splits: [{ userId: BETO, amount: 20 }, { userId: CARLA, amount: 20 }] }),
-    expense({ id: 'e2', paidBy: ANA, amount: 60, memberIds: [ANA, BETO], splits: [{ userId: ANA, amount: 30 }, { userId: BETO, amount: 30 }] }),
+    expense({
+      id: 'p1',
+      paidBy: ANA,
+      amount: 90,
+      memberIds: [ANA, BETO, CARLA],
+      splits: [
+        { userId: ANA, amount: 30 },
+        { userId: BETO, amount: 30 },
+        { userId: CARLA, amount: 30 },
+      ],
+    }),
+    expense({
+      id: 'e1',
+      paidBy: CARLA,
+      amount: 40,
+      memberIds: [BETO, CARLA],
+      splits: [
+        { userId: BETO, amount: 20 },
+        { userId: CARLA, amount: 20 },
+      ],
+    }),
+    expense({
+      id: 'e2',
+      paidBy: ANA,
+      amount: 60,
+      memberIds: [ANA, BETO],
+      splits: [
+        { userId: ANA, amount: 30 },
+        { userId: BETO, amount: 30 },
+      ],
+    }),
   ];
-  const ids = (rows: { memberIds: string[] }[], uid: string) => rows.filter((r) => r.memberIds.includes(uid));
+  const ids = (rows: { memberIds: string[] }[], uid: string) =>
+    rows.filter((r) => r.memberIds.includes(uid));
   const identity = (amount: number) => amount;
   const suggestionsFor = (uid: string, settlements: Settlement[] = []) =>
-    pairwiseSuggestions(balancesWithUser(ids(EXPENSES, uid) as Expense[], ids(settlements, uid) as Settlement[], uid, {}, identity), uid);
+    pairwiseSuggestions(
+      balancesWithUser(
+        ids(EXPENSES, uid) as Expense[],
+        ids(settlements, uid) as Settlement[],
+        uid,
+        {},
+        identity,
+      ),
+      uid,
+    );
 
   it('is one row per person with a non-zero balance, "You owe P" or "P owes you", with no cross-person simplification', () => {
     expect(suggestionsFor(BETO)).toEqual([
       { fromUser: BETO, toUser: ANA, amount: 60 },
       { fromUser: BETO, toUser: CARLA, amount: 20 },
     ]);
-    expect(suggestionsFor(ANA)).toEqual([
-      { fromUser: CARLA, toUser: ANA, amount: 30 },
-      { fromUser: BETO, toUser: ANA, amount: 60 },
-    ].sort((a, b) => b.amount - a.amount));
+    expect(suggestionsFor(ANA)).toEqual(
+      [
+        { fromUser: CARLA, toUser: ANA, amount: 30 },
+        { fromUser: BETO, toUser: ANA, amount: 60 },
+      ].sort((a, b) => b.amount - a.amount),
+    );
   });
 
   it('two people see the same number, in opposite directions, for the debt between them', () => {
     const amountBetween = (rows: ReturnType<typeof pairwiseSuggestions>, a: string, b: string) =>
-      rows.find((row) => (row.fromUser === a && row.toUser === b) || (row.fromUser === b && row.toUser === a));
-    for (const [x, y] of [[ANA, BETO], [ANA, CARLA], [BETO, CARLA]] as const) {
+      rows.find(
+        (row) =>
+          (row.fromUser === a && row.toUser === b) || (row.fromUser === b && row.toUser === a),
+      );
+    for (const [x, y] of [
+      [ANA, BETO],
+      [ANA, CARLA],
+      [BETO, CARLA],
+    ] as const) {
       const seenByX = amountBetween(suggestionsFor(x), x, y);
       const seenByY = amountBetween(suggestionsFor(y), x, y);
       expect(seenByX, `${x} sees ${y}`).toBeDefined();
@@ -206,23 +273,61 @@ describe('pairwise personal view', () => {
 
   it('counts a settlement between exactly the two people, whatever its event, and ignores one between two others', () => {
     const settlements = [
-      { id: 's1', fromUserId: BETO, toUserId: ANA, amount: 10, currency: 'USD', date: '2026-09-02', memberIds: [BETO, ANA], createdBy: BETO, createdAt: 'x', groupId: null, eventId: 'ev1' },
-      { id: 's2', fromUserId: CARLA, toUserId: BETO, amount: 5, currency: 'USD', date: '2026-09-02', memberIds: [CARLA, BETO], createdBy: CARLA, createdAt: 'x', groupId: null },
+      {
+        id: 's1',
+        fromUserId: BETO,
+        toUserId: ANA,
+        amount: 10,
+        currency: 'USD',
+        date: '2026-09-02',
+        memberIds: [BETO, ANA],
+        createdBy: BETO,
+        createdAt: 'x',
+        groupId: null,
+        eventId: 'ev1',
+      },
+      {
+        id: 's2',
+        fromUserId: CARLA,
+        toUserId: BETO,
+        amount: 5,
+        currency: 'USD',
+        date: '2026-09-02',
+        memberIds: [CARLA, BETO],
+        createdBy: CARLA,
+        createdAt: 'x',
+        groupId: null,
+      },
     ] as Settlement[];
     expect(suggestionsFor(BETO, settlements)).toEqual([
       { fromUser: BETO, toUser: ANA, amount: 50 },
       { fromUser: BETO, toUser: CARLA, amount: 25 },
     ]);
     // Ana does not see the Beto-Carla payment, and the Beto-Ana one lowers what Beto owes her by the same 10.
-    expect(suggestionsFor(ANA, settlements)).toEqual([
-      { fromUser: BETO, toUser: ANA, amount: 50 },
-      { fromUser: CARLA, toUser: ANA, amount: 30 },
-    ].sort((a, b) => b.amount - a.amount));
+    expect(suggestionsFor(ANA, settlements)).toEqual(
+      [
+        { fromUser: BETO, toUser: ANA, amount: 50 },
+        { fromUser: CARLA, toUser: ANA, amount: 30 },
+      ].sort((a, b) => b.amount - a.amount),
+    );
   });
 
   it('a partial payment leaves the rest, and paying it all removes the row', () => {
     const paid = (amount: number) =>
-      [{ id: 's', fromUserId: BETO, toUserId: ANA, amount, currency: 'USD', date: '2026-09-02', memberIds: [BETO, ANA], createdBy: BETO, createdAt: 'x', groupId: null }] as Settlement[];
+      [
+        {
+          id: 's',
+          fromUserId: BETO,
+          toUserId: ANA,
+          amount,
+          currency: 'USD',
+          date: '2026-09-02',
+          memberIds: [BETO, ANA],
+          createdBy: BETO,
+          createdAt: 'x',
+          groupId: null,
+        },
+      ] as Settlement[];
     expect(suggestionsFor(BETO, paid(60)).map((row) => row.toUser)).toEqual([CARLA]);
   });
 
@@ -248,7 +353,11 @@ describe('pairwise personal view', () => {
       'me',
     );
     expect(rows.map((row) => row.amount)).toEqual([25, 10, 10]);
-    expect(rows.map((row) => (row.fromUser === 'me' ? row.toUser : row.fromUser))).toEqual(['c', 'a', 'b']);
+    expect(rows.map((row) => (row.fromUser === 'me' ? row.toUser : row.fromUser))).toEqual([
+      'c',
+      'a',
+      'b',
+    ]);
   });
 
   it('is empty when nobody has a balance with the viewer', () => {
@@ -289,66 +398,131 @@ describe('recordingRoute', () => {
   const owedBy = (id: string, paidBy: string, debtor: string, eventId?: string | null) => ({
     id,
     paidBy,
-    splits: [{ userId: paidBy, amount: 10 }, { userId: debtor, amount: 10 }],
+    splits: [
+      { userId: paidBy, amount: 10 },
+      { userId: debtor, amount: 10 },
+    ],
     eventId,
   });
-  const paid = (id: string, from: string, to: string, eventId?: string | null) => ({ id, fromUserId: from, toUserId: to, eventId });
+  const paid = (id: string, from: string, to: string, eventId?: string | null) => ({
+    id,
+    fromUserId: from,
+    toUserId: to,
+    eventId,
+  });
   const route = (over: Partial<Parameters<typeof recordingRoute>[0]>) =>
-    recordingRoute({ viewerId: V, otherId: P, isFriend: false, expenses: [], settlements: [], ...over });
+    recordingRoute({
+      viewerId: V,
+      otherId: P,
+      isFriend: false,
+      expenses: [],
+      settlements: [],
+      ...over,
+    });
 
   it('a friend is recorded directly, whatever events the debt came from', () => {
-    expect(route({ isFriend: true, expenses: [owedBy('a', V, P, 'e1'), owedBy('b', P, V, 'e2')] })).toEqual({ kind: 'direct' });
-    expect(route({ isFriend: true, expenses: [owedBy('a', V, P, null)] })).toEqual({ kind: 'direct' });
+    expect(
+      route({ isFriend: true, expenses: [owedBy('a', V, P, 'e1'), owedBy('b', P, V, 'e2')] }),
+    ).toEqual({ kind: 'direct' });
+    expect(route({ isFriend: true, expenses: [owedBy('a', V, P, null)] })).toEqual({
+      kind: 'direct',
+    });
     expect(route({ isFriend: true })).toEqual({ kind: 'direct' });
   });
 
   it('not a friend, and everything linking the two carries the same event: record inside that event', () => {
-    expect(route({ expenses: [owedBy('a', V, P, 'e1'), owedBy('b', P, V, 'e1')], settlements: [paid('s', V, P, 'e1')] })).toEqual({
+    expect(
+      route({
+        expenses: [owedBy('a', V, P, 'e1'), owedBy('b', P, V, 'e1')],
+        settlements: [paid('s', V, P, 'e1')],
+      }),
+    ).toEqual({
       kind: 'event',
       eventId: 'e1',
     });
   });
 
   it('a single expense in one event is enough', () => {
-    expect(route({ expenses: [owedBy('a', P, V, 'e1')] })).toEqual({ kind: 'event', eventId: 'e1' });
+    expect(route({ expenses: [owedBy('a', P, V, 'e1')] })).toEqual({
+      kind: 'event',
+      eventId: 'e1',
+    });
   });
 
   it('not a friend and the debt spans several events: settle from the events (sorted, unique)', () => {
-    expect(route({ expenses: [owedBy('a', V, P, 'e2'), owedBy('b', V, P, 'e1'), owedBy('c', P, V, 'e2')] })).toEqual({
+    expect(
+      route({
+        expenses: [owedBy('a', V, P, 'e2'), owedBy('b', V, P, 'e1'), owedBy('c', P, V, 'e2')],
+      }),
+    ).toEqual({
       kind: 'from-events',
       eventIds: ['e1', 'e2'],
     });
   });
 
   it('a settlement in another event counts as linking the two', () => {
-    expect(route({ expenses: [owedBy('a', V, P, 'e1')], settlements: [paid('s', P, V, 'e2')] })).toEqual({
+    expect(
+      route({ expenses: [owedBy('a', V, P, 'e1')], settlements: [paid('s', P, V, 'e2')] }),
+    ).toEqual({
       kind: 'from-events',
       eventIds: ['e1', 'e2'],
     });
   });
 
   it('one row with no event among event rows is not "the same event": settle from the events that exist', () => {
-    expect(route({ expenses: [owedBy('a', V, P, 'e1'), owedBy('b', V, P, null)] })).toEqual({ kind: 'from-events', eventIds: ['e1'] });
-    expect(route({ expenses: [owedBy('a', V, P, 'e1')], settlements: [paid('s', V, P, undefined)] })).toEqual({ kind: 'from-events', eventIds: ['e1'] });
+    expect(route({ expenses: [owedBy('a', V, P, 'e1'), owedBy('b', V, P, null)] })).toEqual({
+      kind: 'from-events',
+      eventIds: ['e1'],
+    });
+    expect(
+      route({ expenses: [owedBy('a', V, P, 'e1')], settlements: [paid('s', V, P, undefined)] }),
+    ).toEqual({ kind: 'from-events', eventIds: ['e1'] });
   });
 
   it('not a friend and no event anywhere: no route into an event at all', () => {
-    expect(route({ expenses: [owedBy('a', V, P, null)] })).toEqual({ kind: 'from-events', eventIds: [] });
+    expect(route({ expenses: [owedBy('a', V, P, null)] })).toEqual({
+      kind: 'from-events',
+      eventIds: [],
+    });
     expect(route({})).toEqual({ kind: 'from-events', eventIds: [] });
   });
 
   it('ignores what does not link the two: an expense with no split between them, a legacy settled one, a payment between others', () => {
-    const bystander = { id: 'x', paidBy: 'q', splits: [{ userId: 'q', amount: 5 }, { userId: P, amount: 5 }], eventId: 'other' };
+    const bystander = {
+      id: 'x',
+      paidBy: 'q',
+      splits: [
+        { userId: 'q', amount: 5 },
+        { userId: P, amount: 5 },
+      ],
+      eventId: 'other',
+    };
     const legacy = { ...owedBy('l', V, P, 'legacy'), settledAt: '2026-01-01T00:00:00.000Z' };
-    expect(route({ expenses: [owedBy('a', V, P, 'e1'), bystander, legacy], settlements: [paid('s', 'q', P, 'other')] })).toEqual({
+    expect(
+      route({
+        expenses: [owedBy('a', V, P, 'e1'), bystander, legacy],
+        settlements: [paid('s', 'q', P, 'other')],
+      }),
+    ).toEqual({
       kind: 'event',
       eventId: 'e1',
     });
   });
 
-  it('the payer\'s own share is not a link: an expense where only V and a third person split does not name P', () => {
-    const own = { id: 'o', paidBy: V, splits: [{ userId: V, amount: 10 }, { userId: 'q', amount: 10 }], eventId: 'e9' };
-    expect(route({ expenses: [own, owedBy('a', V, P, 'e1')] })).toEqual({ kind: 'event', eventId: 'e1' });
+  it("the payer's own share is not a link: an expense where only V and a third person split does not name P", () => {
+    const own = {
+      id: 'o',
+      paidBy: V,
+      splits: [
+        { userId: V, amount: 10 },
+        { userId: 'q', amount: 10 },
+      ],
+      eventId: 'e9',
+    };
+    expect(route({ expenses: [own, owedBy('a', V, P, 'e1')] })).toEqual({
+      kind: 'event',
+      eventId: 'e1',
+    });
   });
 
   it('every route is exactly one of direct, event or from-events (no branch is left without a next step)', () => {
@@ -379,7 +553,9 @@ describe('pairwiseSuggestions carry the debt currency (plan B21d)', () => {
 
 describe('singleCurrency (plan B21d)', () => {
   it('is the one currency of every expense and settlement, or null when mixed or empty', () => {
-    expect(singleCurrency([{ currency: 'MXN' }, { currency: 'MXN' }], [{ currency: 'MXN' }])).toBe('MXN');
+    expect(singleCurrency([{ currency: 'MXN' }, { currency: 'MXN' }], [{ currency: 'MXN' }])).toBe(
+      'MXN',
+    );
     expect(singleCurrency([{ currency: 'MXN' }], [{ currency: 'USD' }])).toBeNull();
     expect(singleCurrency([], [])).toBeNull();
   });

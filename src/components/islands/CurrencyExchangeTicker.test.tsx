@@ -19,7 +19,9 @@ const $preferredCurrency = atom('USD');
 vi.mock('@/stores/preferences', () => ({ $preferredCurrency }));
 
 const fetchExchangeRate = vi.fn();
-vi.mock('@/lib/currency/rates', () => ({ fetchExchangeRate: (...args: [string, string]) => fetchExchangeRate(...args) }));
+vi.mock('@/lib/currency/rates', () => ({
+  fetchExchangeRate: (...args: [string, string]) => fetchExchangeRate(...args),
+}));
 
 // Imported AFTER the mocks are registered so the component picks them up.
 const { default: CurrencyExchangeTicker } = await import('./CurrencyExchangeTicker');
@@ -40,7 +42,9 @@ afterEach(() => {
 
 describe('CurrencyExchangeTicker', () => {
   it('renders a pair for every other supported currency, based on the preferred currency', async () => {
-    fetchExchangeRate.mockImplementation(rateFor({ EUR: { rate: 0.9, isFallback: false }, MXN: { rate: 17, isFallback: false } }));
+    fetchExchangeRate.mockImplementation(
+      rateFor({ EUR: { rate: 0.9, isFallback: false }, MXN: { rate: 17, isFallback: false } }),
+    );
 
     render(<CurrencyExchangeTicker />);
 
@@ -65,7 +69,7 @@ describe('CurrencyExchangeTicker', () => {
   // is a LIGHT blue in dark mode — contrast 1.83:1 (axe color-contrast, serious). The note uses the ticker's own foreground
   // token, which is what every other line on this `bg-primary` surface uses in both themes. jsdom has no computed colours, so
   // this pins the tokens; the live smoke measures the contrast (it audits this state in light, dark and 375px).
-  it('draws the approximate-rates note in the ticker\'s own foreground token, not a fixed amber', async () => {
+  it("draws the approximate-rates note in the ticker's own foreground token, not a fixed amber", async () => {
     fetchExchangeRate.mockImplementation(rateFor({ EUR: { rate: 0.9, isFallback: true } }));
 
     render(<CurrencyExchangeTicker />);
@@ -109,35 +113,31 @@ describe('CurrencyExchangeTicker', () => {
     expect(fetchExchangeRate.mock.calls.length).toBe(callsAfterOneRefresh);
   });
 
-  it(
-    'a visible pause/play toggle button pauses and resumes the auto-scroll (WCAG 2.2.2)',
-    async () => {
-      const user = userEvent.setup();
-      fetchExchangeRate.mockImplementation(rateFor({ EUR: { rate: 0.9, isFallback: false } }));
+  it('a visible pause/play toggle button pauses and resumes the auto-scroll (WCAG 2.2.2)', async () => {
+    const user = userEvent.setup();
+    fetchExchangeRate.mockImplementation(rateFor({ EUR: { rate: 0.9, isFallback: false } }));
 
-      render(<CurrencyExchangeTicker />);
-      await screen.findByText('USD/EUR');
+    render(<CurrencyExchangeTicker />);
+    await screen.findByText('USD/EUR');
 
-      const toggle = screen.getByRole('button', { name: /pause exchange-rate scrolling/i });
-      expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    const toggle = screen.getByRole('button', { name: /pause exchange-rate scrolling/i });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
 
-      // Nothing keyboard/touch users can reach pauses the scroll before the
-      // toggle exists — the `<ul>`'s CSS-only animation carries a
-      // `data-paused` attribute the toggle controls (global.css keys
-      // `animation-play-state: paused` off it).
-      const track = document.querySelector('.ticker-track');
-      expect(track).not.toHaveAttribute('data-paused');
+    // Nothing keyboard/touch users can reach pauses the scroll before the
+    // toggle exists — the `<ul>`'s CSS-only animation carries a
+    // `data-paused` attribute the toggle controls (global.css keys
+    // `animation-play-state: paused` off it).
+    const track = document.querySelector('.ticker-track');
+    expect(track).not.toHaveAttribute('data-paused');
 
-      await user.click(toggle);
-      expect(toggle).toHaveAttribute('aria-pressed', 'true');
-      expect(track).toHaveAttribute('data-paused', 'true');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(track).toHaveAttribute('data-paused', 'true');
 
-      await user.click(toggle);
-      expect(toggle).toHaveAttribute('aria-pressed', 'false');
-      expect(track).not.toHaveAttribute('data-paused');
-    },
-    15000,
-  );
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(track).not.toHaveAttribute('data-paused');
+  }, 15000);
 
   it('the scrollable viewport is keyboard-focusable and labelled (axe scrollable-region-focusable)', async () => {
     fetchExchangeRate.mockImplementation(rateFor({ EUR: { rate: 0.9, isFallback: false } }));

@@ -56,7 +56,9 @@ function build() {
 /** Island names a served document mounts: `SettlementsIsland.Ab12.js` -> `SettlementsIsland`. */
 const islandsOf = (page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll('astro-island')].map((el) => (el.getAttribute('component-url') ?? '').replace(/^.*\/_astro\//, '').replace(/\..*$/, '')),
+    [...document.querySelectorAll('astro-island')].map((el) =>
+      (el.getAttribute('component-url') ?? '').replace(/^.*\/_astro\//, '').replace(/\..*$/, ''),
+    ),
   );
 
 async function main() {
@@ -75,20 +77,30 @@ async function main() {
       .evaluate(async () => {
         const deadline = Date.now() + 30_000;
         while (Date.now() < deadline) {
-          if (navigator.serviceWorker.controller) return navigator.serviceWorker.controller.scriptURL;
+          if (navigator.serviceWorker.controller)
+            return navigator.serviceWorker.controller.scriptURL;
           await new Promise((resolve) => setTimeout(resolve, 200));
         }
         return null;
       })
       .catch(() => null);
     if (!controlled) {
-      fail('install', 'no service worker took control of the page within 30 s (it never registered, or failed to install/evaluate)');
+      fail(
+        'install',
+        'no service worker took control of the page within 30 s (it never registered, or failed to install/evaluate)',
+      );
     } else {
       log(`ok  service worker in control: ${controlled.replace(origin, '')}`);
     }
 
-    const manifestHref = await page.evaluate(() => document.querySelector('link[rel="manifest"]')?.getAttribute('href') ?? null);
-    if (manifestHref !== `${BASE}/manifest.webmanifest`) fail('manifest', `<link rel="manifest"> is ${manifestHref}, expected ${BASE}/manifest.webmanifest`);
+    const manifestHref = await page.evaluate(
+      () => document.querySelector('link[rel="manifest"]')?.getAttribute('href') ?? null,
+    );
+    if (manifestHref !== `${BASE}/manifest.webmanifest`)
+      fail(
+        'manifest',
+        `<link rel="manifest"> is ${manifestHref}, expected ${BASE}/manifest.webmanifest`,
+      );
     else log('ok  <link rel="manifest"> present');
 
     if (!controlled) return report();
@@ -99,12 +111,20 @@ async function main() {
     const expectIslands = async (path, wanted, unwanted = []) => {
       const p = await context.newPage();
       try {
-        const res = await p.goto(`${origin}${BASE}${path}`, { waitUntil: 'domcontentloaded', timeout: 10_000 });
+        const res = await p.goto(`${origin}${BASE}${path}`, {
+          waitUntil: 'domcontentloaded',
+          timeout: 10_000,
+        });
         const islands = await islandsOf(p);
         const missing = wanted.filter((name) => !islands.includes(name));
         const extra = unwanted.filter((name) => islands.includes(name));
-        if (res?.status() !== 200) fail(path, `status ${res?.status()}, expected 200 from the worker`);
-        else if (missing.length) fail(path, `served a page mounting [${islands.join(', ') || 'no islands'}], expected ${missing.join(', ')}`);
+        if (res?.status() !== 200)
+          fail(path, `status ${res?.status()}, expected 200 from the worker`);
+        else if (missing.length)
+          fail(
+            path,
+            `served a page mounting [${islands.join(', ') || 'no islands'}], expected ${missing.join(', ')}`,
+          );
         else if (extra.length) fail(path, `served the wrong page: mounts ${extra.join(', ')}`);
         else log(`ok  ${path}  ->  ${wanted[0] ?? 'static page'}`);
       } catch (error) {
@@ -121,13 +141,22 @@ async function main() {
     await expectIslands('/landing/', [], ['AppRouterIsland']);
     await expectIslands('/nope/deeper/path', ['AppRouterIsland']);
 
-    for (const path of ['/rest/v1/expenses?select=*', '/auth/v1/token', '/storage/v1/object/x', '/realtime/v1/websocket']) {
+    for (const path of [
+      '/rest/v1/expenses?select=*',
+      '/auth/v1/token',
+      '/storage/v1/object/x',
+      '/realtime/v1/websocket',
+    ]) {
       const p = await context.newPage();
       try {
         const res = await p.goto(`${origin}${BASE}${path}`, { timeout: 10_000 });
-        fail(path, `the worker answered a Supabase path (status ${res?.status()}); it must be left to the network`);
+        fail(
+          path,
+          `the worker answered a Supabase path (status ${res?.status()}); it must be left to the network`,
+        );
       } catch (error) {
-        if (/ERR_INTERNET_DISCONNECTED/.test(String(error))) log(`ok  ${path}  ->  untouched (network error)`);
+        if (/ERR_INTERNET_DISCONNECTED/.test(String(error)))
+          log(`ok  ${path}  ->  untouched (network error)`);
         else fail(path, `unexpected error: ${String(error).split('\n')[0]}`);
       } finally {
         await p.close();
@@ -143,7 +172,10 @@ async function main() {
       return { outcome, cached: Boolean(await caches.match(url)) };
     });
     if (crossOrigin.outcome !== 'rejected:TypeError' || crossOrigin.cached) {
-      fail('supabase.co fetch', `expected a network error and nothing cached, got ${JSON.stringify(crossOrigin)}`);
+      fail(
+        'supabase.co fetch',
+        `expected a network error and nothing cached, got ${JSON.stringify(crossOrigin)}`,
+      );
     } else {
       log('ok  fetch(*.supabase.co) -> network error, nothing cached');
     }

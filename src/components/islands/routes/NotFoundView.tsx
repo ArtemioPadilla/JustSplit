@@ -35,9 +35,14 @@ export default function NotFoundView({
   // this is the heading under it.
   const Heading = standalone ? 'h1' : 'h2';
   return (
-    <Container id={standalone ? 'main-content' : undefined} className="mx-auto flex max-w-3xl flex-col px-4 py-24">
+    <Container
+      id={standalone ? 'main-content' : undefined}
+      className="mx-auto flex max-w-3xl flex-col px-4 py-24"
+    >
       <p className="font-mono text-sm uppercase tracking-widest text-primary">404</p>
-      <Heading className="mt-3 font-display text-4xl font-semibold tracking-tight text-foreground">Page not found</Heading>
+      <Heading className="mt-3 font-display text-4xl font-semibold tracking-tight text-foreground">
+        Page not found
+      </Heading>
       <p className="mt-4 max-w-prose text-muted-foreground">
         {res
           ? `This ${res.noun} was deleted or you don't have access to it.`

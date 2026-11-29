@@ -36,7 +36,10 @@ describe('NotFoundView for a missing resource (plan B21g)', () => {
     render(<NotFoundView resource="expense" />);
     expect(screen.getByText(/deleted or you don.t have access/i)).toBeInTheDocument();
     expect(screen.queryByText(/bug worth filing/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to expenses' })).toHaveAttribute('href', '/expenses/list');
+    expect(screen.getByRole('link', { name: 'Back to expenses' })).toHaveAttribute(
+      'href',
+      '/expenses/list',
+    );
   });
 
   it('keeps the bug-report copy for an unknown route', () => {

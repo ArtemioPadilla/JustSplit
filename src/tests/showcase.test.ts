@@ -26,12 +26,16 @@ describe('/showcase (plan B6)', () => {
  */
 describe('/showcase (plan B16)', () => {
   it('mounts CurrencySelector live, hydrated (needs value/onChange state)', () => {
-    expect(src).toMatch(/import\s+ShowcaseCurrencySelector\s+from\s+['"][^'"]*ShowcaseCurrencySelector['"]/);
+    expect(src).toMatch(
+      /import\s+ShowcaseCurrencySelector\s+from\s+['"][^'"]*ShowcaseCurrencySelector['"]/,
+    );
     expect(src).toMatch(/<ShowcaseCurrencySelector\s+client:(idle|visible)/);
   });
 
   it('mounts CurrencyExchangeTicker live, hydrated only when scrolled into view', () => {
-    expect(src).toMatch(/import\s+CurrencyExchangeTicker\s+from\s+['"][^'"]*CurrencyExchangeTicker['"]/);
+    expect(src).toMatch(
+      /import\s+CurrencyExchangeTicker\s+from\s+['"][^'"]*CurrencyExchangeTicker['"]/,
+    );
     expect(src).toMatch(/<CurrencyExchangeTicker\s+client:visible/);
   });
 
@@ -53,7 +57,9 @@ describe('/showcase (plan B16)', () => {
  */
 describe('/showcase (plan B17a)', () => {
   it('mounts ExportCsvButton live, hydrated (needs onExport click handling)', () => {
-    expect(src).toMatch(/import\s+ShowcaseExportCsvButton\s+from\s+['"][^'"]*ShowcaseExportCsvButton['"]/);
+    expect(src).toMatch(
+      /import\s+ShowcaseExportCsvButton\s+from\s+['"][^'"]*ShowcaseExportCsvButton['"]/,
+    );
     expect(src).toMatch(/<ShowcaseExportCsvButton\s+client:(idle|visible)/);
   });
 });
@@ -70,7 +76,9 @@ describe('/showcase (plan B17a)', () => {
  */
 describe('/showcase (plan B8a)', () => {
   it('mounts ShowcaseDashboardCharts live, hydrated only when scrolled into view', () => {
-    expect(src).toMatch(/import\s+ShowcaseDashboardCharts\s+from\s+['"][^'"]*ShowcaseDashboardCharts['"]/);
+    expect(src).toMatch(
+      /import\s+ShowcaseDashboardCharts\s+from\s+['"][^'"]*ShowcaseDashboardCharts['"]/,
+    );
     expect(src).toMatch(/<ShowcaseDashboardCharts\s+client:visible/);
   });
 
@@ -79,7 +87,9 @@ describe('/showcase (plan B8a)', () => {
       resolve(ROOT, 'src/components/islands/ShowcaseDashboardCharts.tsx'),
       'utf8',
     );
-    expect(islandSrc).toMatch(/React\.lazy\(\s*\(\)\s*=>\s*import\(['"][^'"]*DashboardCharts\.lazy['"]\)/);
+    expect(islandSrc).toMatch(
+      /React\.lazy\(\s*\(\)\s*=>\s*import\(['"][^'"]*DashboardCharts\.lazy['"]\)/,
+    );
     expect(islandSrc).not.toMatch(/^import\s+DashboardCharts\s+from/m);
   });
 });
@@ -94,7 +104,9 @@ describe('/showcase (plan B8a)', () => {
  */
 describe('/showcase (plan B11a)', () => {
   it('mounts ShowcaseEventTimeline live, hydrated only when scrolled into view', () => {
-    expect(src).toMatch(/import\s+ShowcaseEventTimeline\s+from\s+['"][^'"]*ShowcaseEventTimeline['"]/);
+    expect(src).toMatch(
+      /import\s+ShowcaseEventTimeline\s+from\s+['"][^'"]*ShowcaseEventTimeline['"]/,
+    );
     expect(src).toMatch(/<ShowcaseEventTimeline\s+client:visible/);
   });
 });

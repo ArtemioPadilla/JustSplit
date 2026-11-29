@@ -10,7 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const { toast } = vi.hoisted(() => ({ toast: vi.fn().mockReturnValue('toast-id') }));
 vi.mock('@/components/ui/toast', () => ({ toast }));
 
-const { notifyError, notifyInfo, notifySuccess, drainPendingToasts } = await import('./notifications');
+const { notifyError, notifyInfo, notifySuccess, drainPendingToasts } =
+  await import('./notifications');
 
 const PENDING_TOASTS_KEY = 'justsplit:pending-toasts';
 
@@ -22,12 +23,16 @@ beforeEach(() => {
 describe('notifySuccess', () => {
   it('fires a "success"-typed toast with the message as the title', () => {
     notifySuccess('Saved');
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Saved', type: 'success' }));
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Saved', type: 'success' }),
+    );
   });
 
   it('accepts an optional description', () => {
     notifySuccess('Saved', { description: 'Your changes were saved.' });
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Your changes were saved.' }));
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'Your changes were saved.' }),
+    );
   });
 
   it('returns the toast id, so a caller can close/update it later', () => {
@@ -39,7 +44,11 @@ describe('notifyError', () => {
   it('fires an "error"-typed, destructive-variant toast', () => {
     notifyError('Something broke');
     expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Something broke', type: 'error', data: { variant: 'destructive' } }),
+      expect.objectContaining({
+        title: 'Something broke',
+        type: 'error',
+        data: { variant: 'destructive' },
+      }),
     );
   });
 
@@ -80,9 +89,14 @@ describe('afterNavigation: writing to the queue', () => {
   });
 
   it('includes the description when given', () => {
-    notifyError('Could not delete this group', { afterNavigation: true, description: 'Try again.' });
+    notifyError('Could not delete this group', {
+      afterNavigation: true,
+      description: 'Try again.',
+    });
     const raw = JSON.parse(sessionStorage.getItem(PENDING_TOASTS_KEY)!);
-    expect(raw).toEqual([{ kind: 'error', title: 'Could not delete this group', description: 'Try again.' }]);
+    expect(raw).toEqual([
+      { kind: 'error', title: 'Could not delete this group', description: 'Try again.' },
+    ]);
   });
 
   it('appends to an existing queue rather than overwriting it', () => {
@@ -96,7 +110,13 @@ describe('afterNavigation: writing to the queue', () => {
     for (let i = 1; i <= 6; i += 1) notifySuccess(`Toast ${i}`, { afterNavigation: true });
     const raw = JSON.parse(sessionStorage.getItem(PENDING_TOASTS_KEY)!);
     expect(raw).toHaveLength(5);
-    expect(raw.map((e: { title: string }) => e.title)).toEqual(['Toast 2', 'Toast 3', 'Toast 4', 'Toast 5', 'Toast 6']);
+    expect(raw.map((e: { title: string }) => e.title)).toEqual([
+      'Toast 2',
+      'Toast 3',
+      'Toast 4',
+      'Toast 5',
+      'Toast 6',
+    ]);
   });
 
   it('falls back to firing immediately when sessionStorage is unavailable', () => {
@@ -108,7 +128,9 @@ describe('afterNavigation: writing to the queue', () => {
     } finally {
       spy.mockRestore();
     }
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Saved', type: 'success' }));
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Saved', type: 'success' }),
+    );
   });
 });
 
@@ -120,7 +142,10 @@ describe('drainPendingToasts', () => {
 
     drainPendingToasts();
 
-    expect(toast).toHaveBeenNthCalledWith(1, expect.objectContaining({ title: 'First', type: 'success' }));
+    expect(toast).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ title: 'First', type: 'success' }),
+    );
     expect(toast).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({ title: 'Second', type: 'error', priority: 'high', timeout: 0 }),

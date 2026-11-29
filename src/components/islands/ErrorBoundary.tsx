@@ -42,10 +42,7 @@ interface ErrorBoundaryState {
  *     <IssuesListInner />
  *   </ErrorBoundary>
  */
-export default class ErrorBoundary extends React.Component<
-  ErrorBoundaryProps,
-  ErrorBoundaryState
-> {
+export default class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { error: null, reportUrl: null };
 
   static getDerivedStateFromError(error: Error): Partial<ErrorBoundaryState> {
@@ -62,9 +59,7 @@ export default class ErrorBoundary extends React.Component<
     // A stale or dropped chunk is fixed by a fresh load: try once before showing anything.
     if (isChunkLoadError(error)) reloadForChunkError();
     const stackFirstLine = info.componentStack?.split('\n')[1]?.trim() ?? '';
-    const componentPath = [this.props.name, stackFirstLine]
-      .filter(Boolean)
-      .join(' › ');
+    const componentPath = [this.props.name, stackFirstLine].filter(Boolean).join(' › ');
 
     const url = buildIssueUrl({
       title: `[bug] ${error.name}: ${error.message}`,
@@ -100,7 +95,9 @@ export default class ErrorBoundary extends React.Component<
           {chunkFailed ? (
             <>
               <p className="font-medium">The app was updated or the connection dropped.</p>
-              <p className="mt-1 text-xs">Reload to load the latest version. Your saved data is not affected.</p>
+              <p className="mt-1 text-xs">
+                Reload to load the latest version. Your saved data is not affected.
+              </p>
             </>
           ) : (
             <>
@@ -110,11 +107,19 @@ export default class ErrorBoundary extends React.Component<
           )}
           <div className="flex flex-wrap gap-2">
             {chunkFailed ? (
-              <button type="button" className={buttonClass} onClick={() => window.location.reload()}>
+              <button
+                type="button"
+                className={buttonClass}
+                onClick={() => window.location.reload()}
+              >
                 Reload
               </button>
             ) : (
-              <button type="button" className={buttonClass} onClick={() => this.setState({ error: null, reportUrl: null })}>
+              <button
+                type="button"
+                className={buttonClass}
+                onClick={() => this.setState({ error: null, reportUrl: null })}
+              >
                 Try again
               </button>
             )}

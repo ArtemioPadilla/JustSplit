@@ -39,7 +39,10 @@ const MAX_IDS_PER_CALL = 200;
 export async function byIds(ids: string[]): Promise<PublicProfileRow[]> {
   if (ids.length === 0) return [];
   const chunks: string[][] = [];
-  for (let i = 0; i < ids.length; i += MAX_IDS_PER_CALL) chunks.push(ids.slice(i, i + MAX_IDS_PER_CALL));
-  const results = await Promise.all(chunks.map((chunk) => rpc('find_profiles_by_ids', { ids: chunk })));
+  for (let i = 0; i < ids.length; i += MAX_IDS_PER_CALL)
+    chunks.push(ids.slice(i, i + MAX_IDS_PER_CALL));
+  const results = await Promise.all(
+    chunks.map((chunk) => rpc('find_profiles_by_ids', { ids: chunk })),
+  );
   return results.flat();
 }

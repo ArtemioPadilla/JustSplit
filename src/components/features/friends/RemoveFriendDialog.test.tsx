@@ -6,7 +6,14 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RemoveFriendDialog } from './RemoveFriendDialog';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 /**
  * Plan B13: the Friends section's Remove-with-confirm — a Base UI Dialog,
@@ -21,7 +28,10 @@ import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLi
 const { remove } = vi.hoisted(() => ({ remove: vi.fn() }));
 vi.mock('@/lib/data/repos/friendships', () => ({ remove }));
 
-const { notifySuccess, notifyError } = vi.hoisted(() => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
+const { notifySuccess, notifyError } = vi.hoisted(() => ({
+  notifySuccess: vi.fn(),
+  notifyError: vi.fn(),
+}));
 vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 
 function renderDialog() {

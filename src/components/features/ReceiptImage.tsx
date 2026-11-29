@@ -14,7 +14,10 @@ import { cn } from '@/lib/utils';
  * `UserAvatar` follow-up) — this component is now just that hook plus the
  * loading/error UI below.
  */
-export interface ReceiptImageProps extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'src' | 'alt'> {
+export interface ReceiptImageProps extends Omit<
+  React.ImgHTMLAttributes<HTMLImageElement>,
+  'src' | 'alt'
+> {
   /** The object path stored on the row, e.g. `expenses/{id}/{uuid}.jpg`. */
   path: string;
   /** Required — the receipt's accessible description (never decorative). */
@@ -23,7 +26,13 @@ export interface ReceiptImageProps extends Omit<React.ImgHTMLAttributes<HTMLImag
   expiresInSeconds?: number;
 }
 
-export function ReceiptImage({ path, alt, expiresInSeconds, className, ...imgProps }: ReceiptImageProps) {
+export function ReceiptImage({
+  path,
+  alt,
+  expiresInSeconds,
+  className,
+  ...imgProps
+}: ReceiptImageProps) {
   const state = useSignedUrl(path, expiresInSeconds);
 
   if (state.status === 'loading' || state.status === 'idle') {
@@ -52,5 +61,14 @@ export function ReceiptImage({ path, alt, expiresInSeconds, className, ...imgPro
   }
 
   // Lazy + async by default: thumbnails below the fold must not pull a full-size receipt each (B21k).
-  return <img src={state.url} alt={alt} className={className} loading="lazy" decoding="async" {...imgProps} />;
+  return (
+    <img
+      src={state.url}
+      alt={alt}
+      className={className}
+      loading="lazy"
+      decoding="async"
+      {...imgProps}
+    />
+  );
 }

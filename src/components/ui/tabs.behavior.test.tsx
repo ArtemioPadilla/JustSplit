@@ -36,9 +36,6 @@ describe('Tabs (behavior)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Password' }));
     expect(screen.getByText('Password panel')).toBeVisible();
     expect(screen.queryByText('Account panel')).toBeNull();
-    expect(screen.getByRole('tab', { name: 'Password' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expect(screen.getByRole('tab', { name: 'Password' })).toHaveAttribute('aria-selected', 'true');
   });
 });

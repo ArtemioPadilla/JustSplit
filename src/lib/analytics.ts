@@ -24,8 +24,7 @@ type Provider = 'plausible' | 'umami';
 const PROVIDER = ((import.meta.env.PUBLIC_ANALYTICS_PROVIDER as string | undefined) ??
   'plausible') as Provider;
 const DOMAIN = (import.meta.env.PUBLIC_ANALYTICS_DOMAIN as string | undefined) ?? '';
-const SCRIPT_OVERRIDE =
-  (import.meta.env.PUBLIC_ANALYTICS_SCRIPT_URL as string | undefined) ?? '';
+const SCRIPT_OVERRIDE = (import.meta.env.PUBLIC_ANALYTICS_SCRIPT_URL as string | undefined) ?? '';
 // Use flags.analytics (asBool) so '1'/'on'/'yes' also enable analytics,
 // consistent with every other flag in this codebase.
 const ENABLED = flags.analytics;

@@ -39,7 +39,9 @@ function randomUUID(): string {
     const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   }
-  throw new Error('storage.ts needs globalThis.crypto (Node 20+, a browser, or Cloudflare workerd).');
+  throw new Error(
+    'storage.ts needs globalThis.crypto (Node 20+, a browser, or Cloudflare workerd).',
+  );
 }
 
 export function receiptPath(expenseId: string, id: string = randomUUID()): string {
@@ -79,7 +81,9 @@ interface DecodedImage {
 export interface CanvasLike {
   width: number;
   height: number;
-  getContext(id: '2d'): { drawImage(image: unknown, dx: number, dy: number, dw: number, dh: number): void } | null;
+  getContext(
+    id: '2d',
+  ): { drawImage(image: unknown, dx: number, dy: number, dw: number, dh: number): void } | null;
   convertToBlob?(opts: { type: string; quality: number }): Promise<Blob>;
   toBlob?(callback: (blob: Blob | null) => void, type: string, quality: number): void;
 }
@@ -92,7 +96,8 @@ export interface ResizeImageDeps {
 }
 
 function defaultCreateCanvas(width: number, height: number): CanvasLike {
-  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(width, height) as unknown as CanvasLike;
+  if (typeof OffscreenCanvas !== 'undefined')
+    return new OffscreenCanvas(width, height) as unknown as CanvasLike;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -106,7 +111,11 @@ function canvasToBlob(canvas: CanvasLike, type: string, quality: number): Promis
       reject(new Error('resizeImage: canvas supports neither convertToBlob nor toBlob'));
       return;
     }
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('resizeImage: toBlob produced no blob'))), type, quality);
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('resizeImage: toBlob produced no blob'))),
+      type,
+      quality,
+    );
   });
 }
 
@@ -123,7 +132,8 @@ const QUALITY_STEP = 0.1;
  */
 export async function resizeImage(file: Blob, deps: ResizeImageDeps = {}): Promise<Blob> {
   const createBitmap = deps.createImageBitmap ?? globalThis.createImageBitmap?.bind(globalThis);
-  if (!createBitmap) throw new Error('resizeImage needs createImageBitmap (inject it outside a browser)');
+  if (!createBitmap)
+    throw new Error('resizeImage needs createImageBitmap (inject it outside a browser)');
   const createCanvas = deps.createCanvas ?? defaultCreateCanvas;
 
   const image = await createBitmap(file);
@@ -158,7 +168,11 @@ export interface UploadDeps {
  * insert policy on `storage.objects` looks it up by id). Resizes
  * client-side first.
  */
-export async function uploadReceipt(expenseId: string, file: Blob, deps: UploadDeps = {}): Promise<string> {
+export async function uploadReceipt(
+  expenseId: string,
+  file: Blob,
+  deps: UploadDeps = {},
+): Promise<string> {
   assertOnline(); // plan B19c: refuse before any storage call (ADR 0015)
   const resize = deps.resize ?? resizeImage;
   const resized = await resize(file);
@@ -180,7 +194,11 @@ export async function uploadReceipt(expenseId: string, file: Blob, deps: UploadD
  * (e.g. a stale prop, a query param): it re-derives the true uid from the
  * live session (`auth.getUser()`) and compares.
  */
-export async function uploadAvatar(uid: string, file: Blob, deps: UploadDeps = {}): Promise<string> {
+export async function uploadAvatar(
+  uid: string,
+  file: Blob,
+  deps: UploadDeps = {},
+): Promise<string> {
   assertOnline(); // plan B19c: refuse before any storage call (ADR 0015)
   const client = requireSupabase();
   const { data, error: sessionError } = await client.auth.getUser();
@@ -197,7 +215,9 @@ export async function uploadAvatar(uid: string, file: Blob, deps: UploadDeps = {
   const resize = deps.resize ?? resizeImage;
   const resized = await resize(file);
   const path = avatarPath(uid);
-  const { error } = await client.storage.from(RECEIPTS_BUCKET).upload(path, resized, { contentType: JPEG_MIME_TYPE });
+  const { error } = await client.storage
+    .from(RECEIPTS_BUCKET)
+    .upload(path, resized, { contentType: JPEG_MIME_TYPE });
   if (error) throw error;
   return path;
 }
@@ -229,10 +249,14 @@ export async function removeReceipts(expenseId: string): Promise<void> {
     if (removeError) throw removeError;
     const removedCount = removed?.length ?? 0;
     if (removedCount < paths.length) {
-      throw new Error(`removeReceipts(${expenseId}): removed ${removedCount} of ${paths.length} objects; refusing to continue`);
+      throw new Error(
+        `removeReceipts(${expenseId}): removed ${removedCount} of ${paths.length} objects; refusing to continue`,
+      );
     }
   }
-  throw new Error(`removeReceipts(${expenseId}): folder not empty after ${MAX_REMOVE_ROUNDS} rounds`);
+  throw new Error(
+    `removeReceipts(${expenseId}): folder not empty after ${MAX_REMOVE_ROUNDS} rounds`,
+  );
 }
 
 /** Shared single-path removal — `removeAvatar`/`removeReceiptObject` differ only in name/doc, not behavior. */
@@ -290,11 +314,16 @@ function cacheMarginMs(expiresInSeconds: number): number {
  * A signed URL for `path` in the `receipts` bucket, cached in memory until
  * shortly before the URL itself expires (`cacheMarginMs`).
  */
-export async function signedUrl(path: string, expiresInSeconds: number = SIGNED_URL_TTL_SECONDS_DEFAULT): Promise<string> {
+export async function signedUrl(
+  path: string,
+  expiresInSeconds: number = SIGNED_URL_TTL_SECONDS_DEFAULT,
+): Promise<string> {
   const cached = signedUrlCache.get(path);
   if (cached && cached.expiresAt > Date.now()) return cached.url;
 
-  const { data, error } = await requireSupabase().storage.from(RECEIPTS_BUCKET).createSignedUrl(path, expiresInSeconds);
+  const { data, error } = await requireSupabase()
+    .storage.from(RECEIPTS_BUCKET)
+    .createSignedUrl(path, expiresInSeconds);
   if (error || !data) throw error ?? new Error(`signedUrl: no URL returned for "${path}"`);
 
   signedUrlCache.set(path, {

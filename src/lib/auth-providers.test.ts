@@ -11,9 +11,12 @@ describe('resolveGoogleSignIn', () => {
     expect(resolveGoogleSignIn('true')).toBe(true);
   });
 
-  it.each([undefined, '', 'false', 'TRUE', 'True', '1', 'yes', 'on', ' true', 'true '])('is off for %j (anything else means off)', (value) => {
-    expect(resolveGoogleSignIn(value)).toBe(false);
-  });
+  it.each([undefined, '', 'false', 'TRUE', 'True', '1', 'yes', 'on', ' true', 'true '])(
+    'is off for %j (anything else means off)',
+    (value) => {
+      expect(resolveGoogleSignIn(value)).toBe(false);
+    },
+  );
 });
 
 describe('isGoogleSignInEnabled', () => {

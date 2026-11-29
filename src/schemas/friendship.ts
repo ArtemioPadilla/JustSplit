@@ -13,7 +13,9 @@ const FriendshipShapeSchema = z.object({
   // `.refine()` (not `.length()`) so the inferred TS type stays `string[]`
   // rather than a fixed-length tuple — the DB enforces the real invariant
   // (`friendships_two_distinct_users`, `cardinality(users) = 2`).
-  users: z.array(z.string()).refine((users) => users.length === 2, 'a friendship has exactly two users'),
+  users: z
+    .array(z.string())
+    .refine((users) => users.length === 2, 'a friendship has exactly two users'),
   status: z.enum(['pending', 'accepted', 'rejected']),
   requestedBy: z.string(),
   createdAt: z.string(),
@@ -31,7 +33,9 @@ type _FriendshipShape = z.infer<typeof FriendshipShapeSchema>;
  * `Friendship` shape.
  */
 type _ExpectTrue<T extends true> = T;
-export type _UniversalFriendshipCovered = _ExpectTrue<UniversalFriendship extends Omit<_FriendshipShape, 'updatedAt'> ? true : false>;
+export type _UniversalFriendshipCovered = _ExpectTrue<
+  UniversalFriendship extends Omit<_FriendshipShape, 'updatedAt'> ? true : false
+>;
 
 export const CreateFriendshipInputSchema = FriendshipSchema.omit({
   id: true,

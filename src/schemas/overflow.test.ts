@@ -34,11 +34,19 @@ function overflowKeysOf(keys: string[], columns: string[]): string[] {
 describe('write-input overflow key set (plan B3, spec D9/D10)', () => {
   const columnsByTable = readMigrationColumns();
 
-  it('parses columns for exactly the SchemaMap\'s collections from the migration', () => {
+  it("parses columns for exactly the SchemaMap's collections from the migration", () => {
     expect(Object.keys(columnsByTable).sort()).toEqual(Object.keys(schemaMap).sort());
     // Sanity check the parser against a table we know by heart.
     expect(columnsByTable.expenses).toEqual(
-      expect.arrayContaining(['id', 'group_id', 'paid_by', 'split_type', 'member_ids', 'created_by', 'extra']),
+      expect.arrayContaining([
+        'id',
+        'group_id',
+        'paid_by',
+        'split_type',
+        'member_ids',
+        'created_by',
+        'extra',
+      ]),
     );
   });
 
@@ -48,7 +56,7 @@ describe('write-input overflow key set (plan B3, spec D9/D10)', () => {
     expect(OVERFLOW_KEYS.settlements).toContain('expenseIds');
   });
 
-  it('OVERFLOW_KEYS declares exactly the SchemaMap\'s collections', () => {
+  it("OVERFLOW_KEYS declares exactly the SchemaMap's collections", () => {
     expect(Object.keys(OVERFLOW_KEYS).sort()).toEqual(Object.keys(schemaMap).sort());
   });
 
@@ -60,13 +68,16 @@ describe('write-input overflow key set (plan B3, spec D9/D10)', () => {
     ['friendships', CreateFriendshipInputSchema],
   ];
 
-  it.each(cases)('%s: write-input keys with no column equal the declared overflow list', (collection, schema) => {
-    const columns = columnsByTable[collection];
-    expect(columns).toBeDefined();
+  it.each(cases)(
+    '%s: write-input keys with no column equal the declared overflow list',
+    (collection, schema) => {
+      const columns = columnsByTable[collection];
+      expect(columns).toBeDefined();
 
-    const computed = overflowKeysOf(inputKeys(schema), columns).sort();
-    const declared = [...OVERFLOW_KEYS[collection]].sort();
+      const computed = overflowKeysOf(inputKeys(schema), columns).sort();
+      const declared = [...OVERFLOW_KEYS[collection]].sort();
 
-    expect(computed).toEqual(declared);
-  });
+      expect(computed).toEqual(declared);
+    },
+  );
 });

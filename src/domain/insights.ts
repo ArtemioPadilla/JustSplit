@@ -38,11 +38,25 @@ export function fromDisplayConversion(conversion: {
   unavailable: readonly string[];
 }): InsightConvert {
   const unavailable = new Set(conversion.unavailable.map((code) => code.toUpperCase()));
-  return (amount, currency) => (unavailable.has(currency.toUpperCase()) ? null : conversion.convert(amount, currency));
+  return (amount, currency) =>
+    unavailable.has(currency.toUpperCase()) ? null : conversion.convert(amount, currency);
 }
 
 const UNCATEGORIZED = 'Uncategorized';
-const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_LABELS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 const MAX_MONTHS = 12;
 /** Safety cap on a trip's day range so a typo'd end date cannot build a huge array. */
 const MAX_TRIP_DAYS = 366;
@@ -88,7 +102,11 @@ export interface ShareByCategory {
 }
 
 /** The viewer's share grouped by the free-string category (missing → 'Uncategorized'), largest first. */
-export function shareByCategory(expenses: readonly Expense[], uid: string, convert: InsightConvert): ShareByCategory {
+export function shareByCategory(
+  expenses: readonly Expense[],
+  uid: string,
+  convert: InsightConvert,
+): ShareByCategory {
   const totals = new Map<string, number>();
   const missingRate: Expense[] = [];
 
@@ -148,12 +166,20 @@ export function monthlyShare(
 ): MonthlyShare {
   const now = options.now ?? new Date();
   const requested = Math.floor(options.months ?? MAX_MONTHS);
-  const count = Math.min(MAX_MONTHS, Math.max(1, Number.isFinite(requested) ? requested : MAX_MONTHS));
+  const count = Math.min(
+    MAX_MONTHS,
+    Math.max(1, Number.isFinite(requested) ? requested : MAX_MONTHS),
+  );
 
   const months: MonthShare[] = [];
   for (let i = count - 1; i >= 0; i -= 1) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    months.push({ monthKey: monthKeyOf(d), month: `${MONTH_LABELS[d.getMonth()]} ${d.getFullYear()}`, total: 0, count: 0 });
+    months.push({
+      monthKey: monthKeyOf(d),
+      month: `${MONTH_LABELS[d.getMonth()]} ${d.getFullYear()}`,
+      total: 0,
+      count: 0,
+    });
   }
   const byKey = new Map(months.map((m) => [m.monthKey, m]));
   const raw = new Map<string, number>();
@@ -209,7 +235,11 @@ export interface TripDaily {
  * person. Only expenses with `eventId === event.id` count. An event with no
  * start date has no days.
  */
-export function tripDaily(expenses: readonly Expense[], event: Event, convert: InsightConvert): TripDaily {
+export function tripDaily(
+  expenses: readonly Expense[],
+  event: Event,
+  convert: InsightConvert,
+): TripDaily {
   const missingRate: Expense[] = [];
   const outsideRange: Expense[] = [];
   const start = event.startDate ?? event.date;

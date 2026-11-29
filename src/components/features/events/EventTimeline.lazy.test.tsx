@@ -17,8 +17,24 @@ const loads = vi.hoisted(() => ({ count: 0 }));
 
 const EVENT = { startDate: '2023-06-01', endDate: '2023-06-10' };
 const EXPENSES = [
-  { id: 'e1', description: 'Taxi', amount: 10, currency: 'USD', date: '2023-06-02', paidBy: 'u1', settledAt: null },
-  { id: 'e2', description: 'Lunch', amount: 20, currency: 'USD', date: '2023-06-08', paidBy: 'u1', settledAt: null },
+  {
+    id: 'e1',
+    description: 'Taxi',
+    amount: 10,
+    currency: 'USD',
+    date: '2023-06-02',
+    paidBy: 'u1',
+    settledAt: null,
+  },
+  {
+    id: 'e2',
+    description: 'Lunch',
+    amount: 20,
+    currency: 'USD',
+    date: '2023-06-08',
+    paidBy: 'u1',
+    settledAt: null,
+  },
 ];
 
 async function fresh() {
@@ -33,7 +49,14 @@ async function fresh() {
   });
   const { EventTimeline } = await import('./EventTimeline');
   return render(
-    <EventTimeline event={EVENT} expenses={EXPENSES} users={{ u1: 'Ana' }} convert={(a) => a} currency="USD" onNavigate={() => {}} />,
+    <EventTimeline
+      event={EVENT}
+      expenses={EXPENSES}
+      users={{ u1: 'Ana' }}
+      convert={(a) => a}
+      currency="USD"
+      onNavigate={() => {}}
+    />,
   );
 }
 
@@ -58,15 +81,20 @@ describe('EventTimeline marker chunk (B19b)', () => {
     ['hovering', async (el: HTMLElement) => void (await userEvent.hover(el))],
     ['focusing', async (el: HTMLElement) => void act(() => el.focus())],
     ['touching', async (el: HTMLElement) => void fireEvent.touchStart(el)],
-  ])('loads the chunk on %s a marker, and that marker becomes the real one with the same name', async (_name, interact) => {
-    await fresh();
-    const [marker] = screen.getAllByTestId('timeline-marker');
-    const name = marker!.getAttribute('aria-label');
-    await interact(marker!);
+  ])(
+    'loads the chunk on %s a marker, and that marker becomes the real one with the same name',
+    async (_name, interact) => {
+      await fresh();
+      const [marker] = screen.getAllByTestId('timeline-marker');
+      const name = marker!.getAttribute('aria-label');
+      await interact(marker!);
 
-    await waitFor(() => expect(screen.getByTestId('real-marker')).toHaveAttribute('aria-label', name));
-    expect(loads.count).toBe(1);
-  });
+      await waitFor(() =>
+        expect(screen.getByTestId('real-marker')).toHaveAttribute('aria-label', name),
+      );
+      expect(loads.count).toBe(1);
+    },
+  );
 
   it('leaves the text list of every expense in place whatever happens to the markers', async () => {
     await fresh();

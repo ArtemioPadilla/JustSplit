@@ -7,7 +7,14 @@ import userEvent from '@testing-library/user-event';
 import type { AuthUser } from '@cyber-eco/types';
 import { $profile, $user } from '@/stores/session';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 /**
  * `ProfileForm` (plan B15, risk:high) — the profile island's name/phone/
@@ -19,7 +26,12 @@ import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLi
  * the currency keeps `phoneNumber`, both through `buildPreferencesPatch`.
  */
 vi.mock('./AvatarUploadField', () => ({
-  AvatarUploadField: (props: { uid: string; name: string; avatarPath: string | null | undefined; write?: { canWrite: boolean } }) => (
+  AvatarUploadField: (props: {
+    uid: string;
+    name: string;
+    avatarPath: string | null | undefined;
+    write?: { canWrite: boolean };
+  }) => (
     <div
       data-testid="avatar-upload-field"
       data-uid={props.uid}
@@ -41,7 +53,12 @@ vi.mock('@/components/features/currency/CurrencySelector', () => ({
   }) => (
     <div>
       <label htmlFor={props.id}>{props.label}</label>
-      <select id={props.id} value={props.value} onChange={(e) => props.onChange(e.target.value)} {...props.write?.blocked}>
+      <select
+        id={props.id}
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+        {...props.write?.blocked}
+      >
         <option value="USD">USD</option>
         <option value="EUR">EUR</option>
       </select>
@@ -55,7 +72,10 @@ vi.mock('@/stores/auth', async (importOriginal) => {
   return { ...actual, updateProfile };
 });
 
-const { notifySuccess, notifyError } = vi.hoisted(() => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
+const { notifySuccess, notifyError } = vi.hoisted(() => ({
+  notifySuccess: vi.fn(),
+  notifyError: vi.fn(),
+}));
 vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 
 const { atom } = await import('nanostores');
@@ -64,7 +84,13 @@ vi.mock('@/stores/preferences', () => ({ $preferredCurrency }));
 
 const { ProfileForm } = await import('./ProfileForm');
 
-const USER: AuthUser = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
+const USER: AuthUser = {
+  uid: 'u1',
+  email: 'ana@example.com',
+  displayName: 'Ana',
+  photoURL: null,
+  emailVerified: true,
+};
 
 function baseProfile(overrides: Record<string, unknown> = {}) {
   return {
@@ -132,7 +158,9 @@ describe('ProfileForm', () => {
   });
 
   it('saving the phone keeps the existing preferredCurrency (preferences-merge bug guard)', async () => {
-    $profile.set(baseProfile({ preferences: { preferredCurrency: 'EUR', phoneNumber: '555-0100' } }));
+    $profile.set(
+      baseProfile({ preferences: { preferredCurrency: 'EUR', phoneNumber: '555-0100' } }),
+    );
     const user = userEvent.setup();
     render(<ProfileForm />);
 
@@ -149,7 +177,9 @@ describe('ProfileForm', () => {
   });
 
   it('saving the currency keeps the existing phone number (preferences-merge bug guard)', async () => {
-    $profile.set(baseProfile({ preferences: { preferredCurrency: 'USD', phoneNumber: '555-0100' } }));
+    $profile.set(
+      baseProfile({ preferences: { preferredCurrency: 'USD', phoneNumber: '555-0100' } }),
+    );
     const user = userEvent.setup();
     render(<ProfileForm />);
 
@@ -220,7 +250,9 @@ describe('ProfileForm — offline (plan B19c)', () => {
     const user = userEvent.setup();
     render(<ProfileForm />);
     await user.click(screen.getByRole('button', { name: /save changes/i }));
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith('Could not update your profile. Please try again.'));
+    await waitFor(() =>
+      expect(notifyError).toHaveBeenCalledWith('Could not update your profile. Please try again.'),
+    );
     expect(notifySuccess).not.toHaveBeenCalled();
   });
 

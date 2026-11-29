@@ -1,6 +1,6 @@
 name: Question
 description: Ask a question about JustSplit or its Inceptor-based workflow
-labels: ["question"]
+labels: ['question']
 body:
   - type: textarea
     id: question

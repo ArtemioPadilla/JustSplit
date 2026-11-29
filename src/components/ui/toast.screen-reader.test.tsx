@@ -31,7 +31,8 @@ afterEach(() => {
 
 // Base UI hides the close button from assistive technology (aria-hidden) until the viewport is expanded by
 // hover or focus, so it is found by its label, not by role.
-const dismissButtons = () => Array.from(document.querySelectorAll<HTMLElement>('button[aria-label="Dismiss notification"]'));
+const dismissButtons = () =>
+  Array.from(document.querySelectorAll<HTMLElement>('button[aria-label="Dismiss notification"]'));
 
 const mount = async () => {
   render(<Toaster />);
@@ -48,7 +49,10 @@ describe('a success toast', () => {
     const log = await announcements.settled();
 
     expect(log).toHaveLength(1);
-    expect(log[0]).toMatchObject({ politeness: 'polite', text: expect.stringContaining('Expense saved') });
+    expect(log[0]).toMatchObject({
+      politeness: 'polite',
+      text: expect.stringContaining('Expense saved'),
+    });
     expect(log[0]!.text).toContain('Tacos was added.');
     expect(announcements.problems()).toEqual([]);
   });
@@ -78,7 +82,10 @@ describe('an error toast', () => {
     const log = await announcements.settled();
 
     expect(log).toHaveLength(1);
-    expect(log[0]).toMatchObject({ politeness: 'assertive', text: 'Could not save this expense. Please try again.' });
+    expect(log[0]).toMatchObject({
+      politeness: 'assertive',
+      text: 'Could not save this expense. Please try again.',
+    });
     expect(announcements.problems()).toEqual([]);
   });
 
@@ -110,7 +117,10 @@ describe('re-announcing', () => {
     await screen.findAllByText('Could not remove this receipt.');
     const log = await announcements.settled();
 
-    expect(log.map((entry) => entry.text)).toEqual(['Expense saved', 'Could not remove this receipt.']);
+    expect(log.map((entry) => entry.text)).toEqual([
+      'Expense saved',
+      'Could not remove this receipt.',
+    ]);
     expect(announcements.problems()).toEqual([]);
   });
 

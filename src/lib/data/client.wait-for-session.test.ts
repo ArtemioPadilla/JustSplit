@@ -26,7 +26,9 @@ describe('waitForSession() (plan B4)', () => {
 
   it('reports no session and the exchange error', async () => {
     const error = new Error('invalid flow state');
-    const client = { auth: { getSession: vi.fn().mockResolvedValue({ data: { session: null }, error }) } } as unknown as SupabaseClient;
+    const client = {
+      auth: { getSession: vi.fn().mockResolvedValue({ data: { session: null }, error }) },
+    } as unknown as SupabaseClient;
     await expect(waitForSession(client)).resolves.toEqual({ signedIn: false, error });
   });
 

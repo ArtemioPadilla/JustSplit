@@ -39,20 +39,28 @@ export function parseSettlementsScope(search: string): SettlementsRoute {
  * policy requires the creator to be a party, so only they are offered "Record
  * payment". Denies by default: no viewer means no party (never `!== …`).
  */
-export function isParty(suggestion: { fromUser: string; toUser: string }, uid: string | undefined): boolean {
+export function isParty(
+  suggestion: { fromUser: string; toUser: string },
+  uid: string | undefined,
+): boolean {
   if (!uid) return false;
   return suggestion.fromUser === uid || suggestion.toUser === uid;
 }
 
 /** The viewer's own suggestions first; each group keeps its incoming (greedy) order. */
-export function viewerFirst<T extends { fromUser: string; toUser: string }>(suggestions: readonly T[], uid: string | undefined): T[] {
+export function viewerFirst<T extends { fromUser: string; toUser: string }>(
+  suggestions: readonly T[],
+  uid: string | undefined,
+): T[] {
   const mine = suggestions.filter((suggestion) => isParty(suggestion, uid));
   const others = suggestions.filter((suggestion) => !isParty(suggestion, uid));
   return [...mine, ...others];
 }
 
 /** Newest first: `date` is a calendar date (`YYYY-MM-DD`), so strings compare; ties fall back to `createdAt`. */
-export function newestFirst<T extends { date: string; createdAt: string }>(rows: readonly T[]): T[] {
+export function newestFirst<T extends { date: string; createdAt: string }>(
+  rows: readonly T[],
+): T[] {
   return [...rows].sort((a, b) => {
     if (a.date !== b.date) return a.date < b.date ? 1 : -1;
     if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
@@ -67,7 +75,10 @@ export type BalanceEntry = { userId: string; amount: number };
  * positive amounts, largest first. Anyone within a cent of zero is settled up
  * and appears in neither list.
  */
-export function splitBalances(balances: Record<string, number>): { owes: BalanceEntry[]; owed: BalanceEntry[] } {
+export function splitBalances(balances: Record<string, number>): {
+  owes: BalanceEntry[];
+  owed: BalanceEntry[];
+} {
   const owes: BalanceEntry[] = [];
   const owed: BalanceEntry[] = [];
   for (const [userId, balance] of Object.entries(balances)) {
@@ -75,7 +86,8 @@ export function splitBalances(balances: Record<string, number>): { owes: Balance
     if (balance < 0) owes.push({ userId, amount: -balance });
     else owed.push({ userId, amount: balance });
   }
-  const bySize = (a: BalanceEntry, b: BalanceEntry) => b.amount - a.amount || (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0);
+  const bySize = (a: BalanceEntry, b: BalanceEntry) =>
+    b.amount - a.amount || (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0);
   return { owes: owes.sort(bySize), owed: owed.sort(bySize) };
 }
 
@@ -89,10 +101,18 @@ export function exceedsOwed(entered: number, owed: number): boolean {
  * debt in the one currency it was made in, set when that differs from the display currency (plan B21d): the payment is
  * recorded in it, so it settles exactly whatever the exchange rate does later.
  */
-export type PairwiseSuggestion = { fromUser: string; toUser: string; amount: number; native?: { amount: number; currency: string } };
+export type PairwiseSuggestion = {
+  fromUser: string;
+  toUser: string;
+  amount: number;
+  native?: { amount: number; currency: string };
+};
 
 /** The one currency shared by every expense and settlement given, or `null` when they differ or there are none. */
-export function singleCurrency(expenses: readonly { currency: string }[], settlements: readonly { currency: string }[]): string | null {
+export function singleCurrency(
+  expenses: readonly { currency: string }[],
+  settlements: readonly { currency: string }[],
+): string | null {
   const rows = [...expenses, ...settlements];
   const first = rows[0]?.currency;
   if (first === undefined) return null;
@@ -107,21 +127,42 @@ export function singleCurrency(expenses: readonly { currency: string }[], settle
  * them, so both compute the same number, and it is the number the dashboard
  * shows. Largest first, ties by the other person's id.
  */
-export function pairwiseSuggestions(balances: readonly PersonBalance[], viewerId: string): PairwiseSuggestion[] {
+export function pairwiseSuggestions(
+  balances: readonly PersonBalance[],
+  viewerId: string,
+): PairwiseSuggestion[] {
   return balances
     .filter((entry) => Math.abs(entry.balance) >= BALANCE_TOLERANCE)
     .map<PairwiseSuggestion & { other: string }>((entry) => {
-      const native = entry.native && { amount: Math.abs(entry.native.amount), currency: entry.native.currency };
+      const native = entry.native && {
+        amount: Math.abs(entry.native.amount),
+        currency: entry.native.currency,
+      };
       return entry.balance > 0
-        ? { fromUser: entry.userId, toUser: viewerId, amount: entry.balance, ...(native ? { native } : {}), other: entry.userId }
-        : { fromUser: viewerId, toUser: entry.userId, amount: -entry.balance, ...(native ? { native } : {}), other: entry.userId };
+        ? {
+            fromUser: entry.userId,
+            toUser: viewerId,
+            amount: entry.balance,
+            ...(native ? { native } : {}),
+            other: entry.userId,
+          }
+        : {
+            fromUser: viewerId,
+            toUser: entry.userId,
+            amount: -entry.balance,
+            ...(native ? { native } : {}),
+            other: entry.userId,
+          };
     })
     .sort((a, b) => b.amount - a.amount || (a.other < b.other ? -1 : a.other > b.other ? 1 : 0))
     .map(({ other: _other, ...suggestion }) => suggestion);
 }
 
 /** The same pairwise balances as two lists for the Balances tab: people the viewer owes, and people who owe the viewer. */
-export function pairwiseLists(balances: readonly PersonBalance[]): { youOwe: BalanceEntry[]; oweYou: BalanceEntry[] } {
+export function pairwiseLists(balances: readonly PersonBalance[]): {
+  youOwe: BalanceEntry[];
+  oweYou: BalanceEntry[];
+} {
   const youOwe: BalanceEntry[] = [];
   const oweYou: BalanceEntry[] = [];
   for (const entry of balances) {
@@ -129,7 +170,8 @@ export function pairwiseLists(balances: readonly PersonBalance[]): { youOwe: Bal
     if (entry.balance < 0) youOwe.push({ userId: entry.userId, amount: -entry.balance });
     else oweYou.push({ userId: entry.userId, amount: entry.balance });
   }
-  const bySize = (a: BalanceEntry, b: BalanceEntry) => b.amount - a.amount || (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0);
+  const bySize = (a: BalanceEntry, b: BalanceEntry) =>
+    b.amount - a.amount || (a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0);
   return { youOwe: youOwe.sort(bySize), oweYou: oweYou.sort(bySize) };
 }
 
@@ -183,12 +225,16 @@ export function recordingRoute(input: {
     if (links) linking.push(expense.eventId ?? null);
   }
   for (const settlement of input.settlements) {
-    if ((settlement.fromUserId === v && settlement.toUserId === p) || (settlement.fromUserId === p && settlement.toUserId === v)) {
+    if (
+      (settlement.fromUserId === v && settlement.toUserId === p) ||
+      (settlement.fromUserId === p && settlement.toUserId === v)
+    ) {
       linking.push(settlement.eventId ?? null);
     }
   }
 
   const eventIds = Array.from(new Set(linking.filter((id): id is string => id !== null))).sort();
-  if (eventIds.length === 1 && linking.every((id) => id === eventIds[0])) return { kind: 'event', eventId: eventIds[0]! };
+  if (eventIds.length === 1 && linking.every((id) => id === eventIds[0]))
+    return { kind: 'event', eventId: eventIds[0]! };
   return { kind: 'from-events', eventIds };
 }

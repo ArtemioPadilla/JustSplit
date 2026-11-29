@@ -43,7 +43,10 @@ describe('resetLocalData', () => {
       'sb-abc123-auth-token': '{"access_token":"x"}',
       'unrelated-app:setting': 'keep-me',
     });
-    registrations = [{ unregister: vi.fn().mockResolvedValue(true) }, { unregister: vi.fn().mockResolvedValue(true) }];
+    registrations = [
+      { unregister: vi.fn().mockResolvedValue(true) },
+      { unregister: vi.fn().mockResolvedValue(true) },
+    ];
     getRegistrations = vi.fn().mockResolvedValue(registrations);
     Object.defineProperty(navigator, 'serviceWorker', {
       configurable: true,
@@ -71,7 +74,7 @@ describe('resetLocalData', () => {
     expect(del).not.toHaveBeenCalledWith('other-app:key');
   });
 
-  it('also removes the auth library\'s persisted logs, which hold the user\'s email, name and id', async () => {
+  it("also removes the auth library's persisted logs, which hold the user's email, name and id", async () => {
     localStorage.setItem('cybereco-auth-logs', '[{"userId":"u1"}]');
     localStorage.setItem('cybereco-auth-metrics', '{}');
     await resetLocalData({ reload });
@@ -96,7 +99,7 @@ describe('resetLocalData', () => {
     expect(registrations[1]!.unregister).toHaveBeenCalledTimes(1);
   });
 
-  it('reloads to withBase(\'/\') as the final step', async () => {
+  it("reloads to withBase('/') as the final step", async () => {
     await resetLocalData({ reload });
     expect(reload).toHaveBeenCalledWith('/');
   });

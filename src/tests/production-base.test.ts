@@ -17,13 +17,22 @@ const read = (p: string) => readFileSync(resolve(ROOT, p), 'utf8');
 describe('production origin and base (plan B20a)', () => {
   it('the canonical origin is https://split.cybere.co, in every place that states it', async () => {
     expect(SITE_ORIGIN).toBe('https://split.cybere.co');
-    const { SITE_ORIGIN: fromConfig } = await import(/* @vite-ignore */ resolve(ROOT, 'site.config.mjs'));
+    const { SITE_ORIGIN: fromConfig } = await import(
+      /* @vite-ignore */ resolve(ROOT, 'site.config.mjs')
+    );
     expect(fromConfig).toBe('https://split.cybere.co');
-    expect(read('public/robots.txt')).toContain('Sitemap: https://split.cybere.co/sitemap-index.xml');
+    expect(read('public/robots.txt')).toContain(
+      'Sitemap: https://split.cybere.co/sitemap-index.xml',
+    );
   });
 
   it('the old github.io origin is gone from the config and the crawler files', () => {
-    for (const f of ['site.config.mjs', 'src/lib/site-meta.ts', 'public/robots.txt', 'astro.config.mjs']) {
+    for (const f of [
+      'site.config.mjs',
+      'src/lib/site-meta.ts',
+      'public/robots.txt',
+      'astro.config.mjs',
+    ]) {
       expect(read(f), f).not.toMatch(/artemiopadilla\.github\.io/);
     }
   });
@@ -34,12 +43,15 @@ describe('production origin and base (plan B20a)', () => {
 
   it('no workflow falls back to a subpath', () => {
     const dir = resolve(ROOT, '.github/workflows');
-    for (const f of readdirSync(dir)) expect(readFileSync(resolve(dir, f), 'utf8'), f).not.toMatch(/'\/JustSplit'|ASTRO_BASE/);
+    for (const f of readdirSync(dir))
+      expect(readFileSync(resolve(dir, f), 'utf8'), f).not.toMatch(/'\/JustSplit'|ASTRO_BASE/);
   });
 
   it('the offline smoke exercises the production base `/`, with an opt-in override for a subpath', () => {
     const src = read('scripts/offline-smoke.mjs');
-    expect(src).toMatch(/const BASE = \(process\.env\.OFFLINE_SMOKE_BASE \|\| '\/'\)\.replace\(\/\\\/\$\/, ''\);/);
+    expect(src).toMatch(
+      /const BASE = \(process\.env\.OFFLINE_SMOKE_BASE \|\| '\/'\)\.replace\(\/\\\/\$\/, ''\);/,
+    );
     expect(src).not.toMatch(/const BASE = '\/JustSplit'/);
   });
 

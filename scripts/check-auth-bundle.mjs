@@ -71,7 +71,9 @@ function chunkGraph(entryFiles) {
     if (!existsSync(path)) continue;
     seen.add(name);
     const src = readFileSync(path, 'utf8');
-    for (const m of src.matchAll(/from"\.\/([A-Za-z0-9._-]+\.js)"|import\(["`]\.\/([A-Za-z0-9._-]+\.js)["`]\)/g)) {
+    for (const m of src.matchAll(
+      /from"\.\/([A-Za-z0-9._-]+\.js)"|import\(["`]\.\/([A-Za-z0-9._-]+\.js)["`]\)/g,
+    )) {
       const dep = m[1] ?? m[2];
       if (dep && !seen.has(dep)) queue.push(dep);
     }
@@ -101,9 +103,13 @@ function measurePageChunks(label, htmlPath, { budgetBytes, graphFn = chunkGraph 
     return;
   }
   const html = readFileSync(htmlPath, 'utf8');
-  const entries = [...html.matchAll(/(?:component-url|renderer-url)="\/_astro\/([A-Za-z0-9._-]+\.js)"/g)].map((m) => m[1]);
+  const entries = [
+    ...html.matchAll(/(?:component-url|renderer-url)="\/_astro\/([A-Za-z0-9._-]+\.js)"/g),
+  ].map((m) => m[1]);
   if (entries.length === 0) {
-    failures.push(`${htmlPath} has no astro-island component-url/renderer-url — did its route island move?`);
+    failures.push(
+      `${htmlPath} has no astro-island component-url/renderer-url — did its route island move?`,
+    );
     return;
   }
   const chunks = graphFn(entries);
@@ -140,12 +146,16 @@ function measurePageChunks(label, htmlPath, { budgetBytes, graphFn = chunkGraph 
   }
 }
 
-measurePageChunks('plan B4 /auth/signin/', join(DIST, 'auth', 'signin', 'index.html'), { budgetBytes: 150 * 1024 });
+measurePageChunks('plan B4 /auth/signin/', join(DIST, 'auth', 'signin', 'index.html'), {
+  budgetBytes: 150 * 1024,
+});
 // Plan B8b: '/' is the first AUTHENTICATED route island (DashboardIsland) —
 // expected to carry @supabase/supabase-js up front, same reasoning as
 // /auth/signin/ above. No established budget for this page yet, so no
 // `budgetBytes` — printed for visibility only.
-measurePageChunks('plan B8b / (DashboardIsland) static-only', join(DIST, 'index.html'), { graphFn: staticGraph });
+measurePageChunks('plan B8b / (DashboardIsland) static-only', join(DIST, 'index.html'), {
+  graphFn: staticGraph,
+});
 
 // ---- 3. Public pages must not load the Supabase SDK up front ------------
 // The header's UserMenuIsland is on every page. It reads Nano Stores only and
@@ -184,7 +194,9 @@ function staticGraph(entryFiles) {
 // `<script type="module" src="...">` tag (e.g. ThemeToggle's hoisted inline
 // script — it's not an island, so it never appears as an astro-island).
 function directEntries(html) {
-  const island = [...html.matchAll(/(?:component-url|renderer-url)="[^"]*\/_astro\/([A-Za-z0-9._-]+\.js)"/g)];
+  const island = [
+    ...html.matchAll(/(?:component-url|renderer-url)="[^"]*\/_astro\/([A-Za-z0-9._-]+\.js)"/g),
+  ];
   const script = [...html.matchAll(/<script[^>]+src="[^"]*\/_astro\/([A-Za-z0-9._-]+\.js)"/g)];
   return [...new Set([...island, ...script].map((m) => m[1]))];
 }
@@ -196,9 +208,13 @@ for (const page of PUBLIC_PAGES) {
   }
   const html = readFileSync(htmlPath, 'utf8');
   const entries = directEntries(html);
-  const heavy = [...staticGraph(entries)].filter((name) => readFileSync(join(ASTRO_DIR, name), 'utf8').includes(SUPABASE_MARKER));
+  const heavy = [...staticGraph(entries)].filter((name) =>
+    readFileSync(join(ASTRO_DIR, name), 'utf8').includes(SUPABASE_MARKER),
+  );
   if (heavy.length > 0) {
-    failures.push(`dist/${page} statically loads @supabase/supabase-js (${heavy.join(', ')}) — public pages must not`);
+    failures.push(
+      `dist/${page} statically loads @supabase/supabase-js (${heavy.join(', ')}) — public pages must not`,
+    );
   } else {
     console.log(`check-auth-bundle: dist/${page} loads no @supabase/supabase-js chunk up front`);
   }
@@ -222,7 +238,9 @@ for (const page of MARKETING_PAGES) {
   const html = readFileSync(htmlPath, 'utf8');
   const islandCount = [...html.matchAll(/<astro-island\b/g)].length;
   if (islandCount > 0) {
-    failures.push(`dist/${page} mounts ${islandCount} <astro-island> element(s) — marketing pages must have no route island`);
+    failures.push(
+      `dist/${page} mounts ${islandCount} <astro-island> element(s) — marketing pages must have no route island`,
+    );
   }
 
   const entries = directEntries(html);
@@ -235,9 +253,13 @@ for (const page of MARKETING_PAGES) {
     if (src.includes(SUPABASE_MARKER) || src.includes(CYBER_ECO_AUTH_MARKER)) offenders.push(name);
   }
   if (offenders.length > 0) {
-    failures.push(`dist/${page} statically loads a Supabase/@cyber-eco chunk (${offenders.join(', ')})`);
+    failures.push(
+      `dist/${page} statically loads a Supabase/@cyber-eco chunk (${offenders.join(', ')})`,
+    );
   }
-  console.log(`check-auth-bundle: dist/${page} has no route island and loads no Supabase/@cyber-eco chunk (${(totalGz / 1024).toFixed(2)} kB gz layout JS)`);
+  console.log(
+    `check-auth-bundle: dist/${page} has no route island and loads no Supabase/@cyber-eco chunk (${(totalGz / 1024).toFixed(2)} kB gz layout JS)`,
+  );
 }
 
 if (failures.length) {

@@ -18,8 +18,14 @@ describe('matchRoute (spec D2, plan B2c)', () => {
   });
 
   it('strips the Pages base path', () => {
-    expect(matchRoute('/JustSplit/groups/g-1', '/JustSplit/')).toEqual({ name: 'group-detail', id: 'g-1' });
-    expect(matchRoute('/JustSplit/expenses/edit/x/', '/JustSplit')).toEqual({ name: 'expense-edit', id: 'x' });
+    expect(matchRoute('/JustSplit/groups/g-1', '/JustSplit/')).toEqual({
+      name: 'group-detail',
+      id: 'g-1',
+    });
+    expect(matchRoute('/JustSplit/expenses/edit/x/', '/JustSplit')).toEqual({
+      name: 'expense-edit',
+      id: 'x',
+    });
   });
 
   it('decodes the id segment', () => {

@@ -30,7 +30,11 @@ import { describe, expect, it } from 'vitest';
 const ROOT = resolve(__dirname, '..', '..');
 const SRC = resolve(ROOT, 'src');
 const ISLANDS_DIR = resolve(SRC, 'components', 'islands');
-const SCAN_DIRS = [resolve(SRC, 'pages'), resolve(SRC, 'layouts'), resolve(SRC, 'components', 'common')];
+const SCAN_DIRS = [
+  resolve(SRC, 'pages'),
+  resolve(SRC, 'layouts'),
+  resolve(SRC, 'components', 'common'),
+];
 
 const EXCLUDED_ISLANDS = new Set(['HydrationCanary']);
 
@@ -90,10 +94,14 @@ describe('every mounted island wraps ErrorBoundary (plan B6)', () => {
   it.each(allMounts.filter((mnt) => !EXCLUDED_ISLANDS.has(mnt.componentName)))(
     '$componentName (mounted from $astroFile) wraps <ErrorBoundary',
     ({ componentName, islandFile }) => {
-      expect(islandFile, `could not resolve an import for <${componentName} client:...>`).not.toBeNull();
-      expect(islandFile, `resolved path is not under src/components/islands/: ${islandFile}`).toMatch(
-        new RegExp(`^${ISLANDS_DIR.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
-      );
+      expect(
+        islandFile,
+        `could not resolve an import for <${componentName} client:...>`,
+      ).not.toBeNull();
+      expect(
+        islandFile,
+        `resolved path is not under src/components/islands/: ${islandFile}`,
+      ).toMatch(new RegExp(`^${ISLANDS_DIR.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
       const source = readFileSync(islandFile!, 'utf8');
       expect(source, `${islandFile} does not import ErrorBoundary`).toMatch(
         /import\s+ErrorBoundary\s+from\s+['"][^'"]*ErrorBoundary['"]/,

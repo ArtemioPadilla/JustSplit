@@ -35,7 +35,10 @@ interface PwaOptions {
     shortcuts: { name: string; url: string }[];
   };
 }
-type Cfg = { pwaOptions: (base: string) => PwaOptions; assetUrl: (base: string, path: string) => string };
+type Cfg = {
+  pwaOptions: (base: string) => PwaOptions;
+  assetUrl: (base: string, path: string) => string;
+};
 const cfg = async () => (await import(/* @vite-ignore */ MOD)) as Cfg;
 
 const ORIGIN = 'https://example.test';
@@ -48,10 +51,17 @@ type Decision =
 
 interface ParsedSw {
   manifest: { url: string; revision: string | null }[];
-  precacheOptions: { directoryIndex?: string; ignoreURLParametersMatching?: RegExp[]; cleanURLs?: boolean };
+  precacheOptions: {
+    directoryIndex?: string;
+    ignoreURLParametersMatching?: RegExp[];
+    cleanURLs?: boolean;
+  };
   shell: string | null;
   navigation: { allowlist?: RegExp[]; denylist?: RegExp[] };
-  runtime: { matcher: RegExp | ((ctx: { url: URL; request: { mode: string } }) => boolean); strategy: string }[];
+  runtime: {
+    matcher: RegExp | ((ctx: { url: URL; request: { mode: string } }) => boolean);
+    strategy: string;
+  }[];
   text: string;
 }
 
@@ -82,13 +92,17 @@ function parseSw(text: string): ParsedSw {
   const args = balanced(text, at);
   const manifestText = balanced(args, 1);
   const manifest = literal(manifestText);
-  const optionsText = args.slice(1 + manifestText.length).replace(/^,/, '').replace(/\)$/, '') || '{}';
+  const optionsText =
+    args
+      .slice(1 + manifestText.length)
+      .replace(/^,/, '')
+      .replace(/\)$/, '') || '{}';
   const precacheOptions = literal(optionsText);
 
   const nav = text.indexOf('NavigationRoute(');
   const navArgs = nav === -1 ? '' : balanced(text, nav + 'NavigationRoute'.length);
   const shell = /createHandlerBoundToURL\("([^"]+)"\)/.exec(navArgs)?.[1] ?? null;
-  const navOptionsAt = navArgs.indexOf('{', navArgs.indexOf(')') );
+  const navOptionsAt = navArgs.indexOf('{', navArgs.indexOf(')'));
   const navigation = navOptionsAt === -1 ? {} : literal(balanced(navArgs, navOptionsAt));
 
   const runtime: ParsedSw['runtime'] = [];
@@ -122,14 +136,34 @@ async function buildFor(base: string): Promise<ParsedSw> {
     mkdirSync(join(dist, rel, '..'), { recursive: true });
     writeFileSync(join(dist, rel), body);
   };
-  for (const page of ['index.html', '404.html', 'landing/index.html', 'settlements/index.html', 'auth/callback/index.html', 'auth/signin/index.html', 'expenses/index.html', 'expenses/list/index.html', 'expenses/new/index.html', 'profile/index.html', 'showcase/index.html']) {
+  for (const page of [
+    'index.html',
+    '404.html',
+    'landing/index.html',
+    'settlements/index.html',
+    'auth/callback/index.html',
+    'auth/signin/index.html',
+    'expenses/index.html',
+    'expenses/list/index.html',
+    'expenses/new/index.html',
+    'profile/index.html',
+    'showcase/index.html',
+  ]) {
     put(page, `<html>${page}</html>`);
   }
   put('_astro/app.AbC123.js', 'export{}');
   put('_astro/site.AbC123.css', 'a{}');
   // Real @fontsource-variable file names (B21m): one file per unicode-range subset.
   for (const family of ['fraunces', 'hanken-grotesk', 'jetbrains-mono']) {
-    for (const subset of ['latin', 'latin-ext', 'vietnamese', 'cyrillic', 'cyrillic-ext', 'greek', 'greek-ext']) {
+    for (const subset of [
+      'latin',
+      'latin-ext',
+      'vietnamese',
+      'cyrillic',
+      'cyrillic-ext',
+      'greek',
+      'greek-ext',
+    ]) {
       put(`_astro/${family}-${subset}-wght-normal.Ab12Cd34.woff2`, 'woff2');
     }
   }
@@ -154,7 +188,11 @@ async function buildFor(base: string): Promise<ParsedSw> {
 }
 
 /** What the generated worker would do with a request, using Workbox's own matching code. */
-async function decide(base: string, path: string, opts: { navigate?: boolean; origin?: string } = {}): Promise<Decision> {
+async function decide(
+  base: string,
+  path: string,
+  opts: { navigate?: boolean; origin?: string } = {},
+): Promise<Decision> {
   const { navigate = true, origin = ORIGIN } = opts;
   const sw = await buildFor(base);
   const swUrl = `${ORIGIN}${base === '/' ? '' : base}/sw.js`;
@@ -175,10 +213,18 @@ async function decide(base: string, path: string, opts: { navigate?: boolean; or
     controller.addToCacheList(sw.manifest as never);
     const route = new PrecacheRoute(controller, {
       directoryIndex: sw.precacheOptions.directoryIndex,
-      ignoreURLParametersMatching: sw.precacheOptions.ignoreURLParametersMatching ?? [/^utm_/, /^fbclid$/],
+      ignoreURLParametersMatching: sw.precacheOptions.ignoreURLParametersMatching ?? [
+        /^utm_/,
+        /^fbclid$/,
+      ],
       cleanURLs: sw.precacheOptions.cleanURLs ?? true,
     } as never);
-    const found = route.match({ url, request: { url: url.href } as Request, event: {} as never, sameOrigin: true }) as { cacheKey: string } | undefined;
+    const found = route.match({
+      url,
+      request: { url: url.href } as Request,
+      event: {} as never,
+      sameOrigin: true,
+    }) as { cacheKey: string } | undefined;
     if (found) {
       // revisioned entries are keyed `<url>?__WB_REVISION__=<rev>`
       const cacheKey = new URL(found.cacheKey);
@@ -204,7 +250,8 @@ async function decide(base: string, path: string, opts: { navigate?: boolean; or
   for (const route of sw.runtime) {
     const ctx = { url, request: { mode: navigate ? 'navigate' : 'cors' } };
     const hit = route.matcher instanceof RegExp ? route.matcher.test(url.href) : route.matcher(ctx);
-    if (hit) return route.strategy === 'NetworkOnly' ? { kind: 'network-only' } : { kind: 'network' };
+    if (hit)
+      return route.strategy === 'NetworkOnly' ? { kind: 'network-only' } : { kind: 'network' };
   }
   return { kind: 'network' };
 }
@@ -234,7 +281,10 @@ describe.each(['/JustSplit', '/'])('service worker for base %s', (base) => {
   it('precaches only the latin and latin-ext font subsets (B21m): the UI is English, other subsets load on demand through unicode-range', async () => {
     const sw = await buildFor(base);
     const fonts = sw.manifest.map((entry) => entry.url).filter((url) => url.endsWith('.woff2'));
-    const subsets = fonts.map((url) => /-(latin-ext|latin|vietnamese|cyrillic-ext|cyrillic|greek-ext|greek)-wght/.exec(url)?.[1]);
+    const subsets = fonts.map(
+      (url) =>
+        /-(latin-ext|latin|vietnamese|cyrillic-ext|cyrillic|greek-ext|greek)-wght/.exec(url)?.[1],
+    );
     expect(fonts).toHaveLength(6);
     expect(new Set(subsets)).toEqual(new Set(['latin', 'latin-ext']));
     for (const family of ['fraunces', 'hanken-grotesk', 'jetbrains-mono']) {
@@ -244,9 +294,18 @@ describe.each(['/JustSplit', '/'])('service worker for base %s', (base) => {
   });
 
   it('answers /expenses/abc offline with the app shell (spec D2)', async () => {
-    expect(await decide(base, p('/expenses/abc'))).toEqual({ kind: 'shell', shell: p('/404.html') });
-    expect(await decide(base, p('/groups/g1/edit'))).toEqual({ kind: 'shell', shell: p('/404.html') });
-    expect(await decide(base, p('/nope/deeper/path'))).toEqual({ kind: 'shell', shell: p('/404.html') });
+    expect(await decide(base, p('/expenses/abc'))).toEqual({
+      kind: 'shell',
+      shell: p('/404.html'),
+    });
+    expect(await decide(base, p('/groups/g1/edit'))).toEqual({
+      kind: 'shell',
+      shell: p('/404.html'),
+    });
+    expect(await decide(base, p('/nope/deeper/path'))).toEqual({
+      kind: 'shell',
+      shell: p('/404.html'),
+    });
   });
 
   it('answers /settlements/?event=x with the settlements page, not the shell', async () => {
@@ -255,15 +314,26 @@ describe.each(['/JustSplit', '/'])('service worker for base %s', (base) => {
   });
 
   it('answers /auth/callback/?code=x with the callback page, not the shell (Google sign-in on the second visit)', async () => {
-    expect(await decide(base, p('/auth/callback/?code=x'))).toEqual({ kind: 'precache', key: key('/auth/callback/index.html') });
-    expect(await decide(base, p('/auth/callback/?code=abc&state=def&next=%2Fexpenses'))).toMatchObject({ kind: 'precache' });
+    expect(await decide(base, p('/auth/callback/?code=x'))).toEqual({
+      kind: 'precache',
+      key: key('/auth/callback/index.html'),
+    });
+    expect(
+      await decide(base, p('/auth/callback/?code=abc&state=def&next=%2Fexpenses')),
+    ).toMatchObject({ kind: 'precache' });
   });
 
   it('answers any query string on a static page from the precache (?next=, ?group=, table URL state)', async () => {
-    expect(await decide(base, p('/auth/signin/?next=%2Fsettlements'))).toMatchObject({ kind: 'precache' });
+    expect(await decide(base, p('/auth/signin/?next=%2Fsettlements'))).toMatchObject({
+      kind: 'precache',
+    });
     expect(await decide(base, p('/expenses/new?group=g1'))).toMatchObject({ kind: 'precache' });
-    expect(await decide(base, p('/expenses/list/?sort=date.desc&filter=coffee'))).toMatchObject({ kind: 'precache' });
-    expect(await decide(base, p('/profile?utm_source=x&anything=1'))).toMatchObject({ kind: 'precache' });
+    expect(await decide(base, p('/expenses/list/?sort=date.desc&filter=coffee'))).toMatchObject({
+      kind: 'precache',
+    });
+    expect(await decide(base, p('/profile?utm_source=x&anything=1'))).toMatchObject({
+      kind: 'precache',
+    });
   });
 
   it('answers the no-trailing-slash form of a page, which is what the navigation links carry', async () => {
@@ -293,23 +363,46 @@ describe.each(['/JustSplit', '/'])('service worker for base %s', (base) => {
   });
 
   it('leaves Supabase paths on the same host untouched: never the shell, never the precache', async () => {
-    for (const path of ['/rest/v1/expenses?select=*', '/auth/v1/token?grant_type=pkce', '/storage/v1/object/receipts/x.png', '/realtime/v1/websocket']) {
+    for (const path of [
+      '/rest/v1/expenses?select=*',
+      '/auth/v1/token?grant_type=pkce',
+      '/storage/v1/object/receipts/x.png',
+      '/realtime/v1/websocket',
+    ]) {
       expect(await decide(base, p(path)), path).toEqual({ kind: 'network' });
     }
   });
 
-  it('does not mistake the app\'s own /auth/* pages for Supabase\'s /auth/v1/', async () => {
+  it("does not mistake the app's own /auth/* pages for Supabase's /auth/v1/", async () => {
     expect(await decide(base, p('/auth/signin/'))).toMatchObject({ kind: 'precache' });
     expect(await decide(base, p('/auth/callback/?code=x'))).toMatchObject({ kind: 'precache' });
   });
 
   it('sends *.supabase.co to the network only, never cached', async () => {
-    const d = await decide(base, 'https://abcd.supabase.co/rest/v1/expenses?select=*', { navigate: false, origin: 'https://abcd.supabase.co' });
+    const d = await decide(base, 'https://abcd.supabase.co/rest/v1/expenses?select=*', {
+      navigate: false,
+      origin: 'https://abcd.supabase.co',
+    });
     expect(d).toEqual({ kind: 'network-only' });
-    expect(await decide(base, 'https://abcd.supabase.co/storage/v1/object/sign/receipts/x', { navigate: false, origin: 'https://abcd.supabase.co' })).toEqual({ kind: 'network-only' });
+    expect(
+      await decide(base, 'https://abcd.supabase.co/storage/v1/object/sign/receipts/x', {
+        navigate: false,
+        origin: 'https://abcd.supabase.co',
+      }),
+    ).toEqual({ kind: 'network-only' });
     // and does not swallow other cross-origin requests
-    expect(await decide(base, 'https://api.exchangerate.host/latest', { navigate: false, origin: 'https://api.exchangerate.host' })).toEqual({ kind: 'network' });
-    expect(await decide(base, 'https://evil.example/x.supabase.co/y', { navigate: false, origin: 'https://evil.example' })).toEqual({ kind: 'network' });
+    expect(
+      await decide(base, 'https://api.exchangerate.host/latest', {
+        navigate: false,
+        origin: 'https://api.exchangerate.host',
+      }),
+    ).toEqual({ kind: 'network' });
+    expect(
+      await decide(base, 'https://evil.example/x.supabase.co/y', {
+        navigate: false,
+        origin: 'https://evil.example',
+      }),
+    ).toEqual({ kind: 'network' });
   });
 
   it('does not serve the shell for file-like navigations (llms.txt, sitemap, robots)', async () => {
@@ -358,7 +451,11 @@ describe('web app manifest', () => {
   it('starts and scopes at the directory URL under the base, so the start page is a precached URL', async () => {
     const { pwaOptions } = await cfg();
     const sub = pwaOptions('/JustSplit').manifest;
-    expect([sub.start_url, sub.scope, sub.id]).toEqual(['/JustSplit/', '/JustSplit/', '/JustSplit/']);
+    expect([sub.start_url, sub.scope, sub.id]).toEqual([
+      '/JustSplit/',
+      '/JustSplit/',
+      '/JustSplit/',
+    ]);
     const root = pwaOptions('/').manifest;
     expect([root.start_url, root.scope, root.id]).toEqual(['/', '/', '/']);
   });
@@ -368,6 +465,9 @@ describe('web app manifest', () => {
     const { manifest } = pwaOptions('/JustSplit');
     for (const icon of manifest.icons) expect(icon.src).toMatch(/^\/JustSplit\/icons\//);
     expect(manifest.icons.some((i) => i.purpose === 'maskable')).toBe(true);
-    expect(manifest.shortcuts.map((s) => s.url)).toEqual(['/JustSplit/expenses/new/', '/JustSplit/settlements/']);
+    expect(manifest.shortcuts.map((s) => s.url)).toEqual([
+      '/JustSplit/expenses/new/',
+      '/JustSplit/settlements/',
+    ]);
   });
 });

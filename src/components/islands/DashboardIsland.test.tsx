@@ -12,7 +12,14 @@ import { $authReady, $profile, $user } from '@/stores/session';
 import { $preferredCurrency, $rateCache } from '@/stores/preferences';
 import { keepPersistedStoresMounted, stubRatesFetch } from '@/tests/island-env';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 /**
  * DashboardIsland (plan B8b) — the `/` route island. Composes
@@ -28,7 +35,10 @@ import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLi
  * re-mocked.
  */
 const { authAdapter, profileStore, adapterState } = vi.hoisted(() => {
-  const state: { listeners: Array<(u: unknown) => void>; profile: unknown } = { listeners: [], profile: null };
+  const state: { listeners: Array<(u: unknown) => void>; profile: unknown } = {
+    listeners: [],
+    profile: null,
+  };
   const authAdapter = {
     onAuthStateChanged(cb: (u: unknown) => void) {
       state.listeners.push(cb);
@@ -79,7 +89,13 @@ vi.mock('@/lib/data/hooks/useProfiles', () => ({ useProfiles }));
 const { preload } = vi.hoisted(() => ({ preload: vi.fn() }));
 vi.mock('@/components/features/dashboard/preload-charts', async (orig) => {
   const m = await orig<typeof import('@/components/features/dashboard/preload-charts')>();
-  return { ...m, preloadDashboardCharts: () => { preload(); return m.preloadDashboardCharts(); } };
+  return {
+    ...m,
+    preloadDashboardCharts: () => {
+      preload();
+      return m.preloadDashboardCharts();
+    },
+  };
 });
 
 keepPersistedStoresMounted();
@@ -92,13 +108,21 @@ vi.mock('@/components/features/dashboard/DashboardCharts.lazy', () => ({ default
 
 const { default: DashboardIsland } = await import('./DashboardIsland');
 
-const USER: AuthUser = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
+const USER: AuthUser = {
+  uid: 'u1',
+  email: 'ana@example.com',
+  displayName: 'Ana',
+  photoURL: null,
+  emailVerified: true,
+};
 
 function emit(user: AuthUser | null) {
   adapterState.listeners.forEach((l) => l(user));
 }
 
-function makeExpense(overrides: Partial<Expense> & Pick<Expense, 'id' | 'amount' | 'paidBy' | 'date' | 'description'>): Expense {
+function makeExpense(
+  overrides: Partial<Expense> & Pick<Expense, 'id' | 'amount' | 'paidBy' | 'date' | 'description'>,
+): Expense {
   return {
     groupId: null,
     currency: 'USD',
@@ -127,17 +151,49 @@ const replace = vi.fn();
 beforeEach(() => {
   stubRatesFetch();
   adapterState.listeners = [];
-  adapterState.profile = { id: 'u1', apps: ['justsplit'], permissions: [], preferences: { preferredCurrency: 'USD' } };
+  adapterState.profile = {
+    id: 'u1',
+    apps: ['justsplit'],
+    permissions: [],
+    preferences: { preferredCurrency: 'USD' },
+  };
   $user.set(null);
   $profile.set(null);
   $authReady.set(false);
   replace.mockClear();
-  Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, replace } });
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    value: { ...window.location, replace },
+  });
 
-  useExpenses.mockReturnValue({ data: undefined, isError: false, error: null, isRetrying: false, refetch: vi.fn() });
-  useEvents.mockReturnValue({ data: undefined, isError: false, error: null, isRetrying: false, refetch: vi.fn() });
-  useSettlements.mockReturnValue({ data: undefined, isError: false, error: null, isRetrying: false, refetch: vi.fn() });
-  useProfiles.mockReturnValue({ data: [], isError: false, error: null, isFetching: false, refetch: vi.fn() });
+  useExpenses.mockReturnValue({
+    data: undefined,
+    isError: false,
+    error: null,
+    isRetrying: false,
+    refetch: vi.fn(),
+  });
+  useEvents.mockReturnValue({
+    data: undefined,
+    isError: false,
+    error: null,
+    isRetrying: false,
+    refetch: vi.fn(),
+  });
+  useSettlements.mockReturnValue({
+    data: undefined,
+    isError: false,
+    error: null,
+    isRetrying: false,
+    refetch: vi.fn(),
+  });
+  useProfiles.mockReturnValue({
+    data: [],
+    isError: false,
+    error: null,
+    isFetching: false,
+    refetch: vi.fn(),
+  });
 });
 
 afterEach(() => {
@@ -173,11 +229,38 @@ describe('test isolation (B21n)', () => {
     const { loadDashboardCharts } = await import('@/components/features/dashboard/preload-charts');
     await loadDashboardCharts();
     useExpenses.mockReturnValue({
-      data: [makeExpense({ id: 'exp1', description: 'Dinner', amount: 90, paidBy: 'u1', date: '2026-05-10', memberIds: ['u1', 'u2'], splits: [{ userId: 'u1', amount: 45 }, { userId: 'u2', amount: 45 }] })],
+      data: [
+        makeExpense({
+          id: 'exp1',
+          description: 'Dinner',
+          amount: 90,
+          paidBy: 'u1',
+          date: '2026-05-10',
+          memberIds: ['u1', 'u2'],
+          splits: [
+            { userId: 'u1', amount: 45 },
+            { userId: 'u2', amount: 45 },
+          ],
+        }),
+      ],
     });
     useEvents.mockReturnValue({ data: [] });
     useSettlements.mockReturnValue({
-      data: [{ id: 's1', groupId: null, fromUserId: 'u2', toUserId: 'u1', amount: 45, currency: 'USD', date: '2026-05-12', memberIds: ['u2', 'u1'], createdBy: 'u2', createdAt: '2026-05-12T00:00:00.000Z', eventId: null }],
+      data: [
+        {
+          id: 's1',
+          groupId: null,
+          fromUserId: 'u2',
+          toUserId: 'u1',
+          amount: 45,
+          currency: 'USD',
+          date: '2026-05-12',
+          memberIds: ['u2', 'u1'],
+          createdBy: 'u2',
+          createdAt: '2026-05-12T00:00:00.000Z',
+          eventId: null,
+        },
+      ],
     });
     useProfiles.mockReturnValue({ data: [{ id: 'u1', name: 'Ana', avatarUrl: null }] });
     render(<DashboardIsland />);
@@ -228,9 +311,19 @@ describe('DashboardIsland', () => {
 
   it('renders the dashboard content for a signed-in user with data', async () => {
     useExpenses.mockReturnValue({
-      data: [makeExpense({ id: 'exp1', description: 'Dinner', amount: 50, paidBy: 'u1', date: '2026-05-10' })],
+      data: [
+        makeExpense({
+          id: 'exp1',
+          description: 'Dinner',
+          amount: 50,
+          paidBy: 'u1',
+          date: '2026-05-10',
+        }),
+      ],
     });
-    useEvents.mockReturnValue({ data: [makeEvent({ id: 'event1', name: 'Team Trip', startDate: '2099-01-01' })] });
+    useEvents.mockReturnValue({
+      data: [makeEvent({ id: 'event1', name: 'Team Trip', startDate: '2099-01-01' })],
+    });
     useSettlements.mockReturnValue({ data: [] });
     useProfiles.mockReturnValue({ data: [{ id: 'u1', name: 'Ana', avatarUrl: null }] });
 
@@ -245,13 +338,39 @@ describe('DashboardIsland', () => {
   it('personal figures only count rows that name the viewer: a group row visible through membership is not "yours" (ADR 0013)', async () => {
     useExpenses.mockReturnValue({
       data: [
-        makeExpense({ id: 'exp1', description: 'Dinner', amount: 50, paidBy: 'u1', date: '2026-05-10' }),
-        makeExpense({ id: 'exp2', description: 'Their group lunch', amount: 999, paidBy: 'u9', date: '2026-05-11', groupId: 'g1' }),
+        makeExpense({
+          id: 'exp1',
+          description: 'Dinner',
+          amount: 50,
+          paidBy: 'u1',
+          date: '2026-05-10',
+        }),
+        makeExpense({
+          id: 'exp2',
+          description: 'Their group lunch',
+          amount: 999,
+          paidBy: 'u9',
+          date: '2026-05-11',
+          groupId: 'g1',
+        }),
       ],
     });
     useEvents.mockReturnValue({ data: [] });
     useSettlements.mockReturnValue({
-      data: [{ id: 's1', groupId: 'g1', fromUserId: 'u8', toUserId: 'u9', amount: 5, currency: 'USD', date: '2026-05-12', memberIds: ['u8', 'u9'], createdBy: 'u8', createdAt: '2026-05-12T00:00:00.000Z' }],
+      data: [
+        {
+          id: 's1',
+          groupId: 'g1',
+          fromUserId: 'u8',
+          toUserId: 'u9',
+          amount: 5,
+          currency: 'USD',
+          date: '2026-05-12',
+          memberIds: ['u8', 'u9'],
+          createdBy: 'u8',
+          createdAt: '2026-05-12T00:00:00.000Z',
+        },
+      ],
     });
     useProfiles.mockReturnValue({ data: [{ id: 'u1', name: 'Ana', avatarUrl: null }] });
 
@@ -319,7 +438,10 @@ describe('DashboardIsland', () => {
     it('everyone paid: "All settled up"', async () => {
       useExpenses.mockReturnValue({ data: [dinner()] });
       useSettlements.mockReturnValue({
-        data: [settlement({}), settlement({ id: 's2', fromUserId: 'u3', memberIds: ['u3', 'u1'], createdBy: 'u3' })],
+        data: [
+          settlement({}),
+          settlement({ id: 's2', fromUserId: 'u3', memberIds: ['u3', 'u1'], createdBy: 'u3' }),
+        ],
       });
       render(<DashboardIsland />);
       emit(USER);
@@ -331,7 +453,14 @@ describe('DashboardIsland', () => {
       useSettlements.mockReturnValue({
         data: [
           settlement({ eventId: 'ev1' }),
-          settlement({ id: 's9', fromUserId: 'u2', toUserId: 'u3', memberIds: ['u2', 'u3'], createdBy: 'u2', amount: 30 }),
+          settlement({
+            id: 's9',
+            fromUserId: 'u2',
+            toUserId: 'u3',
+            memberIds: ['u2', 'u3'],
+            createdBy: 'u2',
+            amount: 30,
+          }),
         ],
       });
       render(<DashboardIsland />);
@@ -372,7 +501,13 @@ describe('DashboardIsland', () => {
     'points to the FeedbackFAB by name for a failure that keeps happening, without inventing a support ' +
       'channel or leaking cause (orchestrator review, plan B8b)',
     async () => {
-      useExpenses.mockReturnValue({ data: undefined, isError: true, error: new Error('permission denied for table expenses'), isRetrying: false, refetch: vi.fn() });
+      useExpenses.mockReturnValue({
+        data: undefined,
+        isError: true,
+        error: new Error('permission denied for table expenses'),
+        isRetrying: false,
+        refetch: vi.fn(),
+      });
 
       render(<DashboardIsland />);
       emit(USER);
@@ -391,7 +526,13 @@ describe('DashboardIsland', () => {
   it('never shows a permanent skeleton for a query error (dataLoading alone must not mask isError)', async () => {
     // data stays undefined (as a real failed live query leaves it) AND isError is true —
     // the old `dataLoading` check alone would have shown a skeleton forever here.
-    useExpenses.mockReturnValue({ data: undefined, isError: true, error: new Error('boom'), isRetrying: false, refetch: vi.fn() });
+    useExpenses.mockReturnValue({
+      data: undefined,
+      isError: true,
+      error: new Error('boom'),
+      isRetrying: false,
+      refetch: vi.fn(),
+    });
 
     render(<DashboardIsland />);
     emit(USER);
@@ -409,10 +550,34 @@ describe('DashboardIsland', () => {
       const refetchEvents = vi.fn();
       const refetchSettlements = vi.fn();
       const refetchProfiles = vi.fn();
-      useExpenses.mockReturnValue({ data: undefined, isError: true, error: new Error('boom'), isRetrying: false, refetch: refetchExpenses });
-      useEvents.mockReturnValue({ data: undefined, isError: false, error: null, isRetrying: false, refetch: refetchEvents });
-      useSettlements.mockReturnValue({ data: undefined, isError: false, error: null, isRetrying: false, refetch: refetchSettlements });
-      useProfiles.mockReturnValue({ data: [], isError: false, error: null, isFetching: false, refetch: refetchProfiles });
+      useExpenses.mockReturnValue({
+        data: undefined,
+        isError: true,
+        error: new Error('boom'),
+        isRetrying: false,
+        refetch: refetchExpenses,
+      });
+      useEvents.mockReturnValue({
+        data: undefined,
+        isError: false,
+        error: null,
+        isRetrying: false,
+        refetch: refetchEvents,
+      });
+      useSettlements.mockReturnValue({
+        data: undefined,
+        isError: false,
+        error: null,
+        isRetrying: false,
+        refetch: refetchSettlements,
+      });
+      useProfiles.mockReturnValue({
+        data: [],
+        isError: false,
+        error: null,
+        isFetching: false,
+        refetch: refetchProfiles,
+      });
 
       render(<DashboardIsland />);
       emit(USER);
@@ -427,22 +592,31 @@ describe('DashboardIsland', () => {
     },
   );
 
-  it(
-    'disables Retry with aria-busy while any query reports isRetrying/isFetching (orchestrator review, plan B8b)',
-    async () => {
-      useExpenses.mockReturnValue({ data: undefined, isError: true, error: new Error('boom'), isRetrying: true, refetch: vi.fn() });
+  it('disables Retry with aria-busy while any query reports isRetrying/isFetching (orchestrator review, plan B8b)', async () => {
+    useExpenses.mockReturnValue({
+      data: undefined,
+      isError: true,
+      error: new Error('boom'),
+      isRetrying: true,
+      refetch: vi.fn(),
+    });
 
-      render(<DashboardIsland />);
-      emit(USER);
+    render(<DashboardIsland />);
+    emit(USER);
 
-      const retryButton = await screen.findByRole('button', { name: /retry/i });
-      expect(retryButton).toBeDisabled();
-      expect(retryButton).toHaveAttribute('aria-busy', 'true');
-    },
-  );
+    const retryButton = await screen.findByRole('button', { name: /retry/i });
+    expect(retryButton).toBeDisabled();
+    expect(retryButton).toHaveAttribute('aria-busy', 'true');
+  });
 
   it('Retry is enabled and not aria-busy when no query is retrying', async () => {
-    useExpenses.mockReturnValue({ data: undefined, isError: true, error: new Error('boom'), isRetrying: false, refetch: vi.fn() });
+    useExpenses.mockReturnValue({
+      data: undefined,
+      isError: true,
+      error: new Error('boom'),
+      isRetrying: false,
+      refetch: vi.fn(),
+    });
 
     render(<DashboardIsland />);
     emit(USER);
@@ -460,7 +634,17 @@ describe('DashboardIsland — offline (plan B19c)', () => {
   });
 
   async function renderWithData() {
-    useExpenses.mockReturnValue({ data: [makeExpense({ id: 'exp1', description: 'Dinner', amount: 50, paidBy: 'u1', date: '2026-05-10' })] });
+    useExpenses.mockReturnValue({
+      data: [
+        makeExpense({
+          id: 'exp1',
+          description: 'Dinner',
+          amount: 50,
+          paidBy: 'u1',
+          date: '2026-05-10',
+        }),
+      ],
+    });
     useEvents.mockReturnValue({ data: [] });
     useSettlements.mockReturnValue({ data: [] });
     useProfiles.mockReturnValue({ data: [{ id: 'u1', name: 'Ana', avatarUrl: null }] });
@@ -493,15 +677,33 @@ describe('DashboardIsland — offline (plan B19c)', () => {
 
   it('keeps the cached dashboard with a notice when a refresh or the profile lookup fails offline (B21e)', async () => {
     useExpenses.mockReturnValue({
-      data: [makeExpense({ id: 'exp1', description: 'Dinner', amount: 50, paidBy: 'u1', date: '2026-05-10' })],
+      data: [
+        makeExpense({
+          id: 'exp1',
+          description: 'Dinner',
+          amount: 50,
+          paidBy: 'u1',
+          date: '2026-05-10',
+        }),
+      ],
       isError: false,
       isStale: true,
       isRetrying: false,
       refetch: vi.fn(),
     });
     useEvents.mockReturnValue({ data: [], isError: false, isRetrying: false, refetch: vi.fn() });
-    useSettlements.mockReturnValue({ data: [], isError: false, isRetrying: false, refetch: vi.fn() });
-    useProfiles.mockReturnValue({ data: undefined, isError: true, isFetching: false, refetch: vi.fn() });
+    useSettlements.mockReturnValue({
+      data: [],
+      isError: false,
+      isRetrying: false,
+      refetch: vi.fn(),
+    });
+    useProfiles.mockReturnValue({
+      data: undefined,
+      isError: true,
+      isFetching: false,
+      refetch: vi.fn(),
+    });
 
     render(<DashboardIsland />);
     emit(USER);

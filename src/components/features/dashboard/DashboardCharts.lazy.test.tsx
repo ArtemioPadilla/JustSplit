@@ -17,9 +17,18 @@ describe('DashboardCharts (lazy composition module)', () => {
   it('renders all three chart widgets from their respective props', () => {
     render(
       <DashboardCharts
-        monthlyTrends={{ data: [{ monthKey: '2026-09', month: 'Sep 2026', total: 10, count: 1 }], currency: 'USD' }}
-        expenseDistribution={{ data: [{ category: 'Food', total: 10, percentage: 100 }], currency: 'USD' }}
-        balanceOverview={{ balances: [{ userId: 'alex', name: 'Alex', balance: 10 }], currency: 'USD' }}
+        monthlyTrends={{
+          data: [{ monthKey: '2026-09', month: 'Sep 2026', total: 10, count: 1 }],
+          currency: 'USD',
+        }}
+        expenseDistribution={{
+          data: [{ category: 'Food', total: 10, percentage: 100 }],
+          currency: 'USD',
+        }}
+        balanceOverview={{
+          balances: [{ userId: 'alex', name: 'Alex', balance: 10 }],
+          currency: 'USD',
+        }}
       />,
     );
 

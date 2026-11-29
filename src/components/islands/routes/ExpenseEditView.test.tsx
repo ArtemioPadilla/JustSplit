@@ -22,8 +22,12 @@ import type { Expense } from '@/schemas/expense';
  * wiring red (which mocks this whole module), and this dedicated content
  * suite follows as a coverage addition, not a fix. Flagged for centinela.
  */
-vi.mock('../AuthIsland', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock('../AuthGate', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+vi.mock('../AuthIsland', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock('../AuthGate', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 
 const { useExpense } = vi.hoisted(() => ({ useExpense: vi.fn() }));
 vi.mock('@/lib/data/hooks/useExpense', () => ({ useExpense }));
@@ -61,7 +65,12 @@ function makeExpense(overrides: Partial<Expense> = {}): Expense {
 
 describe('ExpenseEditView', () => {
   it('renders a sr-only h1 and a loading skeleton while the expense is loading', () => {
-    useExpense.mockReturnValue({ isError: false, isLoading: true, data: undefined, refetch: vi.fn() });
+    useExpense.mockReturnValue({
+      isError: false,
+      isLoading: true,
+      data: undefined,
+      refetch: vi.fn(),
+    });
     render(<ExpenseEditView id="e1" />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Edit expense');
     expect(screen.queryByTestId('expense-form')).not.toBeInTheDocument();
@@ -87,7 +96,12 @@ describe('ExpenseEditView', () => {
 
   it('renders ExpenseForm in edit mode with the loaded expense once resolved', () => {
     const expense = makeExpense();
-    useExpense.mockReturnValue({ isError: false, isLoading: false, data: expense, refetch: vi.fn() });
+    useExpense.mockReturnValue({
+      isError: false,
+      isLoading: false,
+      data: expense,
+      refetch: vi.fn(),
+    });
     render(<ExpenseEditView id="e1" />);
 
     const form = screen.getByTestId('expense-form');

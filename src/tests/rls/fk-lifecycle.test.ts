@@ -55,9 +55,13 @@ describe('foreign keys (catalog)', () => {
 
 describe('a dangling reference cannot be written', () => {
   it('an expense pointing at a group or an event that does not exist is rejected (23503)', async () => {
-    const { error: g } = await admin.from('expenses').insert(expenseRow(A, [C], { group_id: uuid() }));
+    const { error: g } = await admin
+      .from('expenses')
+      .insert(expenseRow(A, [C], { group_id: uuid() }));
     expect(g?.code).toBe('23503');
-    const { error: e } = await admin.from('expenses').insert(expenseRow(A, [C], { event_id: uuid() }));
+    const { error: e } = await admin
+      .from('expenses')
+      .insert(expenseRow(A, [C], { event_id: uuid() }));
     expect(e?.code).toBe('23503');
   });
 });
@@ -72,7 +76,11 @@ describe('deleting a group (admin) ungroups everything that pointed at it', () =
     allowed(await A.db.from('expense_groups').delete().eq('id', g.id));
 
     expect(await truth('expense_groups', g.id as string)).toBeNull();
-    for (const [table, row] of [['expenses', e], ['events', ev], ['settlements', s]] as const) {
+    for (const [table, row] of [
+      ['expenses', e],
+      ['events', ev],
+      ['settlements', s],
+    ] as const) {
       const after = (await truth(table, row.id as string))!;
       expect(after.group_id, table).toBeNull();
       expect(after.member_ids, table).toEqual(row.member_ids);
@@ -84,7 +92,10 @@ describe('deleting a group (admin) ungroups everything that pointed at it', () =
     const g = await seed('expense_groups', groupRow(A, [C]));
     const e = await seed('expenses', expenseRow(A, [B], { group_id: g.id }));
     allowed(await A.db.from('expense_groups').delete().eq('id', g.id));
-    expect(await truth('expenses', e.id as string)).toMatchObject({ group_id: null, member_ids: e.member_ids });
+    expect(await truth('expenses', e.id as string)).toMatchObject({
+      group_id: null,
+      member_ids: e.member_ids,
+    });
   });
 
   it('also ungroups rows the deleting admin cannot see (no dangling group_id, ADR 0002 B12 item 4)', async () => {

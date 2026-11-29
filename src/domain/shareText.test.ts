@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildOwedNote, buildReminder, buildScopeSummary, type ScopeSummaryInput } from './shareText';
+import {
+  buildOwedNote,
+  buildReminder,
+  buildScopeSummary,
+  type ScopeSummaryInput,
+} from './shareText';
 
 const asOf = '2026-11-29T14:05:00Z';
 const base = { asOf, locale: 'en-GB', timeZone: 'UTC' } as const;
@@ -85,7 +90,11 @@ describe('buildScopeSummary', () => {
   });
 
   it('says everyone is settled up when nothing is owed', () => {
-    const text = buildScopeSummary({ ...trip, suggestions: [], balances: { a: 0, b: 0.001, c: 0, d: 0 } });
+    const text = buildScopeSummary({
+      ...trip,
+      suggestions: [],
+      balances: { a: 0, b: 0.001, c: 0, d: 0 },
+    });
     expect(text).toContain('Everyone is settled up.');
     expect(text).not.toContain('Suggested payments:');
     expect(text).not.toContain('Balances:');
@@ -117,14 +126,21 @@ describe('buildScopeSummary', () => {
 
   it('has no "more" line at exactly 20 expenses, and no section when empty', () => {
     const mk = (n: number) =>
-      Array.from({ length: n }, (_, i) => ({ description: `E${i}`, amount: 1, currency: 'EUR', paidBy: 'a' }));
+      Array.from({ length: n }, (_, i) => ({
+        description: `E${i}`,
+        amount: 1,
+        currency: 'EUR',
+        paidBy: 'a',
+      }));
     expect(buildScopeSummary({ ...trip, includeExpenses: mk(20) })).not.toContain('more');
     expect(buildScopeSummary({ ...trip, includeExpenses: [] })).not.toContain('Expenses:');
   });
 
   it('adds the partial-visibility line only when partial', () => {
     expect(buildScopeSummary(trip)).not.toContain('Based on the expenses shared with me.');
-    expect(buildScopeSummary({ ...trip, partial: true })).toContain('Based on the expenses shared with me.');
+    expect(buildScopeSummary({ ...trip, partial: true })).toContain(
+      'Based on the expenses shared with me.',
+    );
   });
 
   it('writes "as of <time>" for a stale cache instead of the date', () => {
@@ -165,7 +181,9 @@ describe('buildReminder', () => {
 
 describe('buildOwedNote', () => {
   it('writes the debtor-to-creditor note', () => {
-    expect(buildOwedNote(pair)).toBe('Lisbon trip: I owe you 112.50 EUR (as of 29 Nov 2026). Sending it soon.');
+    expect(buildOwedNote(pair)).toBe(
+      'Lisbon trip: I owe you 112.50 EUR (as of 29 Nov 2026). Sending it soon.',
+    );
   });
 
   it('can drop the removable last sentence', () => {
@@ -219,7 +237,9 @@ describe('B21 money rules (ADR 0020 currency units, ADR 0021 settle in the debt 
     expect(buildReminder({ ...yen, tone: 'neutral' })).toBe(
       'Lisbon trip: 2,000 JPY from Beto to Ana (as of 29 Nov 2026), per JustSplit.',
     );
-    expect(buildOwedNote(yen)).toBe('Lisbon trip: I owe you 2,000 JPY (as of 29 Nov 2026). Sending it soon.');
+    expect(buildOwedNote(yen)).toBe(
+      'Lisbon trip: I owe you 2,000 JPY (as of 29 Nov 2026). Sending it soon.',
+    );
   });
 
   it('states a suggestion with a native debt in that currency, which is what the payment records', () => {
@@ -227,7 +247,9 @@ describe('B21 money rules (ADR 0020 currency units, ADR 0021 settle in the debt 
       ...trip,
       currency: 'USD',
       total: 26.8,
-      suggestions: [{ fromUser: 'b', toUser: 'a', amount: 13.4, native: { amount: 2000, currency: 'JPY' } }],
+      suggestions: [
+        { fromUser: 'b', toUser: 'a', amount: 13.4, native: { amount: 2000, currency: 'JPY' } },
+      ],
       balances: { a: 13.4, b: -13.4 },
     });
     expect(text).toContain('• Beto → Ana: 2,000 JPY (about 13.40 USD)');

@@ -25,7 +25,9 @@ describe('UserMenuIsland keeps the Supabase SDK off the first paint', () => {
       'utf8',
     );
     const AUTH_DYNAMIC_IMPORT_RE = /import\(\s*['"]@\/stores\/auth['"]\s*\)/;
-    expect(AUTH_DYNAMIC_IMPORT_RE.test(src) || AUTH_DYNAMIC_IMPORT_RE.test(accountMenuSrc)).toBe(true);
+    expect(AUTH_DYNAMIC_IMPORT_RE.test(src) || AUTH_DYNAMIC_IMPORT_RE.test(accountMenuSrc)).toBe(
+      true,
+    );
   });
 });
 

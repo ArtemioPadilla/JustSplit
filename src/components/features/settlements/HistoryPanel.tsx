@@ -33,7 +33,17 @@ export interface HistoryPanelProps {
  * says "paid" as a fact. "Undo" is offered only on the viewer's own rows
  * (`settlements_delete` is creator-only in RLS).
  */
-export function HistoryPanel({ settlements, viewerId, names, avatars, displayCurrency, convert, ready, headingRef, write }: HistoryPanelProps) {
+export function HistoryPanel({
+  settlements,
+  viewerId,
+  names,
+  avatars,
+  displayCurrency,
+  convert,
+  ready,
+  headingRef,
+  write,
+}: HistoryPanelProps) {
   return (
     <section aria-labelledby="history-heading" className="flex flex-col gap-4">
       <h2
@@ -45,10 +55,15 @@ export function HistoryPanel({ settlements, viewerId, names, avatars, displayCur
         Payment history
       </h2>
 
-      {settlements.some((settlement) => settlement.createdBy === viewerId) && <OfflineWriteNotice write={write} />}
+      {settlements.some((settlement) => settlement.createdBy === viewerId) && (
+        <OfflineWriteNotice write={write} />
+      )}
 
       {settlements.length === 0 ? (
-        <EmptyState title="No payments recorded yet." description="Payments you record will show up here." />
+        <EmptyState
+          title="No payments recorded yet."
+          description="Payments you record will show up here."
+        />
       ) : (
         <ul aria-label="Payment history" className="flex flex-col gap-3">
           {newestFirst(settlements).map((settlement) => {
@@ -63,21 +78,39 @@ export function HistoryPanel({ settlements, viewerId, names, avatars, displayCur
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2">
                     <span aria-hidden="true" className="flex -space-x-2">
-                      <UserAvatar src={avatars[settlement.fromUserId]} name={names[settlement.fromUserId] ?? 'Unknown'} alt="" className="size-7 ring-2 ring-background" />
-                      <UserAvatar src={avatars[settlement.toUserId]} name={names[settlement.toUserId] ?? 'Unknown'} alt="" className="size-7 ring-2 ring-background" />
+                      <UserAvatar
+                        src={avatars[settlement.fromUserId]}
+                        name={names[settlement.fromUserId] ?? 'Unknown'}
+                        alt=""
+                        className="size-7 ring-2 ring-background"
+                      />
+                      <UserAvatar
+                        src={avatars[settlement.toUserId]}
+                        name={names[settlement.toUserId] ?? 'Unknown'}
+                        alt=""
+                        className="size-7 ring-2 ring-background"
+                      />
                     </span>
                     <span className="font-medium text-foreground">
                       {from} → {to}
                     </span>
                   </div>
-                  <span className="text-muted-foreground">Marked as paid by {personName(settlement.createdBy, viewerId, names)}</span>
-                  <span className="text-muted-foreground">{parseCalendarDate(settlement.date).toLocaleDateString()}</span>
+                  <span className="text-muted-foreground">
+                    Marked as paid by {personName(settlement.createdBy, viewerId, names)}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {parseCalendarDate(settlement.date).toLocaleDateString()}
+                  </span>
                 </div>
                 <div className="flex flex-col items-start gap-2 sm:items-end">
-                  <span className="text-base font-semibold text-foreground">{money(settlement.amount, settlement.currency)}</span>
+                  <span className="text-base font-semibold text-foreground">
+                    {money(settlement.amount, settlement.currency)}
+                  </span>
                   {foreign &&
                     (ready ? (
-                      <span className="text-xs text-muted-foreground">≈ {money(convert(settlement.amount, settlement.currency), displayCurrency)}</span>
+                      <span className="text-xs text-muted-foreground">
+                        ≈ {money(convert(settlement.amount, settlement.currency), displayCurrency)}
+                      </span>
                     ) : (
                       <Skeleton className="h-4 w-20" />
                     ))}

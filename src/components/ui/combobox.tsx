@@ -73,7 +73,9 @@ function Combobox({
       itemToStringLabel={itemToCode}
       // The input shows the code, but people also search by name ("peso") or
       // symbol, so match over all three instead of the display label alone.
-      filter={(item, query) => itemToSearchText(item).toLowerCase().includes(query.trim().toLowerCase())}
+      filter={(item, query) =>
+        itemToSearchText(item).toLowerCase().includes(query.trim().toLowerCase())
+      }
       itemToStringValue={itemToCode}
       isItemEqualToValue={(a, b) => itemToCode(a) === itemToCode(b)}
       onValueChange={(v) => onValueChange?.(v == null ? null : itemToCode(v))}
@@ -88,7 +90,10 @@ function Combobox({
             // Dialog could never be dismissed from here. Skip that handler
             // and let the key bubble; with the popup open, Base UI's own
             // handler still closes just the popup (plan A7).
-            if (event.key === 'Escape' && event.currentTarget.getAttribute('aria-expanded') !== 'true') {
+            if (
+              event.key === 'Escape' &&
+              event.currentTarget.getAttribute('aria-expanded') !== 'true'
+            ) {
               event.preventBaseUIHandler();
             }
           }}

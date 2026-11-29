@@ -21,7 +21,13 @@ import { budgetFor, evaluate, groupFor, listPages, measurePage } from './lib/bun
 
 const kb = (bytes) => (bytes / 1024).toFixed(1).padStart(7);
 
-export function run({ dist, budgetsPath, report = false, log = console.log, error = console.error }) {
+export function run({
+  dist,
+  budgetsPath,
+  report = false,
+  log = console.log,
+  error = console.error,
+}) {
   if (!existsSync(resolve(dist, '_astro'))) {
     error(`check-budgets failed:\n  - ${dist}/_astro is missing — run \`astro build\` first`);
     return 1;
@@ -35,15 +41,21 @@ export function run({ dist, budgetsPath, report = false, log = console.log, erro
   const measurements = listPages(dist).map(({ file }) => measurePage(dist, file));
 
   log(`check-budgets: statically loaded JS per page, gzip (dynamic import() chunks excluded)`);
-  log(`  ${'page'.padEnd(26)} ${'static JS'.padStart(9)} ${'budget'.padStart(7)} ${'JS+CSS'.padStart(8)} ${'+lazy JS'.padStart(9)}  largest chunk`);
+  log(
+    `  ${'page'.padEnd(26)} ${'static JS'.padStart(9)} ${'budget'.padStart(7)} ${'JS+CSS'.padStart(8)} ${'+lazy JS'.padStart(9)}  largest chunk`,
+  );
   for (const m of measurements) {
     const group = hasBudgets ? groupFor(m.route, budgets) : undefined;
-    const budget = group ? String(budgetFor(budgets.groups[group], m.route)).padStart(7) : ' '.repeat(7);
+    const budget = group
+      ? String(budgetFor(budgets.groups[group], m.route)).padStart(7)
+      : ' '.repeat(7);
     log(
       `  ${m.route.padEnd(26)} ${kb(m.jsGz)} kB ${budget} ${kb(m.totalGz)} ${kb(m.withLazyGz)}  ${m.chunks[0]?.name ?? '(no JS)'}`,
     );
   }
-  log('  static JS is gated; JS+CSS (transfer) and +lazy JS (worst case if every lazy chunk loaded) are information.');
+  log(
+    '  static JS is gated; JS+CSS (transfer) and +lazy JS (worst case if every lazy chunk loaded) are information.',
+  );
 
   if (report) return 0;
   const { failures, warnings } = evaluate(measurements, budgets);

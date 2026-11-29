@@ -74,7 +74,10 @@ export function ExpenseSplitter({
           className="flex flex-wrap gap-x-4 gap-y-2"
         >
           {SPLIT_TYPE_OPTIONS.map((option) => (
-            <label key={option.value} className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+            <label
+              key={option.value}
+              className="flex cursor-pointer items-center gap-2 text-sm text-foreground"
+            >
               <RadioGroupItem value={option.value} aria-label={option.label} />
               {option.label}
             </label>
@@ -90,7 +93,9 @@ export function ExpenseSplitter({
                 {names[id] ?? 'Unknown'}
               </label>
               <div className="flex items-center gap-1">
-                {splitType === 'exact' && <span className="text-sm text-muted-foreground">{currency}</span>}
+                {splitType === 'exact' && (
+                  <span className="text-sm text-muted-foreground">{currency}</span>
+                )}
                 <input
                   id={`expense-splitter-share-${id}`}
                   type="number"
@@ -102,7 +107,9 @@ export function ExpenseSplitter({
                   aria-label={`${names[id] ?? 'Unknown'}'s share`}
                   className="h-9 w-24 rounded-md border border-input bg-background px-2 text-right text-sm tabular-nums focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring"
                 />
-                {splitType === 'percentage' && <span className="text-sm text-muted-foreground">%</span>}
+                {splitType === 'percentage' && (
+                  <span className="text-sm text-muted-foreground">%</span>
+                )}
               </div>
             </li>
           ))}
@@ -112,7 +119,10 @@ export function ExpenseSplitter({
       <p
         role="status"
         aria-live="polite"
-        className={cn('text-sm', validation.valid ? 'text-muted-foreground' : 'font-medium text-destructive')}
+        className={cn(
+          'text-sm',
+          validation.valid ? 'text-muted-foreground' : 'font-medium text-destructive',
+        )}
       >
         {!ready
           ? null

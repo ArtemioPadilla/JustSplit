@@ -21,7 +21,9 @@ const PREFIX = 'refs/heads/';
 /** `refs/heads/<name>` -> the Pages branch. Throws for anything that is not a branch ref. */
 export function pagesBranch(ref) {
   if (typeof ref !== 'string' || !ref.startsWith(PREFIX) || ref.length === PREFIX.length) {
-    throw new Error(`pages-target: "${ref}" is not a branch ref (refs/heads/...); only branch pushes deploy`);
+    throw new Error(
+      `pages-target: "${ref}" is not a branch ref (refs/heads/...); only branch pushes deploy`,
+    );
   }
   const safe = ref.slice(PREFIX.length).replace(/[^A-Za-z0-9._/-]/g, '-');
   // A leading dash would be read as another option by the CLI that receives it.

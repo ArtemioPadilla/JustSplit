@@ -7,7 +7,11 @@ import { signedUrl } from '@/lib/data/storage';
  * (plan B15 follow-up) uses the SAME mechanism instead of a second copy of
  * this loading/ready/error state machine.
  */
-export type SignedUrlState = { status: 'idle' } | { status: 'loading' } | { status: 'ready'; url: string } | { status: 'error' };
+export type SignedUrlState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'ready'; url: string }
+  | { status: 'error' };
 
 /**
  * Resolves `path` (an object path in the `receipts` bucket, e.g.
@@ -17,7 +21,9 @@ export type SignedUrlState = { status: 'idle' } | { status: 'loading' } | { stat
  * never calls `signedUrl` — the state stays `idle`.
  */
 export function useSignedUrl(path: string | null, expiresInSeconds?: number): SignedUrlState {
-  const [state, setState] = React.useState<SignedUrlState>(path ? { status: 'loading' } : { status: 'idle' });
+  const [state, setState] = React.useState<SignedUrlState>(
+    path ? { status: 'loading' } : { status: 'idle' },
+  );
 
   React.useEffect(() => {
     if (!path) {

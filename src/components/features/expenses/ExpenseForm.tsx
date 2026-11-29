@@ -5,7 +5,14 @@ import { useStore } from '@nanostores/react';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { DatePicker } from '@/components/ui/date-picker';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { CurrencySelector } from '@/components/features/currency/CurrencySelector';
@@ -13,7 +20,11 @@ import { OfflineWriteNotice } from '@/components/features/OfflineWriteNotice';
 import { ReceiptImage } from '@/components/features/ReceiptImage';
 import { LEGACY_CATEGORY_KEYS, type LegacyCategoryKey } from '@/domain/categories';
 import { formatCalendarDate, parseCalendarDate } from '@/domain/dates';
-import { resolveEventParticipants, resolveMemberIds, violatesAddedMembersRule } from '@/domain/expenseParticipants';
+import {
+  resolveEventParticipants,
+  resolveMemberIds,
+  violatesAddedMembersRule,
+} from '@/domain/expenseParticipants';
 import { acceptedFriendIds as computeAcceptedFriendIds } from '@/domain/friends';
 import { diffExpensePatch } from '@/domain/expenseDiff';
 import { buildSplits, validateSplit } from '@/domain/expenseSplitter';
@@ -52,14 +63,20 @@ export interface ExpenseFormProps {
   expense?: Expense;
 }
 
-function namesFrom(rows: { id: string; name: string | null }[] | undefined): Record<string, string> {
+function namesFrom(
+  rows: { id: string; name: string | null }[] | undefined,
+): Record<string, string> {
   const map: Record<string, string> = {};
   for (const row of rows ?? []) map[row.id] = row.name ?? 'Unknown';
   return map;
 }
 
 /** Reads `?group=`/`?event=`/`?friend=` once — this form only reacts to the URL it was mounted with (create mode only, spec: no history-driven re-resolution). */
-function readCreateParams(mode: ExpenseFormProps['mode']): { group?: string; event?: string; friend?: string } {
+function readCreateParams(mode: ExpenseFormProps['mode']): {
+  group?: string;
+  event?: string;
+  friend?: string;
+} {
   if (mode !== 'create' || typeof window === 'undefined') return {};
   const params = new URLSearchParams(window.location.search);
   return {
@@ -138,7 +155,9 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
         if (eventQuery.data) {
           // `undefined` = the event's group is still loading; `null` = the
           // caller cannot see it (ADR 0013: then this is an event expense).
-          const eventGroup = eventQuery.data.groupId ? (eventGroupQuery.data ?? (eventGroupQuery.isSuccess ? null : undefined)) : undefined;
+          const eventGroup = eventQuery.data.groupId
+            ? (eventGroupQuery.data ?? (eventGroupQuery.isSuccess ? null : undefined))
+            : undefined;
           const r = resolveEventParticipants(eventQuery.data, eventGroup);
           return {
             candidateIds: r.candidateIds,
@@ -155,7 +174,8 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
         if (uid && acceptedFriendIds.includes(params.friend)) {
           return { candidateIds: [uid, params.friend] };
         }
-        if (friendsQuery.isSuccess) return { candidateIds: fallbackCandidateIds, ignored: 'friend' };
+        if (friendsQuery.isSuccess)
+          return { candidateIds: fallbackCandidateIds, ignored: 'friend' };
         return { candidateIds: [] };
       }
       return { candidateIds: fallbackCandidateIds };
@@ -197,7 +217,9 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
   );
 
   // `?group=` and a group-backed `?event=` both end in a group; name it so the person knows where this lands.
-  const contextGroupName = resolved.groupId ? (resolved.groupId === groupQuery.data?.id ? groupQuery.data : eventGroupQuery.data)?.name : undefined;
+  const contextGroupName = resolved.groupId
+    ? (resolved.groupId === groupQuery.data?.id ? groupQuery.data : eventGroupQuery.data)?.name
+    : undefined;
 
   const defaultCurrency = expense?.currency ?? resolved.currency ?? preferredCurrency;
 
@@ -243,7 +265,8 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
     editSharesAppliedRef.current = true;
     const shares: Record<string, number> = {};
     for (const split of expense.splits) {
-      shares[split.userId] = expense.splitType === 'percentage' ? (split.percentage ?? 0) : split.amount;
+      shares[split.userId] =
+        expense.splitType === 'percentage' ? (split.percentage ?? 0) : split.amount;
     }
     form.setValue('shares', shares);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, guarded by the ref
@@ -257,10 +280,15 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
   // The event path no longer depends on friendships (every event member is a
   // candidate); it only waits for the event's own group when it has one.
   const eventContextSettled =
-    eventQuery.isSuccess && (!eventQuery.data || !eventQuery.data.groupId || eventGroupQuery.isSuccess);
+    eventQuery.isSuccess &&
+    (!eventQuery.data || !eventQuery.data.groupId || eventGroupQuery.isSuccess);
   const contextSettled =
     mode === 'create' &&
-    (params.group ? groupQuery.isSuccess : params.event ? eventContextSettled : friendsQuery.isSuccess);
+    (params.group
+      ? groupQuery.isSuccess
+      : params.event
+        ? eventContextSettled
+        : friendsQuery.isSuccess);
   // The splitter's status stays silent until the defaults are in (plan B19d). Not
   // `contextSettled`: that is true one render BEFORE this effect sets the
   // participants, and a browser paints that render, so the status region would
@@ -285,7 +313,10 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
   const [invariantError, setInvariantError] = React.useState<string | null>(null);
   const [editError, setEditError] = React.useState<'gone' | 'changed' | null>(null);
 
-  const createId = React.useMemo(() => (mode === 'create' ? expensesRepo.generateId() : undefined), [mode]);
+  const createId = React.useMemo(
+    () => (mode === 'create' ? expensesRepo.generateId() : undefined),
+    [mode],
+  );
 
   // Plan B19c (ADR 0015): with no connection Save is blocked and explained; what was typed stays put.
   const write = useCanWrite();
@@ -305,7 +336,13 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
   const amount = Number(watchedAmountRaw) || 0;
 
   async function handleValid(values: ExpenseFormValues) {
-    const splitValidation = validateSplit(values.splitType, Number(values.amount), values.participantIds, values.shares, values.currency);
+    const splitValidation = validateSplit(
+      values.splitType,
+      Number(values.amount),
+      values.participantIds,
+      values.shares,
+      values.currency,
+    );
     if (!splitValidation.valid) {
       // Not the bare `message`: the splitter's polite status region already says "$20.00 left to assign" as the
       // person types, and the same sentence from this assertive toast would be one fact announced by two live
@@ -314,7 +351,14 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
       return;
     }
 
-    const splits = buildSplits(values.splitType, Number(values.amount), values.participantIds, values.paidBy, values.shares, values.currency);
+    const splits = buildSplits(
+      values.splitType,
+      Number(values.amount),
+      values.participantIds,
+      values.paidBy,
+      values.shares,
+      values.currency,
+    );
     const memberIds = resolveMemberIds({
       mode,
       participantIds: values.participantIds,
@@ -334,8 +378,13 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
     // already-selected participant) — refuse BEFORE sending a request RLS would
     // only deny anyway. Skipped while the group/event members are unknown (a
     // query still loading or not visible): RLS decides either way. UX only.
-    const eventMemberIds = !resolved.groupId && resolved.eventId ? eventQuery.data?.memberIds : undefined;
-    const contextKnown = resolved.groupId ? Boolean(resolved.groupMemberIds) : resolved.eventId ? Boolean(eventMemberIds) : true;
+    const eventMemberIds =
+      !resolved.groupId && resolved.eventId ? eventQuery.data?.memberIds : undefined;
+    const contextKnown = resolved.groupId
+      ? Boolean(resolved.groupMemberIds)
+      : resolved.eventId
+        ? Boolean(eventMemberIds)
+        : true;
     if (
       uid &&
       contextKnown &&
@@ -398,18 +447,21 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
     try {
       // Only what the person changed (plan B21f): a full-form write from a stale copy reverts whatever someone
       // else changed in the meantime. `expectedUpdatedAt` makes the repo refuse if the row moved since it loaded.
-      const patch = diffExpensePatch({ ...expense, category: expense.category ?? 'other' }, {
-        description: values.description,
-        amount: Number(values.amount),
-        currency: values.currency,
-        paidBy: values.paidBy,
-        splitType: values.splitType,
-        splits,
-        date: values.date,
-        category: values.category,
-        notes: values.notes || undefined,
-        memberIds,
-      });
+      const patch = diffExpensePatch(
+        { ...expense, category: expense.category ?? 'other' },
+        {
+          description: values.description,
+          amount: Number(values.amount),
+          currency: values.currency,
+          paidBy: values.paidBy,
+          splitType: values.splitType,
+          splits,
+          date: values.date,
+          category: values.category,
+          notes: values.notes || undefined,
+          memberIds,
+        },
+      );
       if (Object.keys(patch).length > 0) {
         await updateMutation.mutateAsync({
           id: expense.id,
@@ -471,7 +523,10 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
           title="Something went wrong loading the people for this expense"
           hint='Please try again in a moment. If this keeps happening, you can report it with the "Report an issue" button.'
           action={
-            <Button type="button" onClick={() => failedQueries.forEach((query) => void query.refetch())}>
+            <Button
+              type="button"
+              onClick={() => failedQueries.forEach((query) => void query.refetch())}
+            >
               Retry
             </Button>
           }
@@ -493,7 +548,9 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
         {/* Not an <h1> on purpose: the mounting island/route view (`ExpenseFormIsland`/`ExpenseEditView`) owns
             the page's ONE <h1>, sr-only and OUTSIDE the auth-gated subtree (same as `ExpenseDetailView`'s
             `Editable` heading), so axe's `page-has-heading-one` passes in every auth state, not just this one. */}
-        <p className="font-display text-2xl font-semibold text-foreground">{mode === 'create' ? 'New expense' : 'Edit expense'}</p>
+        <p className="font-display text-2xl font-semibold text-foreground">
+          {mode === 'create' ? 'New expense' : 'Edit expense'}
+        </p>
 
         {mode === 'create' && contextGroupName && (
           <p className="text-sm text-muted-foreground">
@@ -502,7 +559,10 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
         )}
 
         {resolved.ignored && (
-          <p role="status" className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-muted-foreground">
+          <p
+            role="status"
+            className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-muted-foreground"
+          >
             We couldn&apos;t find that {resolved.ignored} — showing your friends instead.
           </p>
         )}
@@ -518,7 +578,12 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
                 Description <span aria-hidden="true">*</span>
               </FormLabel>
               <FormControl>
-                <Input id="expense-form-description" aria-required="true" placeholder="e.g., Dinner at restaurant" {...field} />
+                <Input
+                  id="expense-form-description"
+                  aria-required="true"
+                  placeholder="e.g., Dinner at restaurant"
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -535,7 +600,13 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
                   Amount <span aria-hidden="true">*</span>
                 </FormLabel>
                 <FormControl>
-                  <Input id="expense-form-amount" aria-required="true" inputMode="decimal" placeholder="0.00" {...field} />
+                  <Input
+                    id="expense-form-amount"
+                    aria-required="true"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -548,7 +619,11 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
             render={({ field }) => (
               <FormItem>
                 <FormControl>
-                  <CurrencySelector id="expense-form-currency" value={field.value} onChange={field.onChange} />
+                  <CurrencySelector
+                    id="expense-form-currency"
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -610,14 +685,18 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
                 <ParticipantPicker
                   candidates={candidates}
                   participantIds={watchedParticipantIds}
-                  onParticipantIdsChange={(ids) => form.setValue('participantIds', ids, { shouldDirty: true })}
+                  onParticipantIdsChange={(ids) =>
+                    form.setValue('participantIds', ids, { shouldDirty: true })
+                  }
                   paidBy={field.value}
                   onPaidByChange={field.onChange}
                 />
               </FormControl>
               <FormMessage />
               {form.formState.errors.participantIds && (
-                <p className="text-sm font-medium text-destructive">{form.formState.errors.participantIds.message}</p>
+                <p className="text-sm font-medium text-destructive">
+                  {form.formState.errors.participantIds.message}
+                </p>
               )}
             </FormItem>
           )}
@@ -655,7 +734,11 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {expense.images.map((path) => (
                 <li key={path} className="relative">
-                  <ReceiptImage path={path} alt="Existing receipt" className="h-20 w-full rounded-md object-cover" />
+                  <ReceiptImage
+                    path={path}
+                    alt="Existing receipt"
+                    className="h-20 w-full rounded-md object-cover"
+                  />
                   <button
                     type="button"
                     onClick={() => handleRemoveExistingReceipt(path)}
@@ -697,7 +780,8 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
         )}
         {editError === 'changed' && (
           <p role="alert" className="text-sm font-medium text-destructive">
-            This expense changed since you opened it, so your changes were not saved. Reload the page to see the latest version, then make your edit again.
+            This expense changed since you opened it, so your changes were not saved. Reload the
+            page to see the latest version, then make your edit again.
           </p>
         )}
 

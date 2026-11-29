@@ -5,7 +5,10 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CurrencySelector, useWarmCurrencyCombobox } from '@/components/features/currency/CurrencySelector';
+import {
+  CurrencySelector,
+  useWarmCurrencyCombobox,
+} from '@/components/features/currency/CurrencySelector';
 import { OfflineWriteNotice } from '@/components/features/OfflineWriteNotice';
 import { AttachRowsPanel } from '@/components/features/groups/AttachRowsPanel';
 import { DeleteGroupDialog } from '@/components/features/groups/DeleteGroupDialog';
@@ -29,7 +32,9 @@ import AuthGate from '../AuthGate';
 import AuthIsland from '../AuthIsland';
 import NotFoundView from './NotFoundView';
 
-function namesFrom(rows: { id: string; name: string | null }[] | undefined): Record<string, string> {
+function namesFrom(
+  rows: { id: string; name: string | null }[] | undefined,
+): Record<string, string> {
   const map: Record<string, string> = {};
   for (const row of rows ?? []) map[row.id] = row.name ?? 'Unknown';
   return map;
@@ -105,7 +110,10 @@ function GroupDetailLoaded({ group }: { group: ExpenseGroup }) {
   const eventsQuery = useEvents(uid || undefined);
   const friendsQuery = useFriends(uid || undefined);
 
-  const groupExpenses = React.useMemo(() => groupExpensesQuery.data ?? [], [groupExpensesQuery.data]);
+  const groupExpenses = React.useMemo(
+    () => groupExpensesQuery.data ?? [],
+    [groupExpensesQuery.data],
+  );
   const groupEvents = React.useMemo(() => groupEventsQuery.data ?? [], [groupEventsQuery.data]);
 
   const notYetMemberFriendIds = React.useMemo(() => {
@@ -121,18 +129,30 @@ function GroupDetailLoaded({ group }: { group: ExpenseGroup }) {
   const names = React.useMemo(() => namesFrom(profilesQuery.data), [profilesQuery.data]);
 
   const friendCandidates = React.useMemo(
-    () => notYetMemberFriendIds.map((friendId) => ({ id: friendId, name: names[friendId] ?? 'Unknown' })),
+    () =>
+      notYetMemberFriendIds.map((friendId) => ({
+        id: friendId,
+        name: names[friendId] ?? 'Unknown',
+      })),
     [notYetMemberFriendIds, names],
   );
 
   const attachableExpenses = React.useMemo(
     // ADR 0013: moving a row into a group needs the actor on it (guard_expenses),
     // and the query also returns rows visible only through an event or group.
-    () => filterAttachableExpenses(involvingUser(expensesQuery.data ?? [], uid), group).map((e) => ({ id: e.id, description: e.description })),
+    () =>
+      filterAttachableExpenses(involvingUser(expensesQuery.data ?? [], uid), group).map((e) => ({
+        id: e.id,
+        description: e.description,
+      })),
     [expensesQuery.data, group, uid],
   );
   const attachableEvents = React.useMemo(
-    () => filterAttachableEvents(eventsQuery.data ?? [], group).map((e) => ({ id: e.id, name: e.name })),
+    () =>
+      filterAttachableEvents(eventsQuery.data ?? [], group).map((e) => ({
+        id: e.id,
+        name: e.name,
+      })),
     [eventsQuery.data, group],
   );
 
@@ -150,20 +170,29 @@ function GroupDetailLoaded({ group }: { group: ExpenseGroup }) {
   // LOADED rows only, converted — never `group.totalExpenses`.
   const total = React.useMemo(() => {
     if (!ready) return undefined;
-    return groupExpenses.reduce((sum, expense) => sum + convert(expense.amount, expense.currency), 0);
+    return groupExpenses.reduce(
+      (sum, expense) => sum + convert(expense.amount, expense.currency),
+      0,
+    );
   }, [groupExpenses, convert, ready]);
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-semibold text-foreground wrap-anywhere">{group.name}</h2>
-          {group.description && <p className="mt-1 text-muted-foreground wrap-anywhere">{group.description}</p>}
+          <h2 className="font-display text-2xl font-semibold text-foreground wrap-anywhere">
+            {group.name}
+          </h2>
+          {group.description && (
+            <p className="mt-1 text-muted-foreground wrap-anywhere">{group.description}</p>
+          )}
         </div>
         {isAdmin && <DeleteGroupDialog groupId={group.id} name={group.name} write={write} />}
       </div>
 
-      {(isAdmin || attachableExpenses.length > 0 || attachableEvents.length > 0) && <OfflineWriteNotice write={write} />}
+      {(isAdmin || attachableExpenses.length > 0 || attachableEvents.length > 0) && (
+        <OfflineWriteNotice write={write} />
+      )}
 
       <div className="flex flex-col gap-2">
         <CurrencySelector
@@ -182,10 +211,15 @@ function GroupDetailLoaded({ group }: { group: ExpenseGroup }) {
             <Skeleton className="h-9 w-32" />
           )}
         </p>
-        {ready && approximate && <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>}
+        {ready && approximate && (
+          <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>
+        )}
       </div>
 
-      <a href={withBase(`/expenses/new?group=${group.id}`)} className={cn(buttonVariants({ variant: 'default' }), 'self-start')}>
+      <a
+        href={withBase(`/expenses/new?group=${group.id}`)}
+        className={cn(buttonVariants({ variant: 'default' }), 'self-start')}
+      >
         Add expense
       </a>
 
@@ -198,21 +232,40 @@ function GroupDetailLoaded({ group }: { group: ExpenseGroup }) {
       />
 
       <div>
-        <h3 className="mb-2 text-sm font-medium text-muted-foreground">Expenses ({groupExpenses.length})</h3>
+        <h3 className="mb-2 text-sm font-medium text-muted-foreground">
+          Expenses ({groupExpenses.length})
+        </h3>
         {groupExpenses.length === 0 ? (
-          <EmptyState title="No expenses yet" description="Expenses added to this group will appear here." />
+          <EmptyState
+            title="No expenses yet"
+            description="Expenses added to this group will appear here."
+          />
         ) : (
           <ul className="flex flex-col gap-2">
             {groupExpenses.map((expense) => (
-              <li key={expense.id} className="flex items-center justify-between gap-4 rounded-md border border-border px-4 py-3 text-sm">
+              <li
+                key={expense.id}
+                className="flex items-center justify-between gap-4 rounded-md border border-border px-4 py-3 text-sm"
+              >
                 <div className="flex min-w-0 flex-col">
-                  <a href={withBase(`/expenses/${expense.id}`)} className="underline underline-offset-2 wrap-anywhere">
+                  <a
+                    href={withBase(`/expenses/${expense.id}`)}
+                    className="underline underline-offset-2 wrap-anywhere"
+                  >
                     {expense.description}
                   </a>
-                  <span className="text-muted-foreground">{parseCalendarDate(expense.date).toLocaleDateString()}</span>
+                  <span className="text-muted-foreground">
+                    {parseCalendarDate(expense.date).toLocaleDateString()}
+                  </span>
                 </div>
                 <div className="flex flex-col items-end">
-                  <span>{ready ? `${displayCurrency} ${convert(expense.amount, expense.currency).toFixed(2)}` : <Skeleton className="h-4 w-16" />}</span>
+                  <span>
+                    {ready ? (
+                      `${displayCurrency} ${convert(expense.amount, expense.currency).toFixed(2)}`
+                    ) : (
+                      <Skeleton className="h-4 w-16" />
+                    )}
+                  </span>
                   {ready && expense.currency !== displayCurrency && (
                     <span className="text-xs text-muted-foreground">
                       (Originally: {expense.amount.toFixed(2)} {expense.currency})
@@ -227,14 +280,22 @@ function GroupDetailLoaded({ group }: { group: ExpenseGroup }) {
 
       <div>
         <div className="mb-2 flex items-center justify-between gap-4">
-          <h3 className="text-sm font-medium text-muted-foreground">Events ({groupEvents.length})</h3>
+          <h3 className="text-sm font-medium text-muted-foreground">
+            Events ({groupEvents.length})
+          </h3>
           {/* Plan B11b: `?group=` is how a new event gets this group (the form offers its members, writes groupId). */}
-          <a href={withBase(`/events/new?group=${group.id}`)} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}>
+          <a
+            href={withBase(`/events/new?group=${group.id}`)}
+            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+          >
             New event
           </a>
         </div>
         {groupEvents.length === 0 ? (
-          <EmptyState title="No events yet" description="Create one for a trip or a dinner, or attach an existing event below." />
+          <EmptyState
+            title="No events yet"
+            description="Create one for a trip or a dinner, or attach an existing event below."
+          />
         ) : (
           <ul className="flex flex-col gap-2">
             {groupEvents.map((event) => (
@@ -248,7 +309,12 @@ function GroupDetailLoaded({ group }: { group: ExpenseGroup }) {
         )}
       </div>
 
-      <AttachRowsPanel groupId={group.id} attachableExpenses={attachableExpenses} attachableEvents={attachableEvents} write={write} />
+      <AttachRowsPanel
+        groupId={group.id}
+        attachableExpenses={attachableExpenses}
+        attachableEvents={attachableEvents}
+        write={write}
+      />
     </div>
   );
 }

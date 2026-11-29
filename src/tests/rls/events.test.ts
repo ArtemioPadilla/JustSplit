@@ -1,6 +1,16 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { allowed, cast, denied, eventRow, groupRow, noRows, seed, truth, type Actor } from './fixtures';
+import {
+  allowed,
+  cast,
+  denied,
+  eventRow,
+  groupRow,
+  noRows,
+  seed,
+  truth,
+  type Actor,
+} from './fixtures';
 
 /** Spec D10 policy table, `events` row + membership mirror + guard_events. */
 let A: Actor, B: Actor, C: Actor;
@@ -63,12 +73,21 @@ describe('events · update', () => {
   it('a non-member and anon match no row', async () => {
     const e = await seed('events', eventRow(A, [C]));
     noRows(await B.db.from('events').update({ location: 'x' }).eq('id', e.id).select('id'));
-    expect((await anonDb.from('events').update({ location: 'x' }).eq('id', e.id).select('id')).data ?? []).toEqual([]);
+    expect(
+      (await anonDb.from('events').update({ location: 'x' }).eq('id', e.id).select('id')).data ??
+        [],
+    ).toEqual([]);
   });
 
   it('mirror: adding a non-friend is rejected', async () => {
     const e = await seed('events', eventRow(A, [C]));
-    denied(await A.db.from('events').update({ member_ids: [A.id, C.id, B.id] }).eq('id', e.id), '42501');
+    denied(
+      await A.db
+        .from('events')
+        .update({ member_ids: [A.id, C.id, B.id] })
+        .eq('id', e.id),
+      '42501',
+    );
   });
 
   it('guard: created_by is immutable', async () => {
@@ -88,7 +107,9 @@ describe('events · delete', () => {
     const e = await seed('events', eventRow(A, [C]));
     noRows(await C.db.from('events').delete().eq('id', e.id).select('id'));
     noRows(await B.db.from('events').delete().eq('id', e.id).select('id'));
-    expect((await anonDb.from('events').delete().eq('id', e.id).select('id')).data ?? []).toEqual([]);
+    expect((await anonDb.from('events').delete().eq('id', e.id).select('id')).data ?? []).toEqual(
+      [],
+    );
     expect(await truth('events', e.id as string)).not.toBeNull();
   });
 });

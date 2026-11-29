@@ -20,7 +20,16 @@ import { afterEach, describe, expect, it } from 'vitest';
  *  - a modal dialog legitimately hides the page behind it, so with one open the
  *    page-structure rules (main, h1, navigation) relax to "at most one".
  */
-type Node = string | { role: string; name?: string; level?: number; text?: string; children?: Node[]; [k: string]: unknown };
+type Node =
+  | string
+  | {
+      role: string;
+      name?: string;
+      level?: number;
+      text?: string;
+      children?: Node[];
+      [k: string]: unknown;
+    };
 interface Violation {
   invariant: string;
   message: string;
@@ -35,11 +44,17 @@ interface Module {
   INVARIANTS: string[];
 }
 const load = async () =>
-  (await import(/* @vite-ignore */ pathToFileURL(resolve(__dirname, '../../scripts/lib/aria-invariants.mjs')).href)) as Module;
+  (await import(
+    /* @vite-ignore */ pathToFileURL(resolve(__dirname, '../../scripts/lib/aria-invariants.mjs'))
+      .href
+  )) as Module;
 
 const page = (...extra: Node[]): Node[] => [
   { role: 'link', name: 'Skip to main content', url: '#main' },
-  { role: 'banner', children: [{ role: 'navigation', name: 'Main', children: [{ role: 'link', name: 'Home' }] }] },
+  {
+    role: 'banner',
+    children: [{ role: 'navigation', name: 'Main', children: [{ role: 'link', name: 'Home' }] }],
+  },
   {
     role: 'main',
     children: [
@@ -51,7 +66,10 @@ const page = (...extra: Node[]): Node[] => [
       ...extra,
     ],
   },
-  { role: 'contentinfo', children: [{ role: 'navigation', name: 'Footer', children: [{ role: 'link', name: 'About' }] }] },
+  {
+    role: 'contentinfo',
+    children: [{ role: 'navigation', name: 'Footer', children: [{ role: 'link', name: 'About' }] }],
+  },
 ];
 
 const names = (violations: Violation[]) => violations.map((v) => v.invariant);
@@ -64,12 +82,24 @@ describe('a well-formed page', () => {
 
   it('accepts a single root node as well as a list, and strings among the children', async () => {
     const { checkAriaInvariants } = await load();
-    expect(checkAriaInvariants({ role: 'main', children: ['x', { role: 'heading', name: 'T', level: 1 }] })).toEqual([]);
+    expect(
+      checkAriaInvariants({
+        role: 'main',
+        children: ['x', { role: 'heading', name: 'T', level: 1 }],
+      }),
+    ).toEqual([]);
   });
 
   it('lists every invariant it checks', async () => {
     const { INVARIANTS } = await load();
-    expect(INVARIANTS).toEqual(['one-main', 'one-h1', 'named-controls', 'distinct-navigation', 'named-dialogs', 'focus-visible-to-at']);
+    expect(INVARIANTS).toEqual([
+      'one-main',
+      'one-h1',
+      'named-controls',
+      'distinct-navigation',
+      'named-dialogs',
+      'focus-visible-to-at',
+    ]);
   });
 });
 
@@ -107,40 +137,74 @@ describe('landmarks and the page heading', () => {
   it('with a modal dialog open the page behind it may be absent, but never doubled', async () => {
     const { checkAriaInvariants } = await load();
     const modal: Node[] = [
-      { role: 'dialog', name: 'Record payment', children: [{ role: 'heading', name: 'Record payment', level: 2 }, { role: 'button', name: 'Cancel' }] },
+      {
+        role: 'dialog',
+        name: 'Record payment',
+        children: [
+          { role: 'heading', name: 'Record payment', level: 2 },
+          { role: 'button', name: 'Cancel' },
+        ],
+      },
     ];
     expect(checkAriaInvariants(modal)).toEqual([]);
-    expect(names(checkAriaInvariants([...page(), ...modal, { role: 'main', children: [] }]))).toContain('one-main');
+    expect(
+      names(checkAriaInvariants([...page(), ...modal, { role: 'main', children: [] }])),
+    ).toContain('one-main');
   });
 });
 
 describe('accessible names', () => {
-  it.each(['button', 'link', 'textbox', 'searchbox', 'combobox', 'checkbox', 'radio', 'switch', 'spinbutton', 'slider', 'tab', 'menuitem'])(
-    'fails a %s with no name, and says where it is',
-    async (role) => {
-      const { checkAriaInvariants } = await load();
-      const found = checkAriaInvariants(page({ role, children: [] }));
-      const unnamed = found.filter((v) => v.invariant === 'named-controls');
-      expect(unnamed).toHaveLength(1);
-      expect(unnamed[0]!.message).toContain(role);
-      expect(unnamed[0]!.message).toContain('main');
-    },
-  );
+  it.each([
+    'button',
+    'link',
+    'textbox',
+    'searchbox',
+    'combobox',
+    'checkbox',
+    'radio',
+    'switch',
+    'spinbutton',
+    'slider',
+    'tab',
+    'menuitem',
+  ])('fails a %s with no name, and says where it is', async (role) => {
+    const { checkAriaInvariants } = await load();
+    const found = checkAriaInvariants(page({ role, children: [] }));
+    const unnamed = found.filter((v) => v.invariant === 'named-controls');
+    expect(unnamed).toHaveLength(1);
+    expect(unnamed[0]!.message).toContain(role);
+    expect(unnamed[0]!.message).toContain('main');
+  });
 
   it('treats an empty or whitespace name as no name', async () => {
     const { checkAriaInvariants } = await load();
-    expect(names(checkAriaInvariants(page({ role: 'button', name: '' })))).toEqual(['named-controls']);
-    expect(names(checkAriaInvariants(page({ role: 'link', name: '   ' })))).toEqual(['named-controls']);
+    expect(names(checkAriaInvariants(page({ role: 'button', name: '' })))).toEqual([
+      'named-controls',
+    ]);
+    expect(names(checkAriaInvariants(page({ role: 'link', name: '   ' })))).toEqual([
+      'named-controls',
+    ]);
   });
 
   it('does not ask for a name from roles that do not need one', async () => {
     const { checkAriaInvariants } = await load();
-    expect(checkAriaInvariants(page({ role: 'paragraph', text: 'x' }, { role: 'list', children: [{ role: 'listitem', text: 'x' }] }))).toEqual([]);
+    expect(
+      checkAriaInvariants(
+        page(
+          { role: 'paragraph', text: 'x' },
+          { role: 'list', children: [{ role: 'listitem', text: 'x' }] },
+        ),
+      ),
+    ).toEqual([]);
   });
 
   it('finds an unnamed control deep inside a dialog', async () => {
     const { checkAriaInvariants } = await load();
-    const tree = page({ role: 'dialog', name: 'Edit', children: [{ role: 'form', children: [{ role: 'button' }] }] });
+    const tree = page({
+      role: 'dialog',
+      name: 'Edit',
+      children: [{ role: 'form', children: [{ role: 'button' }] }],
+    });
     const found = checkAriaInvariants(tree).filter((v) => v.invariant === 'named-controls');
     expect(found).toHaveLength(1);
     expect(found[0]!.message).toContain('dialog "Edit" > form > button');
@@ -150,7 +214,15 @@ describe('accessible names', () => {
 describe('navigation landmarks', () => {
   it('lets a single unlabeled navigation be', async () => {
     const { checkAriaInvariants } = await load();
-    const one: Node[] = [{ role: 'main', children: [{ role: 'heading', name: 'T', level: 1 }, { role: 'navigation', children: [] }] }];
+    const one: Node[] = [
+      {
+        role: 'main',
+        children: [
+          { role: 'heading', name: 'T', level: 1 },
+          { role: 'navigation', children: [] },
+        ],
+      },
+    ];
     expect(checkAriaInvariants(one)).toEqual([]);
   });
 
@@ -180,14 +252,24 @@ describe('dialogs', () => {
 
   it('accepts a named dialog', async () => {
     const { checkAriaInvariants } = await load();
-    expect(checkAriaInvariants([{ role: 'alertdialog', name: 'Delete this expense?', children: [{ role: 'button', name: 'Delete' }] }])).toEqual([]);
+    expect(
+      checkAriaInvariants([
+        {
+          role: 'alertdialog',
+          name: 'Delete this expense?',
+          children: [{ role: 'button', name: 'Delete' }],
+        },
+      ]),
+    ).toEqual([]);
   });
 });
 
 describe('focus inside aria-hidden', () => {
   it('fails when the focused element sits in an aria-hidden subtree', async () => {
     const { checkAriaInvariants } = await load();
-    const found = checkAriaInvariants(page(), { focus: { description: 'button "Dismiss"', hiddenBy: 'div[aria-hidden="true"]' } });
+    const found = checkAriaInvariants(page(), {
+      focus: { description: 'button "Dismiss"', hiddenBy: 'div[aria-hidden="true"]' },
+    });
     expect(names(found)).toEqual(['focus-visible-to-at']);
     expect(found[0]!.message).toContain('button "Dismiss"');
     expect(found[0]!.message).toContain('aria-hidden');
@@ -195,7 +277,9 @@ describe('focus inside aria-hidden', () => {
 
   it('is fine when focus is visible to assistive technology, or nothing has focus', async () => {
     const { checkAriaInvariants } = await load();
-    expect(checkAriaInvariants(page(), { focus: { description: 'button "Save"', hiddenBy: null } })).toEqual([]);
+    expect(
+      checkAriaInvariants(page(), { focus: { description: 'button "Save"', hiddenBy: null } }),
+    ).toEqual([]);
     expect(checkAriaInvariants(page(), { focus: null })).toEqual([]);
     expect(checkAriaInvariants(page())).toEqual([]);
   });
@@ -215,12 +299,16 @@ describe('readFocusFacts (runs in the page)', () => {
     const { readFocusFacts } = await load();
     document.body.innerHTML = '<main><button id="go">Save</button></main>';
     document.getElementById('go')!.focus();
-    expect(readFocusFacts(window)).toMatchObject({ hiddenBy: null, description: expect.stringContaining('Save') });
+    expect(readFocusFacts(window)).toMatchObject({
+      hiddenBy: null,
+      description: expect.stringContaining('Save'),
+    });
   });
 
   it('names the aria-hidden ancestor of a focused control', async () => {
     const { readFocusFacts } = await load();
-    document.body.innerHTML = '<div id="toast" aria-hidden="true"><button id="x" aria-label="Dismiss notification">x</button></div>';
+    document.body.innerHTML =
+      '<div id="toast" aria-hidden="true"><button id="x" aria-label="Dismiss notification">x</button></div>';
     document.getElementById('x')!.focus();
     const facts = readFocusFacts(window)!;
     expect(facts.hiddenBy).toContain('aria-hidden');

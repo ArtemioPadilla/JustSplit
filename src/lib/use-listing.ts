@@ -31,12 +31,7 @@
  *   useListing<Issue>({ ... })
  */
 
-export type ListingStatus =
-  | 'loading'
-  | 'error'
-  | 'empty-zero'
-  | 'empty-filtered'
-  | 'ready';
+export type ListingStatus = 'loading' | 'error' | 'empty-zero' | 'empty-filtered' | 'ready';
 
 export interface ListingInput<T> {
   /** True while the initial fetch is in flight. */

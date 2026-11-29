@@ -1,7 +1,18 @@
 // @vitest-environment node
 import type { RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { admin, cast, createActor, eventRow, expenseRow, groupRow, membersFor, seed, uuid, type Actor } from './fixtures';
+import {
+  admin,
+  cast,
+  createActor,
+  eventRow,
+  expenseRow,
+  groupRow,
+  membersFor,
+  seed,
+  uuid,
+  type Actor,
+} from './fixtures';
 
 /**
  * Plan B2d migration C (ADR 0013): Realtime delivers INSERT/UPDATE per
@@ -32,12 +43,15 @@ async function listen(who: Actor, into: Change[]): Promise<void> {
   who.db.realtime.setAuth(data.session!.access_token);
   let channel = who.db.channel(`rls-vis-${who.name}-${uuid()}`);
   for (const table of ['expense_groups', 'expenses', 'settlements']) {
-    channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, (p) => into.push(p as Change));
+    channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, (p) =>
+      into.push(p as Change),
+    );
   }
   await new Promise<void>((resolve, reject) => {
     channel.subscribe((status, err) => {
       if (status === 'SUBSCRIBED') resolve();
-      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') reject(err ?? new Error(status));
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT')
+        reject(err ?? new Error(status));
     });
   });
   channels.push(channel);
@@ -58,7 +72,9 @@ async function ready(who: Actor, into: Change[]): Promise<void> {
 }
 
 const got = (who: 'D' | 'B', table: string, type: string, id: unknown) => () =>
-  seen[who].some((p) => p.table === table && p.eventType === type && (p.new as { id?: unknown }).id === id);
+  seen[who].some(
+    (p) => p.table === table && p.eventType === type && (p.new as { id?: unknown }).id === id,
+  );
 
 const rows: Record<string, Record<string, unknown>> = {};
 
@@ -86,13 +102,19 @@ beforeAll(async () => {
     const ins = await admin.from('expenses').insert(row);
     if (ins.error) throw ins.error;
     await waitFor(got('D', 'expenses', 'INSERT', row.id));
-    const upd = await admin.from('expenses').update({ description: 'Realtime' }).eq('id', row.id as string);
+    const upd = await admin
+      .from('expenses')
+      .update({ description: 'Realtime' })
+      .eq('id', row.id as string);
     if (upd.error) throw upd.error;
     await waitFor(got('D', 'expenses', 'UPDATE', row.id));
   }
 
   // D leaves the group: a later group expense must not reach them.
-  const removed = await admin.from('expense_groups').update({ member_ids: [A.id], members: membersFor(A) }).eq('id', group.id);
+  const removed = await admin
+    .from('expense_groups')
+    .update({ member_ids: [A.id], members: membersFor(A) })
+    .eq('id', group.id);
   if (removed.error) throw removed.error;
   const later = await admin.from('expenses').insert(rows.afterRemoval!);
   if (later.error) throw later.error;
@@ -121,10 +143,12 @@ describe('realtime · visibility follows membership', () => {
   });
 
   it('a stranger receives neither', () => {
-    expect(seen.B.filter((p) => p.table === 'expenses' && ['INSERT', 'UPDATE'].includes(p.eventType))).toEqual([]);
+    expect(
+      seen.B.filter((p) => p.table === 'expenses' && ['INSERT', 'UPDATE'].includes(p.eventType)),
+    ).toEqual([]);
   });
 
-  it('a member removed from the group stops receiving the group\'s new expenses', () => {
+  it("a member removed from the group stops receiving the group's new expenses", () => {
     expect(got('D', 'expenses', 'INSERT', rows.afterRemoval!.id)()).toBe(false);
   });
 });

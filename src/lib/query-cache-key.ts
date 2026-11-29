@@ -26,7 +26,8 @@ export function queryCacheKeyForUser(uid: string): string {
 /** The shared legacy key and every per-user key; nothing else under `justsplit:`. */
 async function allQueryCacheKeys(): Promise<string[]> {
   const found = (await keys()).filter(
-    (key): key is string => typeof key === 'string' && key.startsWith(`${JUSTSPLIT_QUERY_IDB_KEY}:`),
+    (key): key is string =>
+      typeof key === 'string' && key.startsWith(`${JUSTSPLIT_QUERY_IDB_KEY}:`),
   );
   return [JUSTSPLIT_QUERY_IDB_KEY, ...found];
 }

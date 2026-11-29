@@ -65,6 +65,8 @@ describe('FileUpload', () => {
     render(<FileUpload files={[file('old.txt', 10)]} onChange={onChange} multiple />);
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, file('new.txt', 10));
-    expect(onChange).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ name: 'old.txt' })]));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.arrayContaining([expect.objectContaining({ name: 'old.txt' })]),
+    );
   });
 });

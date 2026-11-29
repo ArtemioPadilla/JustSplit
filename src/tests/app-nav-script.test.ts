@@ -94,7 +94,9 @@ describe('SiteHeader app-nav inline script (plan B6b)', () => {
     run('/expenses/list');
     scrollIntoView.mockClear();
 
-    const settlements = [...document.querySelectorAll('nav a')].find((a) => a.textContent === 'Settlements')!;
+    const settlements = [...document.querySelectorAll('nav a')].find(
+      (a) => a.textContent === 'Settlements',
+    )!;
     settlements.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
 
     expect(scrollIntoView).toHaveBeenCalledTimes(1);

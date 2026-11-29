@@ -89,7 +89,9 @@ export function FileUpload({
           Drag {multiple ? 'files' : 'a file'} here or{' '}
           <span className="font-medium text-primary">browse</span>
         </p>
-        {maxSize && <p className="text-xs text-muted-foreground">Max {formatSize(maxSize)} per file</p>}
+        {maxSize && (
+          <p className="text-xs text-muted-foreground">Max {formatSize(maxSize)} per file</p>
+        )}
       </div>
       {/* The native input lives OUTSIDE the role="button" dropzone — nesting an
           interactive <input> inside an interactive role trips axe's

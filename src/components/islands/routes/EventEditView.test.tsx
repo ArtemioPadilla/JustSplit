@@ -15,8 +15,12 @@ import type { Event } from '@/schemas/event';
  * id renders the SAME `NotFoundView` as every other dynamic route (ADR 0002's
  * leaked-id reasoning).
  */
-vi.mock('../AuthIsland', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock('../AuthGate', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+vi.mock('../AuthIsland', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock('../AuthGate', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 
 const { useEvent } = vi.hoisted(() => ({ useEvent: vi.fn() }));
 vi.mock('@/lib/data/hooks/useEvent', () => ({ useEvent }));
@@ -45,7 +49,12 @@ const EVENT: Event = {
 
 describe('EventEditView', () => {
   it('renders a sr-only h1 and a busy skeleton while the event loads', () => {
-    useEvent.mockReturnValue({ isError: false, isLoading: true, data: undefined, refetch: vi.fn() });
+    useEvent.mockReturnValue({
+      isError: false,
+      isLoading: true,
+      data: undefined,
+      refetch: vi.fn(),
+    });
     const { container } = render(<EventEditView id="e1" />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Edit event');
     expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sr-only');

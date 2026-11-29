@@ -90,7 +90,9 @@ export function roundBalancesZeroSum(raw: Record<string, number>): Record<string
 export type Convert = (amount: number, currency: string) => number;
 
 /** Fields the ledger reads from an expense; a live row can carry `null` where the type says `undefined`. */
-export type LedgerExpense = Pick<Expense, 'amount' | 'currency' | 'paidBy' | 'splits'> & { settledAt?: string | null };
+export type LedgerExpense = Pick<Expense, 'amount' | 'currency' | 'paidBy' | 'splits'> & {
+  settledAt?: string | null;
+};
 export type LedgerSettlement = Pick<Settlement, 'fromUserId' | 'toUserId' | 'amount' | 'currency'>;
 
 /** `settledAt != null` — the legacy "fully settled" marker (`null` and `undefined` alike are "not"). */
@@ -99,15 +101,23 @@ export function isLegacySettled(expense: { settledAt?: string | null }): boolean
 }
 
 /** The settlements of one event: `eventId == id`. Rows with no event (`null`/`undefined`) are left out. */
-export function settlementsForEvent<T extends { eventId?: string | null }>(settlements: readonly T[], eventId: string): T[] {
+export function settlementsForEvent<T extends { eventId?: string | null }>(
+  settlements: readonly T[],
+  eventId: string,
+): T[] {
   return settlements.filter((settlement) => settlement.eventId === eventId);
 }
 
 /** The settlements between exactly these two people, in either direction (the friend scope). */
-export function settlementsBetween<T extends { fromUserId: string; toUserId: string }>(settlements: readonly T[], a: string, b: string): T[] {
+export function settlementsBetween<T extends { fromUserId: string; toUserId: string }>(
+  settlements: readonly T[],
+  a: string,
+  b: string,
+): T[] {
   return settlements.filter(
     (settlement) =>
-      (settlement.fromUserId === a && settlement.toUserId === b) || (settlement.fromUserId === b && settlement.toUserId === a),
+      (settlement.fromUserId === a && settlement.toUserId === b) ||
+      (settlement.fromUserId === b && settlement.toUserId === a),
   );
 }
 
@@ -182,7 +192,8 @@ export function settlementProgress(
 
   let settled = 0;
   for (const settlement of settlements) {
-    if (settlement.fromUserId !== settlement.toUserId) settled += convert(settlement.amount, settlement.currency);
+    if (settlement.fromUserId !== settlement.toUserId)
+      settled += convert(settlement.amount, settlement.currency);
   }
   for (const expense of expenses) {
     if (!isLegacySettled(expense)) continue;
@@ -191,7 +202,10 @@ export function settlementProgress(
     }
   }
 
-  const outstanding = Object.values(balances).reduce((sum, balance) => (balance >= BALANCE_TOLERANCE ? sum + balance : sum), 0);
+  const outstanding = Object.values(balances).reduce(
+    (sum, balance) => (balance >= BALANCE_TOLERANCE ? sum + balance : sum),
+    0,
+  );
 
   const settledRounded = round2(settled);
   const outstandingRounded = round2(outstanding);

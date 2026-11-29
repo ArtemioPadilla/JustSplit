@@ -36,8 +36,7 @@ const EXTS = new Set(['.ts', '.tsx', '.mts', '.cts']);
 
 // @ts-ignore is always banned — use @ts-expect-error with reason.
 // @ts-nocheck and @ts-expect-error are allowed ONLY when followed by " -- <reason>".
-const BANNED_RE =
-  /@ts-ignore|@ts-nocheck(?!\s+--\s+\S)|@ts-expect-error(?!\s+--\s+\S)/;
+const BANNED_RE = /@ts-ignore|@ts-nocheck(?!\s+--\s+\S)|@ts-expect-error(?!\s+--\s+\S)/;
 
 /** Walk a directory recursively, yielding file paths with the given extensions. */
 function* walk(dir) {

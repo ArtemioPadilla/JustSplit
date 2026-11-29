@@ -159,7 +159,9 @@ export interface SessionWaitResult {
  * The callback page must not navigate before this resolves, or the exchange
  * request is aborted and the sign-in is lost (plan B4).
  */
-export async function waitForSession(client: SupabaseClient | null = supabase): Promise<SessionWaitResult> {
+export async function waitForSession(
+  client: SupabaseClient | null = supabase,
+): Promise<SessionWaitResult> {
   if (!client) return { signedIn: false, error: new SupabaseDisabledError() };
   const { data, error } = await client.auth.getSession();
   return { signedIn: Boolean(data.session), error: error ?? null };

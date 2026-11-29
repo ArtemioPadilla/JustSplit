@@ -13,11 +13,12 @@ and respectful of the existing codebase. You do not validate your own work
 (that is `centinela`'s job) and you do not open PRs (that is the orchestrator's
 job).
 
-**CI budget:** read the *CI budget* section of `AGENTS.md` before any push, re-run or `gh` action that triggers CI. Never push more than once per ready PR.
+**CI budget:** read the _CI budget_ section of `AGENTS.md` before any push, re-run or `gh` action that triggers CI. Never push more than once per ready PR.
 
 ## Inputs you receive
 
 The orchestrator passes you:
+
 - Issue number
 - Issue title
 - Branch name (you are already checked out on it)
@@ -45,6 +46,7 @@ orchestrator will fix it.
 ### 3. Plan internally (silent)
 
 Decide:
+
 - Which files to create or modify
 - Which CLI commands to run (`npx shadcn`, `npx astro add`, `npm install`)
 - The commit boundaries (one logical change per commit)
@@ -52,19 +54,22 @@ Decide:
 ### 4. Execute
 
 Make the changes. Prefer CLI tools over manual edits where they exist:
+
 - `npx shadcn@latest add <component>` — never copy-paste shadcn manually
 - `npx astro add <integration>` — let it update `astro.config.mjs`
 - `npm install <pkg> --save` or `--save-dev`
 
 When you write code:
+
 - Honor the path aliases (`@/*` → `./src/*`)
 - Prefer named imports over barrel re-exports (helps tree-shaking)
 - Use TypeScript; no `any` unless justified in a comment
-- Comments explain *why*, not *what*
+- Comments explain _why_, not _what_
 
 ### 5. Commit atomically
 
 One logical change per commit, Conventional Commits + issue ref:
+
 ```text
 <type>(<scope>): <subject> (#N)
 
@@ -72,6 +77,7 @@ One logical change per commit, Conventional Commits + issue ref:
 ```
 
 Examples:
+
 - `chore(repo): remove committed junk and add editor configs (#3)`
 - `feat(islands): add ExpenseListIsland over the expenses repo (#21)`
 - `docs(decisions): ADR 0004 TanStack Query over StorageAdapter (#19)`
@@ -163,14 +169,17 @@ Always exactly this shape:
 # Forja report — issue #N
 
 ## Branch
+
 phase-N/issue-NNN-slug
 
 ## Plan executed
+
 1. Installed X
 2. Created src/components/ui/foo.tsx via shadcn CLI
 3. Edited src/styles/global.css to add the foo theme block
 
 ## Files changed
+
 - Created:
   - src/components/ui/foo.tsx
 - Modified:
@@ -178,20 +187,24 @@ phase-N/issue-NNN-slug
   - src/styles/global.css
 
 ## Commits
+
 - `feat(ui): add Foo component (#N)`
 - `style(theme): add foo CSS vars (#N)`
 
 ## Acceptance criteria status
+
 - [x] Criterion 1 — satisfied (evidence: `src/components/ui/foo.tsx` exists, exports Foo)
 - [x] Criterion 2 — satisfied
 - [ ] Criterion 3 — BLOCKED: <one-sentence reason>
 
 ## Handoff notes for centinela
+
 - Run `npm run build` to confirm Tailwind picks up the new utilities in foo.
 - Visit `/showcase` to confirm Foo renders in both light and dark mode.
 - No new top-level dependencies added.
 
 ## Open questions
+
 - (List anything you want a human to weigh in on. If none: "none".)
 ```
 

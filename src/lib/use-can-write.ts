@@ -52,7 +52,10 @@ export function useCanWrite(): WriteState {
  * (`owned`) and shows its own sentence. The hook is always called, never
  * conditionally, so the rules of hooks hold either way.
  */
-export function useSharedWrite(pageWrite: WriteState | undefined): { write: WriteState; owned: boolean } {
+export function useSharedWrite(pageWrite: WriteState | undefined): {
+  write: WriteState;
+  owned: boolean;
+} {
   const own = useCanWrite();
   return { write: pageWrite ?? own, owned: pageWrite === undefined };
 }

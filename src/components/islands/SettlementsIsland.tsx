@@ -5,18 +5,31 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { CurrencySelector, useWarmCurrencyCombobox } from '@/components/features/currency/CurrencySelector';
+import {
+  CurrencySelector,
+  useWarmCurrencyCombobox,
+} from '@/components/features/currency/CurrencySelector';
 import { ExportSettlementsCsvButton } from '@/components/features/export/ExportSettlementsCsvButton';
 import { BalancePanel } from '@/components/features/settlements/BalancePanel';
 import { HistoryPanel } from '@/components/features/settlements/HistoryPanel';
 import { PendingPanel } from '@/components/features/settlements/PendingPanel';
 import { useCanWrite } from '@/lib/use-can-write';
-import { useSuggestions, type SuggestionsResult } from '@/components/features/settlements/useSuggestions';
+import {
+  useSuggestions,
+  type SuggestionsResult,
+} from '@/components/features/settlements/useSuggestions';
 import { involvingUser } from '@/domain/dashboard';
 import { balancesWithUser } from '@/domain/dashboard';
 import { netBalances, settlementsForEvent } from '@/domain/ledger';
 import { acceptedFriendIds } from '@/domain/friends';
-import { pairwiseLists, pairwiseSuggestions, parseSettlementsScope, recordingRoute, splitBalances, type RecordingRoute } from '@/domain/settlements';
+import {
+  pairwiseLists,
+  pairwiseSuggestions,
+  parseSettlementsScope,
+  recordingRoute,
+  splitBalances,
+  type RecordingRoute,
+} from '@/domain/settlements';
 import { useDisplayConversion } from '@/lib/currency/useDisplayConversion';
 import { useEvent } from '@/lib/data/hooks/useEvent';
 import { useEvents } from '@/lib/data/hooks/useEvents';
@@ -36,7 +49,8 @@ import AuthGate from './AuthGate';
 import AuthIsland from './AuthIsland';
 import ErrorBoundary from './ErrorBoundary';
 
-const RETRY_HINT = 'Please try again in a moment. If this keeps happening, you can report it with the "Report an issue" button.';
+const RETRY_HINT =
+  'Please try again in a moment. If this keeps happening, you can report it with the "Report an issue" button.';
 
 /**
  * `/settlements`'s route island (plan B14b, risk:high): `ErrorBoundary >
@@ -56,7 +70,9 @@ export default function SettlementsIsland() {
   useWarmCurrencyCombobox();
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-10">
-      <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Settlements</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+        Settlements
+      </h1>
       <ErrorBoundary name="SettlementsIsland">
         <AuthIsland>
           <AuthGate>
@@ -134,7 +150,9 @@ function SettlementsContent() {
     return map;
   }, [profilesQuery.data]);
 
-  const isError = Boolean(dataQueries.some((q) => q.isError) || (eventId && eventQuery.isError) || profilesQuery.isError);
+  const isError = Boolean(
+    dataQueries.some((q) => q.isError) || (eventId && eventQuery.isError) || profilesQuery.isError,
+  );
   const isRetrying = Boolean(dataQueries.some((q) => q.isRetrying) || profilesQuery.isFetching);
   function handleRetry() {
     for (const q of dataQueries) q.refetch();
@@ -143,7 +161,10 @@ function SettlementsContent() {
   }
 
   const groupNote = route.groupRequested && (
-    <p role="status" className="rounded-md border border-border bg-muted px-4 py-3 text-sm text-foreground">
+    <p
+      role="status"
+      className="rounded-md border border-border bg-muted px-4 py-3 text-sm text-foreground"
+    >
       Group settlements are coming soon. Showing your personal settlements for now.
     </p>
   );
@@ -174,7 +195,11 @@ function SettlementsContent() {
         }
       />
     );
-  } else if (dataQueries.some((q) => q.data === undefined) || (eventId && eventQuery.data === undefined) || profilesQuery.data === undefined) {
+  } else if (
+    dataQueries.some((q) => q.data === undefined) ||
+    (eventId && eventQuery.data === undefined) ||
+    profilesQuery.data === undefined
+  ) {
     // Header-, tab- and row-shaped blocks, so nothing jumps when the real content arrives.
     body = (
       <div className="flex flex-col gap-4" aria-busy="true">
@@ -221,39 +246,71 @@ interface SettlementsBoardProps {
 }
 
 /** Everything that depends on the scope's rows: currency, the three tabs and their panels. */
-function SettlementsBoard({ viewerId, event, expenses, settlements, friendships, events, names, avatars }: SettlementsBoardProps) {
+function SettlementsBoard({
+  viewerId,
+  event,
+  expenses,
+  settlements,
+  friendships,
+  events,
+  names,
+  avatars,
+}: SettlementsBoardProps) {
   const preferredCurrency = useStore($preferredCurrency);
   // Plan B19c (ADR 0015): the board owns ONE connection state; "Record payment" and "Undo" are handed it and
   // each panel shows ONE sentence for all of its rows.
   const write = useCanWrite();
-  const csvUsers = React.useMemo(() => Object.entries(names).map(([id, name]) => ({ id, name })), [names]);
+  const csvUsers = React.useMemo(
+    () => Object.entries(names).map(([id, name]) => ({ id, name })),
+    [names],
+  );
   const csvEvents = React.useMemo(
     () => [...events, ...(event ? [event] : [])].map((e) => ({ id: e.id, name: e.name })),
     [events, event],
   );
   // This island's OWN display currency (same one-way seed as every other island): the visitor's preferred one, never written back.
-  const [displayCurrency, setDisplayCurrency] = React.useState(event?.preferredCurrency ?? preferredCurrency);
+  const [displayCurrency, setDisplayCurrency] = React.useState(
+    event?.preferredCurrency ?? preferredCurrency,
+  );
 
   // Settlements convert like expenses, so their currencies need resolved rates before `ready` too.
   const currencies = React.useMemo(
-    () => [...expenses.map((expense) => expense.currency), ...settlements.map((settlement) => settlement.currency)],
+    () => [
+      ...expenses.map((expense) => expense.currency),
+      ...settlements.map((settlement) => settlement.currency),
+    ],
     [expenses, settlements],
   );
-  const { convert, ready, approximate, unavailable, rates } = useDisplayConversion(currencies, displayCurrency);
+  const { convert, ready, approximate, unavailable, rates } = useDisplayConversion(
+    currencies,
+    displayCurrency,
+  );
 
   // Two kinds of suggestion (ADR 0014 §5). The EVENT scope is debt-simplified across the event: every member sees the same
   // rows, so `calculateSettlementsWithConversion` is consistent there. The PERSONAL view is PAIRWISE — one row per other person,
   // `balancesWithUser` (the dashboard's own maths): both parties see exactly the rows that name both of them, so they always
   // read the same number for the debt between them. No simplification across people happens in that view.
   const isEvent = event !== undefined;
-  const eventSuggestions = useSuggestions({ expenses, settlements, displayCurrency, convert, ready: ready && isEvent, eventId: event?.id });
+  const eventSuggestions = useSuggestions({
+    expenses,
+    settlements,
+    displayCurrency,
+    convert,
+    ready: ready && isEvent,
+    eventId: event?.id,
+  });
   const pairwise = React.useMemo(
-    () => (ready && !isEvent ? balancesWithUser(expenses, settlements, viewerId, names, convert, displayCurrency) : []),
+    () =>
+      ready && !isEvent
+        ? balancesWithUser(expenses, settlements, viewerId, names, convert, displayCurrency)
+        : [],
     [ready, isEvent, expenses, settlements, viewerId, names, convert, displayCurrency],
   );
   const suggestions = React.useMemo<SuggestionsResult>(() => {
     if (isEvent) return eventSuggestions;
-    return ready ? { status: 'ready', suggestions: pairwiseSuggestions(pairwise, viewerId) } : { status: 'loading' };
+    return ready
+      ? { status: 'ready', suggestions: pairwiseSuggestions(pairwise, viewerId) }
+      : { status: 'loading' };
   }, [isEvent, eventSuggestions, ready, pairwise, viewerId]);
 
   // Personal view: how each pairwise row can be recorded, by the other person. A friend is recorded directly; a non-friend only
@@ -264,11 +321,20 @@ function SettlementsBoard({ viewerId, event, expenses, settlements, friendships,
     const map: Record<string, RecordingRoute> = {};
     for (const row of pairwiseSuggestions(pairwise, viewerId)) {
       const other = row.fromUser === viewerId ? row.toUser : row.fromUser;
-      map[other] = recordingRoute({ viewerId, otherId: other, isFriend: friends.has(other), expenses, settlements });
+      map[other] = recordingRoute({
+        viewerId,
+        otherId: other,
+        isFriend: friends.has(other),
+        expenses,
+        settlements,
+      });
     }
     return map;
   }, [isEvent, friendships, viewerId, pairwise, expenses, settlements]);
-  const eventNames = React.useMemo(() => Object.fromEntries(events.map((e) => [e.id, e.name])), [events]);
+  const eventNames = React.useMemo(
+    () => Object.fromEntries(events.map((e) => [e.id, e.name])),
+    [events],
+  );
 
   const balanceLists = React.useMemo(() => {
     if (!ready) return { owes: [], owed: [], owesTitle: '', owedTitle: '' };
@@ -292,7 +358,10 @@ function SettlementsBoard({ viewerId, event, expenses, settlements, friendships,
             <p className="text-sm text-muted-foreground">Event</p>
             <h2 className="font-display text-xl font-semibold text-foreground">{event.name}</h2>
           </div>
-          <a href={withBase(`/events/${event.id}`)} className={cn(buttonVariants({ variant: 'outline' }))}>
+          <a
+            href={withBase(`/events/${event.id}`)}
+            className={cn(buttonVariants({ variant: 'outline' }))}
+          >
             Back to event
           </a>
         </div>
@@ -306,10 +375,13 @@ function SettlementsBoard({ viewerId, event, expenses, settlements, friendships,
           id="settlements-currency"
           className="max-w-xs"
         />
-        {ready && approximate && <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>}
+        {ready && approximate && (
+          <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>
+        )}
         {ready && unavailable.length > 0 && (
           <p role="status" className="text-xs text-muted-foreground">
-            No exchange rate is available for {unavailable.join(', ')} right now, so those amounts are shown as they are, not converted.
+            No exchange rate is available for {unavailable.join(', ')} right now, so those amounts
+            are shown as they are, not converted.
           </p>
         )}
         <div>

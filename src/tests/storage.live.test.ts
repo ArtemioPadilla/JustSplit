@@ -25,7 +25,8 @@ vi.mock('@/lib/data/client', async (importOriginal) => ({
   requireSupabase,
 }));
 
-const { removeReceipts, signedUrl, uploadAvatar, uploadReceipt } = await import('@/lib/data/storage');
+const { removeReceipts, signedUrl, uploadAvatar, uploadReceipt } =
+  await import('@/lib/data/storage');
 
 let actor: Actor;
 let cleanupCast: () => Promise<void>;
@@ -47,7 +48,8 @@ afterAll(async () => {
   await cleanupCast();
 });
 
-const jpegBytes = () => new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], { type: 'image/jpeg' });
+const jpegBytes = () =>
+  new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], { type: 'image/jpeg' });
 
 describe('storage.ts against a real Supabase Storage stack', () => {
   it('uploadReceipt lands under receipts/expenses/{id}/…, and signedUrl resolves it to the uploaded bytes', async () => {
@@ -55,7 +57,11 @@ describe('storage.ts against a real Supabase Storage stack', () => {
 
     const path = await uploadReceipt(expense.id as string, jpegBytes(), passthroughResize);
     uploadedPaths.push(path);
-    expect(path).toMatch(new RegExp(`^expenses/${expense.id}/[0-9a-f-]{8}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{12}\\.jpg$`));
+    expect(path).toMatch(
+      new RegExp(
+        `^expenses/${expense.id}/[0-9a-f-]{8}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{12}\\.jpg$`,
+      ),
+    );
 
     const url = await signedUrl(path, 60);
     expect(url).toMatch(/^https?:\/\//);
@@ -73,7 +79,11 @@ describe('storage.ts against a real Supabase Storage stack', () => {
   it('uploadAvatar lands under receipts/avatars/{uid}/…', async () => {
     const path = await uploadAvatar(actor.id, jpegBytes(), passthroughResize);
     uploadedPaths.push(path);
-    expect(path).toMatch(new RegExp(`^avatars/${actor.id}/[0-9a-f-]{8}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{12}\\.jpg$`));
+    expect(path).toMatch(
+      new RegExp(
+        `^avatars/${actor.id}/[0-9a-f-]{8}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{12}\\.jpg$`,
+      ),
+    );
 
     const url = await signedUrl(path, 60);
     const response = await fetch(url);

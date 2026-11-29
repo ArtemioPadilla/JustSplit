@@ -33,7 +33,13 @@ describe('ExpenseSchema (plan B3)', () => {
   // back as null (found driving /expenses/new against a real stack: the row was inserted,
   // then repos.expenses.get threw on `notes: null` and the form reported a failed save).
   it('parses a row whose nullable columns (category, notes, source, transactionId) are null, reading them as absent', () => {
-    const parsed = ExpenseSchema.parse({ ...validExpense, category: null, notes: null, source: null, transactionId: null });
+    const parsed = ExpenseSchema.parse({
+      ...validExpense,
+      category: null,
+      notes: null,
+      source: null,
+      transactionId: null,
+    });
     expect(parsed.category).toBeUndefined();
     expect(parsed.notes).toBeUndefined();
     expect(parsed.source).toBeUndefined();

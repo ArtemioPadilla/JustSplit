@@ -5,7 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 /**
  * `AttachRowsPanel` (plan B12) — the group detail island's "attach
@@ -15,7 +22,10 @@ import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLi
  * checkbox picker + the honest attached/skipped summary toast (never
  * claiming every checked row succeeded).
  */
-const { notifySuccess, notifyError } = vi.hoisted(() => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
+const { notifySuccess, notifyError } = vi.hoisted(() => ({
+  notifySuccess: vi.fn(),
+  notifyError: vi.fn(),
+}));
 vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 
 const { useAttachExpensesToGroup, useAttachEventsToGroup } = vi.hoisted(() => ({
@@ -33,9 +43,15 @@ let attachEventsMutateAsync: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   attachExpensesMutateAsync = vi.fn().mockResolvedValue({ attached: ['e1'], skipped: [] });
-  useAttachExpensesToGroup.mockReturnValue({ mutateAsync: attachExpensesMutateAsync, isPending: false });
+  useAttachExpensesToGroup.mockReturnValue({
+    mutateAsync: attachExpensesMutateAsync,
+    isPending: false,
+  });
   attachEventsMutateAsync = vi.fn().mockResolvedValue({ attached: ['ev1'], skipped: [] });
-  useAttachEventsToGroup.mockReturnValue({ mutateAsync: attachEventsMutateAsync, isPending: false });
+  useAttachEventsToGroup.mockReturnValue({
+    mutateAsync: attachEventsMutateAsync,
+    isPending: false,
+  });
 });
 
 afterEach(() => {
@@ -50,12 +66,18 @@ describe('AttachRowsPanel', () => {
 
   it('attaches checked expenses and toasts success when every id attached', async () => {
     render(
-      <AttachRowsPanel groupId="g1" attachableExpenses={[{ id: 'e1', description: 'Tacos' }]} attachableEvents={[]} />,
+      <AttachRowsPanel
+        groupId="g1"
+        attachableExpenses={[{ id: 'e1', description: 'Tacos' }]}
+        attachableEvents={[]}
+      />,
     );
     await userEvent.click(screen.getByRole('checkbox', { name: 'Tacos' }));
     await userEvent.click(screen.getByRole('button', { name: /attach expenses/i }));
 
-    await waitFor(() => expect(attachExpensesMutateAsync).toHaveBeenCalledWith({ groupId: 'g1', expenseIds: ['e1'] }));
+    await waitFor(() =>
+      expect(attachExpensesMutateAsync).toHaveBeenCalledWith({ groupId: 'g1', expenseIds: ['e1'] }),
+    );
     expect(notifySuccess).toHaveBeenCalled();
     expect(notifyError).not.toHaveBeenCalled();
   });
@@ -82,17 +104,29 @@ describe('AttachRowsPanel', () => {
   });
 
   it('attaches checked events independently of expenses', async () => {
-    render(<AttachRowsPanel groupId="g1" attachableExpenses={[]} attachableEvents={[{ id: 'ev1', name: 'Trip' }]} />);
+    render(
+      <AttachRowsPanel
+        groupId="g1"
+        attachableExpenses={[]}
+        attachableEvents={[{ id: 'ev1', name: 'Trip' }]}
+      />,
+    );
     await userEvent.click(screen.getByRole('checkbox', { name: 'Trip' }));
     await userEvent.click(screen.getByRole('button', { name: /attach events/i }));
 
-    await waitFor(() => expect(attachEventsMutateAsync).toHaveBeenCalledWith({ groupId: 'g1', eventIds: ['ev1'] }));
+    await waitFor(() =>
+      expect(attachEventsMutateAsync).toHaveBeenCalledWith({ groupId: 'g1', eventIds: ['ev1'] }),
+    );
     expect(notifySuccess).toHaveBeenCalled();
   });
 
   it('disables the attach button until at least one row is checked', () => {
     render(
-      <AttachRowsPanel groupId="g1" attachableExpenses={[{ id: 'e1', description: 'Tacos' }]} attachableEvents={[]} />,
+      <AttachRowsPanel
+        groupId="g1"
+        attachableExpenses={[{ id: 'e1', description: 'Tacos' }]}
+        attachableEvents={[]}
+      />,
     );
     expect(screen.getByRole('button', { name: /attach expenses/i })).toBeDisabled();
   });
@@ -100,7 +134,11 @@ describe('AttachRowsPanel', () => {
   it('shows "This group no longer exists" and restores the button when the group was deleted mid-session, with no unhandled rejection', async () => {
     attachExpensesMutateAsync.mockRejectedValueOnce(new GroupNotFoundError('g1'));
     render(
-      <AttachRowsPanel groupId="g1" attachableExpenses={[{ id: 'e1', description: 'Tacos' }]} attachableEvents={[]} />,
+      <AttachRowsPanel
+        groupId="g1"
+        attachableExpenses={[{ id: 'e1', description: 'Tacos' }]}
+        attachableEvents={[]}
+      />,
     );
     const checkbox = screen.getByRole('checkbox', { name: 'Tacos' });
     await userEvent.click(checkbox);
@@ -117,25 +155,41 @@ describe('AttachRowsPanel', () => {
   });
 
   it('shows a generic toast for any other failure, never leaking raw error text', async () => {
-    attachExpensesMutateAsync.mockRejectedValueOnce(new Error('relation "expenses" violates row-level security policy'));
+    attachExpensesMutateAsync.mockRejectedValueOnce(
+      new Error('relation "expenses" violates row-level security policy'),
+    );
     render(
-      <AttachRowsPanel groupId="g1" attachableExpenses={[{ id: 'e1', description: 'Tacos' }]} attachableEvents={[]} />,
+      <AttachRowsPanel
+        groupId="g1"
+        attachableExpenses={[{ id: 'e1', description: 'Tacos' }]}
+        attachableEvents={[]}
+      />,
     );
     await userEvent.click(screen.getByRole('checkbox', { name: 'Tacos' }));
     await userEvent.click(screen.getByRole('button', { name: /attach expenses/i }));
 
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith("Couldn't attach these items. Please try again."));
+    await waitFor(() =>
+      expect(notifyError).toHaveBeenCalledWith("Couldn't attach these items. Please try again."),
+    );
   });
 
   it('the events section has the same catch/restore behavior as the expenses section', async () => {
     attachEventsMutateAsync.mockRejectedValueOnce(new Error('boom'));
-    render(<AttachRowsPanel groupId="g1" attachableExpenses={[]} attachableEvents={[{ id: 'ev1', name: 'Trip' }]} />);
+    render(
+      <AttachRowsPanel
+        groupId="g1"
+        attachableExpenses={[]}
+        attachableEvents={[{ id: 'ev1', name: 'Trip' }]}
+      />,
+    );
     const checkbox = screen.getByRole('checkbox', { name: 'Trip' });
     await userEvent.click(checkbox);
     const button = screen.getByRole('button', { name: /attach events/i });
     await userEvent.click(button);
 
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith("Couldn't attach these items. Please try again."));
+    await waitFor(() =>
+      expect(notifyError).toHaveBeenCalledWith("Couldn't attach these items. Please try again."),
+    );
     expect(checkbox).toBeChecked();
     expect(button).not.toBeDisabled();
   });
@@ -181,7 +235,9 @@ describe('AttachRowsPanel — offline (plan B19c)', () => {
     expectWritable(attachEvents);
     expect(visibleNotices()).toHaveLength(0);
     await userEvent.click(attachExpenses);
-    await waitFor(() => expect(attachExpensesMutateAsync).toHaveBeenCalledWith({ groupId: 'g1', expenseIds: ['e1'] }));
+    await waitFor(() =>
+      expect(attachExpensesMutateAsync).toHaveBeenCalledWith({ groupId: 'g1', expenseIds: ['e1'] }),
+    );
   });
 
   it('a connection that drops mid-attach shows the plain failure, never success, and keeps the selection', async () => {
@@ -192,7 +248,9 @@ describe('AttachRowsPanel — offline (plan B19c)', () => {
     renderPanel();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Tacos' }));
     await userEvent.click(screen.getByRole('button', { name: /attach expenses/i }));
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith("Couldn't attach these items. Please try again."));
+    await waitFor(() =>
+      expect(notifyError).toHaveBeenCalledWith("Couldn't attach these items. Please try again."),
+    );
     expect(notifySuccess).not.toHaveBeenCalled();
     expect(screen.getByRole('checkbox', { name: 'Tacos' })).toBeChecked();
   });

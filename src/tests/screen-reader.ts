@@ -33,7 +33,9 @@ export async function readAll(container: Element = document.body): Promise<strin
       // The cursor wraps back to the container after "end of ...": one full pass.
       if (virtual.activeNode === container) return phrases;
     }
-    throw new Error(`the virtual screen reader did not reach the end of the document in ${MAX_STEPS} steps`);
+    throw new Error(
+      `the virtual screen reader did not reach the end of the document in ${MAX_STEPS} steps`,
+    );
   } finally {
     await virtual.stop();
   }
@@ -45,7 +47,8 @@ export async function readAll(container: Element = document.body): Promise<strin
  */
 export async function speakFocused(container: Element = document.body): Promise<string> {
   const focused = document.activeElement;
-  if (!focused || focused === document.body) throw new Error('nothing has focus: there is nothing for a screen reader to speak');
+  if (!focused || focused === document.body)
+    throw new Error('nothing has focus: there is nothing for a screen reader to speak');
   await virtual.start({ container });
   try {
     for (let step = 0; step < MAX_STEPS; step++) {
@@ -53,7 +56,9 @@ export async function speakFocused(container: Element = document.body): Promise<
       if (virtual.activeNode === focused) return await virtual.lastSpokenPhrase();
     }
     const where = focused.outerHTML.slice(0, 120);
-    throw new Error(`the focused element is not in the accessibility tree (hidden, inert or aria-hidden?): ${where}`);
+    throw new Error(
+      `the focused element is not in the accessibility tree (hidden, inert or aria-hidden?): ${where}`,
+    );
   } finally {
     await virtual.stop();
   }
@@ -80,7 +85,10 @@ interface AnnouncementsModule {
 }
 
 const loadAnnouncements = async () =>
-  (await import(/* @vite-ignore */ pathToFileURL(resolve(__dirname, '../../scripts/lib/live-announcements.mjs')).href)) as AnnouncementsModule;
+  (await import(
+    /* @vite-ignore */ pathToFileURL(resolve(__dirname, '../../scripts/lib/live-announcements.mjs'))
+      .href
+  )) as AnnouncementsModule;
 
 /**
  * Live regions are what a screen reader speaks WITHOUT being navigated to, and the

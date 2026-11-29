@@ -14,7 +14,9 @@ export type { UndoSettlementDialogProps };
 // focused, touched or clicked. `src/tests/lazy-boundaries.test.ts` pins that this
 // file never imports the dialog stack statically.
 const load = () => import('./UndoSettlementDialogImpl');
-const UndoSettlementDialogImpl = React.lazy(() => load().then((m) => ({ default: m.UndoSettlementDialogImpl })));
+const UndoSettlementDialogImpl = React.lazy(() =>
+  load().then((m) => ({ default: m.UndoSettlementDialogImpl })),
+);
 
 /**
  * "Undo" with a confirm step (plan B14b): a light shell over

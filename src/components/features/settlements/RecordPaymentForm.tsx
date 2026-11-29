@@ -4,8 +4,22 @@ import { useForm, useWatch } from 'react-hook-form';
 import { CurrencySelector } from '@/components/features/currency/CurrencySelector';
 import { OfflineWriteNotice } from '@/components/features/OfflineWriteNotice';
 import { buttonVariants } from '@/components/ui/button';
-import { DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  DialogClose,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { decimalsFor } from '@/domain/currency';
 import { formatCalendarDate } from '@/domain/dates';
@@ -34,11 +48,22 @@ import { money, personName } from './labels';
  * `/settlements` does not need until someone records a payment. It mounts only
  * while the dialog is open, so it starts from the current suggestion every time.
  */
-export interface RecordPaymentFormProps extends Omit<RecordPaymentDialogProps, 'returnFocusTo' | 'write'> {
+export interface RecordPaymentFormProps extends Omit<
+  RecordPaymentDialogProps,
+  'returnFocusTo' | 'write'
+> {
   onSaved: () => void;
 }
 
-export default function RecordPaymentForm({ suggestion, displayCurrency, viewerId, names, eventId, eventName, onSaved }: RecordPaymentFormProps) {
+export default function RecordPaymentForm({
+  suggestion,
+  displayCurrency,
+  viewerId,
+  names,
+  eventId,
+  eventName,
+  onSaved,
+}: RecordPaymentFormProps) {
   const settleUp = useSettleUp();
   // Plan B19c (ADR 0015): the form can be open when the connection drops; Save says why it is blocked.
   const write = useCanWrite();
@@ -48,7 +73,9 @@ export default function RecordPaymentForm({ suggestion, displayCurrency, viewerI
 
   const owed = round2(suggestion.amount);
   // The debt in the currency it was made in, when it has one (plan B21d): suggested and recorded there, so it settles exactly.
-  const native = suggestion.native ? { amount: round2(suggestion.native.amount), currency: suggestion.native.currency } : undefined;
+  const native = suggestion.native
+    ? { amount: round2(suggestion.native.amount), currency: suggestion.native.currency }
+    : undefined;
   const form = useForm<RecordPaymentFormValues>({
     resolver: zodResolver(RecordPaymentFormSchema),
     // Today, as the user's own calendar date (never `toISOString()`, which is UTC).
@@ -70,9 +97,14 @@ export default function RecordPaymentForm({ suggestion, displayCurrency, viewerI
   const inDebtCurrency = native !== undefined && currency === native.currency;
   const overpays =
     enteredAmount !== null &&
-    (inDebtCurrency ? exceedsOwed(enteredAmount, native.amount) : ready && exceedsOwed(convert(enteredAmount, currency), owed));
+    (inDebtCurrency
+      ? exceedsOwed(enteredAmount, native.amount)
+      : ready && exceedsOwed(convert(enteredAmount, currency), owed));
   // Another currency than the debt's keeps the typed number: say what it is worth, so a full payment is never a silent part payment.
-  const worth = enteredAmount !== null && ready && currency !== (native?.currency ?? displayCurrency) ? round2(convert(enteredAmount, currency)) : null;
+  const worth =
+    enteredAmount !== null && ready && currency !== (native?.currency ?? displayCurrency)
+      ? round2(convert(enteredAmount, currency))
+      : null;
 
   const viewerPays = suggestion.fromUser === viewerId;
   const from = personName(suggestion.fromUser, viewerId, names);
@@ -111,8 +143,8 @@ export default function RecordPaymentForm({ suggestion, displayCurrency, viewerI
       <DialogHeader>
         <DialogTitle>Record payment</DialogTitle>
         <DialogDescription>
-          Mark that {from} paid {to}. JustSplit doesn&apos;t move money or check it: this is a note, and others will see it as
-          &quot;Marked as paid by {names[viewerId] ?? 'you'}&quot;.
+          Mark that {from} paid {to}. JustSplit doesn&apos;t move money or check it: this is a note,
+          and others will see it as &quot;Marked as paid by {names[viewerId] ?? 'you'}&quot;.
           {eventId && <> Recorded in {eventName ?? 'the event'}.</>}
         </DialogDescription>
       </DialogHeader>
@@ -136,7 +168,9 @@ export default function RecordPaymentForm({ suggestion, displayCurrency, viewerI
                   <Input inputMode="decimal" autoComplete="off" {...field} />
                 </FormControl>
                 <FormDescription>
-                  Suggested: {native ? money(native.amount, native.currency) : money(owed, displayCurrency)}. You can pay part of it.
+                  Suggested:{' '}
+                  {native ? money(native.amount, native.currency) : money(owed, displayCurrency)}.
+                  You can pay part of it.
                 </FormDescription>
                 <FormMessage />
               </FormItem>
@@ -147,7 +181,12 @@ export default function RecordPaymentForm({ suggestion, displayCurrency, viewerI
             control={form.control}
             name="currency"
             render={({ field }) => (
-              <CurrencySelector value={field.value} onChange={field.onChange} label="Payment currency" id="record-payment-currency" />
+              <CurrencySelector
+                value={field.value}
+                onChange={field.onChange}
+                label="Payment currency"
+                id="record-payment-currency"
+              />
             )}
           />
 
@@ -169,14 +208,20 @@ export default function RecordPaymentForm({ suggestion, displayCurrency, viewerI
           <div role="status" className="min-h-0 text-sm text-foreground">
             {worth !== null && (
               <p className="rounded-md border border-border bg-muted px-3 py-2">
-                That is about {money(worth, displayCurrency)} at today&apos;s rates, against {money(owed, displayCurrency)} owed.
+                That is about {money(worth, displayCurrency)} at today&apos;s rates, against{' '}
+                {money(owed, displayCurrency)} owed.
               </p>
             )}
-            {overpays && <p className="rounded-md border border-border bg-muted px-3 py-2">{overpayNotice}</p>}
+            {overpays && (
+              <p className="rounded-md border border-border bg-muted px-3 py-2">{overpayNotice}</p>
+            )}
           </div>
 
           {failure && (
-            <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+            <p
+              role="alert"
+              className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+            >
               {failure}
             </p>
           )}
@@ -185,7 +230,13 @@ export default function RecordPaymentForm({ suggestion, displayCurrency, viewerI
 
           <DialogFooter>
             <DialogClose className={cn(buttonVariants({ variant: 'outline' }))}>Cancel</DialogClose>
-            <button type="submit" disabled={saving} aria-busy={saving} className={cn(buttonVariants({ variant: 'default' }))} {...write.blocked}>
+            <button
+              type="submit"
+              disabled={saving}
+              aria-busy={saving}
+              className={cn(buttonVariants({ variant: 'default' }))}
+              {...write.blocked}
+            >
               {saving ? 'Saving…' : 'Save payment'}
             </button>
           </DialogFooter>

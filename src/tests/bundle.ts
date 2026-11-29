@@ -10,5 +10,7 @@ import { pathToFileURL } from 'node:url';
 export async function astroVite(): Promise<typeof import('vite')> {
   const astroDir = dirname(createRequire(import.meta.url).resolve('astro/package.json'));
   const viteEntry = createRequire(resolve(astroDir, 'package.json')).resolve('vite/package.json');
-  return import(/* @vite-ignore */ pathToFileURL(resolve(dirname(viteEntry), 'dist/node/index.js')).href);
+  return import(
+    /* @vite-ignore */ pathToFileURL(resolve(dirname(viteEntry), 'dist/node/index.js')).href
+  );
 }

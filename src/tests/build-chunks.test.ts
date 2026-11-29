@@ -18,14 +18,25 @@ const nm = (pkg: string, file = 'index.js') => `/repo/node_modules/${pkg}/dist/$
 describe('manualChunks', () => {
   it('puts the Supabase client and every @supabase sub-package in one `supabase` chunk', async () => {
     const { manualChunks } = await cfg();
-    for (const pkg of ['@supabase/supabase-js', '@supabase/auth-js', '@supabase/realtime-js', '@supabase/postgrest-js', '@supabase/storage-js', '@supabase/functions-js', '@supabase/phoenix', 'iceberg-js', '@cyber-eco/supabase']) {
+    for (const pkg of [
+      '@supabase/supabase-js',
+      '@supabase/auth-js',
+      '@supabase/realtime-js',
+      '@supabase/postgrest-js',
+      '@supabase/storage-js',
+      '@supabase/functions-js',
+      '@supabase/phoenix',
+      'iceberg-js',
+      '@cyber-eco/supabase',
+    ]) {
       expect(manualChunks(nm(pkg)), pkg).toBe('supabase');
     }
   });
 
   it('puts React, ReactDOM and the scheduler in one `react` runtime chunk', async () => {
     const { manualChunks } = await cfg();
-    for (const pkg of ['react', 'react-dom', 'scheduler']) expect(manualChunks(nm(pkg)), pkg).toBe('react');
+    for (const pkg of ['react', 'react-dom', 'scheduler'])
+      expect(manualChunks(nm(pkg)), pkg).toBe('react');
   });
 
   it('leaves everything else to Rollup, so lazy chunks stay lazy', async () => {

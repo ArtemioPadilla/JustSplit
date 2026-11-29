@@ -15,7 +15,8 @@ import { signInHrefFor, withBase } from '@/lib/href';
 /** sessionStorage flag read once by the sign-in form to explain why the person is there. */
 export const SESSION_EXPIRED_NOTICE_KEY = 'justsplit:auth:expired';
 
-const EXPIRED_MESSAGE_RE = /jwt expired|refresh[_ ]token[_ ]not[_ ]found|invalid refresh token|refresh_token_already_used|session_not_found/i;
+const EXPIRED_MESSAGE_RE =
+  /jwt expired|refresh[_ ]token[_ ]not[_ ]found|invalid refresh token|refresh_token_already_used|session_not_found/i;
 
 interface ErrorLike {
   status?: unknown;
@@ -26,7 +27,13 @@ interface ErrorLike {
 export function isSessionExpiredError(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
   const e = error as ErrorLike;
-  if (e.status === 401 || e.code === 'PGRST301' || e.code === 'refresh_token_not_found' || e.code === 'session_not_found') return true;
+  if (
+    e.status === 401 ||
+    e.code === 'PGRST301' ||
+    e.code === 'refresh_token_not_found' ||
+    e.code === 'session_not_found'
+  )
+    return true;
   return typeof e.message === 'string' && EXPIRED_MESSAGE_RE.test(e.message);
 }
 

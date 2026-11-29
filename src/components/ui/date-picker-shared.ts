@@ -25,8 +25,16 @@ export function formatRange(range: DateRange | undefined): string {
 }
 
 /** The trigger button's classes; the stand-in and the real trigger use the same, so the swap changes no pixel. */
-export function triggerClass(width: 'w-[240px]' | 'w-[280px]', hasValue: boolean, className?: string): string {
-  return cn(width + ' justify-start text-left font-normal', !hasValue && 'text-muted-foreground', className);
+export function triggerClass(
+  width: 'w-[240px]' | 'w-[280px]',
+  hasValue: boolean,
+  className?: string,
+): string {
+  return cn(
+    width + ' justify-start text-left font-normal',
+    !hasValue && 'text-muted-foreground',
+    className,
+  );
 }
 
 type CalendarProps = React.ComponentProps<typeof Calendar>;

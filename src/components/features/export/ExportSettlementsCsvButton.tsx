@@ -32,7 +32,9 @@ export function ExportSettlementsCsvButton({
   disabled,
 }: ExportSettlementsCsvButtonProps) {
   const handleExport = React.useCallback(async () => {
-    return new Blob([UTF8_BOM, settlementsToCSV(settlements, users, events)], { type: 'text/csv;charset=utf-8' });
+    return new Blob([UTF8_BOM, settlementsToCSV(settlements, users, events)], {
+      type: 'text/csv;charset=utf-8',
+    });
   }, [settlements, users, events]);
 
   const handleError = React.useCallback((error: Error) => {

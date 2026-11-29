@@ -40,7 +40,9 @@ export function ParticipantPicker({
   }
 
   function toggle(id: string, checked: boolean) {
-    onParticipantIdsChange(checked ? [...participantIds, id] : participantIds.filter((p) => p !== id));
+    onParticipantIdsChange(
+      checked ? [...participantIds, id] : participantIds.filter((p) => p !== id),
+    );
   }
 
   return (
@@ -67,7 +69,10 @@ export function ParticipantPicker({
       <fieldset className="flex flex-col gap-2">
         <legend className="text-sm font-medium text-foreground">Split with</legend>
         {candidates.map((candidate) => (
-          <label key={candidate.id} className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+          <label
+            key={candidate.id}
+            className="flex cursor-pointer items-center gap-2 text-sm text-foreground"
+          >
             <Checkbox
               checked={participantIds.includes(candidate.id)}
               onCheckedChange={(checked) => toggle(candidate.id, checked === true)}

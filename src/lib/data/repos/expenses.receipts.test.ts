@@ -103,7 +103,10 @@ describe('repos.expenses.createWithReceipts (ordering: insert -> upload -> patch
       .mockRejectedValueOnce(new Error('network error'));
 
     const id = expenses.generateId();
-    const result = await expenses.createWithReceipts(id, base(), [fakeFile('ok.jpg'), fakeFile('bad.jpg')]);
+    const result = await expenses.createWithReceipts(id, base(), [
+      fakeFile('ok.jpg'),
+      fakeFile('bad.jpg'),
+    ]);
 
     expect(result.failedUploadCount).toBe(1);
     expect(result.expense.images).toEqual(['expenses/x/ok.jpg']);
@@ -144,7 +147,9 @@ describe('repos.expenses.createWithReceipts (ordering: insert -> upload -> patch
 
   it('the insert itself failing rejects before any upload is attempted', async () => {
     const id = expenses.generateId();
-    await expect(expenses.createWithReceipts(id, base({ description: 123 }), [fakeFile('a.jpg')])).rejects.toThrow();
+    await expect(
+      expenses.createWithReceipts(id, base({ description: 123 }), [fakeFile('a.jpg')]),
+    ).rejects.toThrow();
     expect(uploadReceipt).not.toHaveBeenCalled();
   });
 });
@@ -161,9 +166,11 @@ describe('repos.expenses.addReceipts (edit: the row already exists, upload direc
   });
 
   it('throws a typed not-found error for an unknown id, without uploading', async () => {
-    await expect(expenses.addReceipts('does-not-exist', [fakeFile('a.jpg')])).rejects.toMatchObject({
-      name: 'ExpenseNotFoundError',
-    });
+    await expect(expenses.addReceipts('does-not-exist', [fakeFile('a.jpg')])).rejects.toMatchObject(
+      {
+        name: 'ExpenseNotFoundError',
+      },
+    );
     expect(uploadReceipt).not.toHaveBeenCalled();
   });
 
@@ -180,7 +187,9 @@ describe('repos.expenses.addReceipts (edit: the row already exists, upload direc
 
 describe('repos.expenses.removeReceipt (patch images BEFORE deleting the object, ADR 0005 amendment)', () => {
   it('patches images to drop the path, then deletes the object, in that order', async () => {
-    const created = await expenses.create(base({ images: ['expenses/x/a.jpg', 'expenses/x/b.jpg'] }));
+    const created = await expenses.create(
+      base({ images: ['expenses/x/a.jpg', 'expenses/x/b.jpg'] }),
+    );
     const calls: string[] = [];
     removeReceiptObject.mockImplementation(async () => {
       calls.push('removeReceiptObject');
@@ -200,7 +209,9 @@ describe('repos.expenses.removeReceipt (patch images BEFORE deleting the object,
     const created = await expenses.create(base({ images: ['expenses/x/a.jpg'] }));
     removeReceiptObject.mockRejectedValue(new Error('storage down'));
 
-    await expect(expenses.removeReceipt(created.id, 'expenses/x/a.jpg')).rejects.toThrow('storage down');
+    await expect(expenses.removeReceipt(created.id, 'expenses/x/a.jpg')).rejects.toThrow(
+      'storage down',
+    );
 
     // The patch already landed — images no longer references the path,
     // even though the underlying object is still sitting in storage.
@@ -208,7 +219,9 @@ describe('repos.expenses.removeReceipt (patch images BEFORE deleting the object,
   });
 
   it('throws a typed not-found error for an unknown id', async () => {
-    await expect(expenses.removeReceipt('does-not-exist', 'expenses/x/a.jpg')).rejects.toMatchObject({
+    await expect(
+      expenses.removeReceipt('does-not-exist', 'expenses/x/a.jpg'),
+    ).rejects.toMatchObject({
       name: 'ExpenseNotFoundError',
     });
     expect(removeReceiptObject).not.toHaveBeenCalled();

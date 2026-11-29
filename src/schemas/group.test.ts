@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { AppRoleSchema, CreateExpenseGroupInputSchema, ExpenseGroupMemberSchema, ExpenseGroupSchema } from './group';
+import {
+  AppRoleSchema,
+  CreateExpenseGroupInputSchema,
+  ExpenseGroupMemberSchema,
+  ExpenseGroupSchema,
+} from './group';
 
 const validGroup = {
   id: 'group1',
   name: 'Roomies',
   type: 'friends',
   currency: 'USD',
-  members: [{ userId: 'user1', displayName: 'Alice', role: 'owner', joinedAt: '2026-09-28T00:00:00.000Z' }],
+  members: [
+    { userId: 'user1', displayName: 'Alice', role: 'owner', joinedAt: '2026-09-28T00:00:00.000Z' },
+  ],
   totalExpenses: 0,
   memberIds: ['user1'],
   adminIds: ['user1'],
@@ -31,7 +38,12 @@ describe('ExpenseGroupSchema (plan B3)', () => {
     const parsed = ExpenseGroupSchema.parse({
       ...validGroup,
       kind: 'couple',
-      settings: { defaultSplitType: 'equal', simplifyDebts: true, maxMembers: 50, defaultCurrency: 'EUR' },
+      settings: {
+        defaultSplitType: 'equal',
+        simplifyDebts: true,
+        maxMembers: 50,
+        defaultCurrency: 'EUR',
+      },
       concepts: [{ id: 'c1', name: 'Renta', category: 'rent' }],
     });
     expect(parsed.kind).toBe('couple');
@@ -77,13 +89,19 @@ describe('members[].role parsing is tolerant (B19b)', () => {
     expect(ExpenseGroupMemberSchema.parse({ ...member, role }).role).toBe(role);
   });
 
-  it.each(['user', 'superadmin', 'Admin', '', 'owner '])('reads the unknown role %j as "member"', (role) => {
-    expect(ExpenseGroupMemberSchema.parse({ ...member, role }).role).toBe('member');
-  });
+  it.each(['user', 'superadmin', 'Admin', '', 'owner '])(
+    'reads the unknown role %j as "member"',
+    (role) => {
+      expect(ExpenseGroupMemberSchema.parse({ ...member, role }).role).toBe('member');
+    },
+  );
 
-  it.each([undefined, null, 3, {}, ['admin']])('reads a non-string role (%j) as "member"', (role) => {
-    expect(ExpenseGroupMemberSchema.parse({ ...member, role }).role).toBe('member');
-  });
+  it.each([undefined, null, 3, {}, ['admin']])(
+    'reads a non-string role (%j) as "member"',
+    (role) => {
+      expect(ExpenseGroupMemberSchema.parse({ ...member, role }).role).toBe('member');
+    },
+  );
 
   it('parses a whole group with an unknown-role member instead of throwing, and adminIds is untouched', () => {
     const parsed = ExpenseGroupSchema.parse({

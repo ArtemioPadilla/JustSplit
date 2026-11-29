@@ -33,7 +33,9 @@ function setup() {
     channel: vi.fn(() => channel),
     removeChannel: vi.fn(() => Promise.resolve('ok')),
   };
-  const adapter = new RelationalSupabaseAdapter(() => client as unknown as SupabaseClient, { schemaMap });
+  const adapter = new RelationalSupabaseAdapter(() => client as unknown as SupabaseClient, {
+    schemaMap,
+  });
   return { adapter, emit: (s: Status) => status!(s) };
 }
 
@@ -48,8 +50,14 @@ beforeEach(() => setVisibility('visible'));
 afterEach(() => vi.restoreAllMocks());
 
 describe.each([
-  ['subscribeToQuery', (a: RelationalSupabaseAdapter, cb: () => void) => a.subscribeToQuery('expenses', [], cb)],
-  ['subscribe', (a: RelationalSupabaseAdapter, cb: () => void) => a.subscribe('expenses', 'e1', cb)],
+  [
+    'subscribeToQuery',
+    (a: RelationalSupabaseAdapter, cb: () => void) => a.subscribeToQuery('expenses', [], cb),
+  ],
+  [
+    'subscribe',
+    (a: RelationalSupabaseAdapter, cb: () => void) => a.subscribe('expenses', 'e1', cb),
+  ],
 ] as const)('%s recovers from a gap', (_name, open) => {
   it('does not refetch on the first SUBSCRIBED, but does on SUBSCRIBED after a drop', async () => {
     const { adapter, emit } = setup();

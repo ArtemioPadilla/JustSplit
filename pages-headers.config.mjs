@@ -21,7 +21,8 @@ export function pagesHeaders({ env } = {}) {
     hooks: {
       'astro:build:done': ({ dir }) => {
         const out = fileURLToPath(dir);
-        const supabaseUrl = (env ?? loadEnv('production', process.cwd(), 'PUBLIC_')).PUBLIC_SUPABASE_URL;
+        const supabaseUrl = (env ?? loadEnv('production', process.cwd(), 'PUBLIC_'))
+          .PUBLIC_SUPABASE_URL;
         const text = buildHeadersFile({ hashes: collectInlineScriptHashes(out), supabaseUrl });
         writeFileSync(`${out.replace(/\/$/, '')}/_headers`, text);
       },

@@ -71,7 +71,8 @@ export const CreateSettlementInputSchema = SettlementSchema.omit({
 });
 export type CreateSettlementInput = z.infer<typeof CreateSettlementInputSchema>;
 
-const isWholeCents = (amount: number): boolean => Math.abs(amount * 100 - Math.round(amount * 100)) < 1e-6;
+const isWholeCents = (amount: number): boolean =>
+  Math.abs(amount * 100 - Math.round(amount * 100)) < 1e-6;
 
 /**
  * What a caller hands `repos.settlements.settle` (plan B14a, ADR 0014). The

@@ -333,12 +333,20 @@ describe('toICS: B21c currency units (ADR 0020)', () => {
   const unfold = (ics: string) => ics.replace(/\r\n[ \t]/g, '');
 
   it('writes a JPY or KRW amount in whole units', () => {
-    expect(unfold(toICS(tpl({ amount: 85000, currency: 'JPY' }), { now }))).toContain('Amount: 85000 JPY');
-    expect(unfold(toICS(tpl({ amount: 50000, currency: 'KRW' }), { now }))).toContain('Amount: 50000 KRW');
-    expect(unfold(toICS(tpl({ amount: 85000, currency: 'JPY' }), { now }))).not.toContain('85000.00');
+    expect(unfold(toICS(tpl({ amount: 85000, currency: 'JPY' }), { now }))).toContain(
+      'Amount: 85000 JPY',
+    );
+    expect(unfold(toICS(tpl({ amount: 50000, currency: 'KRW' }), { now }))).toContain(
+      'Amount: 50000 KRW',
+    );
+    expect(unfold(toICS(tpl({ amount: 85000, currency: 'JPY' }), { now }))).not.toContain(
+      '85000.00',
+    );
   });
 
   it('keeps two decimals for a currency with cents', () => {
-    expect(unfold(toICS(tpl({ amount: 12.5, currency: 'MXN' }), { now }))).toContain('Amount: 12.50 MXN');
+    expect(unfold(toICS(tpl({ amount: 12.5, currency: 'MXN' }), { now }))).toContain(
+      'Amount: 12.50 MXN',
+    );
   });
 });

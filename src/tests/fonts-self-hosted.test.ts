@@ -108,11 +108,20 @@ describe('font files are never inlined as data: URIs', () => {
   it('assetsInlineLimit refuses every font format and leaves other assets to the default', async () => {
     // Imported the way build-chunks.test.ts does: build.config.mjs has no type declarations.
     const MOD = pathToFileURL(resolve(__dirname, '../../build.config.mjs')).href;
-    const { assetsInlineLimit } = (await import(/* @vite-ignore */ MOD)) as { assetsInlineLimit: (file: string) => false | undefined };
-    for (const file of ['/x/fraunces-latin-wght-normal.woff2', 'a.woff', 'b.ttf', 'c.otf', 'd.eot']) {
+    const { assetsInlineLimit } = (await import(/* @vite-ignore */ MOD)) as {
+      assetsInlineLimit: (file: string) => false | undefined;
+    };
+    for (const file of [
+      '/x/fraunces-latin-wght-normal.woff2',
+      'a.woff',
+      'b.ttf',
+      'c.otf',
+      'd.eot',
+    ]) {
       expect(assetsInlineLimit(file), file).toBe(false);
     }
-    for (const file of ['icon.svg', 'logo.png', 'chunk.js']) expect(assetsInlineLimit(file), file).toBeUndefined();
+    for (const file of ['icon.svg', 'logo.png', 'chunk.js'])
+      expect(assetsInlineLimit(file), file).toBeUndefined();
   });
 
   it('astro.config.mjs passes it to the Vite build', () => {

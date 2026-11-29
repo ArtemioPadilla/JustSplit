@@ -13,7 +13,12 @@ describe('useListing', () => {
     });
 
     it('returns loading even when data is present (stale-while-reloading)', () => {
-      const result = useListing({ isLoading: true, error: null, allItems: items, filteredItems: items });
+      const result = useListing({
+        isLoading: true,
+        error: null,
+        allItems: items,
+        filteredItems: items,
+      });
       expect(result.status).toBe('loading');
     });
 
@@ -25,7 +30,12 @@ describe('useListing', () => {
 
   describe('error state', () => {
     it('returns error when error is set and not loading', () => {
-      const result = useListing({ isLoading: false, error: new Error('Boom'), allItems: [], filteredItems: [] });
+      const result = useListing({
+        isLoading: false,
+        error: new Error('Boom'),
+        allItems: [],
+        filteredItems: [],
+      });
       expect(result.status).toBe('error');
     });
 
@@ -42,7 +52,12 @@ describe('useListing', () => {
 
     it('normalises a non-Error thrown value to an Error', () => {
       // Some fetch libraries throw strings or plain objects
-      const result = useListing({ isLoading: false, error: 'string error' as unknown as Error, allItems: [], filteredItems: [] });
+      const result = useListing({
+        isLoading: false,
+        error: 'string error' as unknown as Error,
+        allItems: [],
+        filteredItems: [],
+      });
       if (result.status === 'error') {
         expect(result.error).toBeInstanceOf(Error);
         expect(result.error.message).toBe('string error');
@@ -52,7 +67,12 @@ describe('useListing', () => {
     });
 
     it('prioritises loading over error (in-flight retry shows skeleton)', () => {
-      const result = useListing({ isLoading: true, error: new Error('stale'), allItems: [], filteredItems: [] });
+      const result = useListing({
+        isLoading: true,
+        error: new Error('stale'),
+        allItems: [],
+        filteredItems: [],
+      });
       expect(result.status).toBe('loading');
     });
   });
@@ -66,7 +86,12 @@ describe('useListing', () => {
 
   describe('empty-filtered state', () => {
     it('returns empty-filtered when allItems has data but filteredItems is empty', () => {
-      const result = useListing({ isLoading: false, error: null, allItems: items, filteredItems: [] });
+      const result = useListing({
+        isLoading: false,
+        error: null,
+        allItems: items,
+        filteredItems: [],
+      });
       expect(result.status).toBe('empty-filtered');
     });
   });
@@ -74,7 +99,12 @@ describe('useListing', () => {
   describe('ready state', () => {
     it('returns ready with filteredItems when data is present', () => {
       const filtered = [{ id: 2 }];
-      const result = useListing({ isLoading: false, error: null, allItems: items, filteredItems: filtered });
+      const result = useListing({
+        isLoading: false,
+        error: null,
+        allItems: items,
+        filteredItems: filtered,
+      });
       expect(result.status).toBe('ready');
       if (result.status === 'ready') {
         expect(result.items).toEqual(filtered);
@@ -82,7 +112,12 @@ describe('useListing', () => {
     });
 
     it('returns all items when no filter is applied (filteredItems === allItems)', () => {
-      const result = useListing({ isLoading: false, error: null, allItems: items, filteredItems: items });
+      const result = useListing({
+        isLoading: false,
+        error: null,
+        allItems: items,
+        filteredItems: items,
+      });
       expect(result.status).toBe('ready');
       if (result.status === 'ready') {
         expect(result.items).toHaveLength(3);

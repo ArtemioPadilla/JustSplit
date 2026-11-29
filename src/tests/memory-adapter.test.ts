@@ -13,34 +13,59 @@ describe('createMemoryAdapter (plan B5a)', () => {
   it('throws on an unmapped collection for every method', async () => {
     const adapter = createMemoryAdapter();
     await expect(adapter.getDocument('not_a_collection', 'x')).rejects.toThrow(/not_a_collection/);
-    await expect(adapter.setDocument('not_a_collection', 'x', {})).rejects.toThrow(/not_a_collection/);
-    await expect(adapter.updateDocument('not_a_collection', 'x', {})).rejects.toThrow(/not_a_collection/);
-    await expect(adapter.deleteDocument('not_a_collection', 'x')).rejects.toThrow(/not_a_collection/);
+    await expect(adapter.setDocument('not_a_collection', 'x', {})).rejects.toThrow(
+      /not_a_collection/,
+    );
+    await expect(adapter.updateDocument('not_a_collection', 'x', {})).rejects.toThrow(
+      /not_a_collection/,
+    );
+    await expect(adapter.deleteDocument('not_a_collection', 'x')).rejects.toThrow(
+      /not_a_collection/,
+    );
     await expect(adapter.query('not_a_collection', [])).rejects.toThrow(/not_a_collection/);
-    const batchResult = await adapter.batchWrite([{ type: 'set', collection: 'not_a_collection', id: 'x', data: {} }]);
+    const batchResult = await adapter.batchWrite([
+      { type: 'set', collection: 'not_a_collection', id: 'x', data: {} },
+    ]);
     expect(batchResult.success).toBe(false);
     expect(batchResult.errors?.[0]?.error).toMatch(/not_a_collection/);
-    expect(() => adapter.subscribeToQuery('not_a_collection', [], () => {})).toThrow(/not_a_collection/);
+    expect(() => adapter.subscribeToQuery('not_a_collection', [], () => {})).toThrow(
+      /not_a_collection/,
+    );
   });
 
   it('getDocument returns null for a missing doc, and injects id on hit', async () => {
     const adapter = createMemoryAdapter();
     expect(await adapter.getDocument('expenses', 'missing')).toBeNull();
     await adapter.setDocument('expenses', 'e1', { description: 'Tacos', memberIds: ['a'] });
-    expect(await adapter.getDocument('expenses', 'e1')).toEqual({ id: 'e1', description: 'Tacos', memberIds: ['a'] });
+    expect(await adapter.getDocument('expenses', 'e1')).toEqual({
+      id: 'e1',
+      description: 'Tacos',
+      memberIds: ['a'],
+    });
   });
 
   it('deleteDocument is idempotent (deleting an absent doc does not throw)', async () => {
     const adapter = createMemoryAdapter();
-    await expect(adapter.deleteDocument('expenses', 'nope')).resolves.toEqual({ id: 'nope', success: true });
+    await expect(adapter.deleteDocument('expenses', 'nope')).resolves.toEqual({
+      id: 'nope',
+      success: true,
+    });
   });
 
   it('updateDocument merges a partial patch and leaves other fields intact (D9 overflow-merge invariant)', async () => {
     const adapter = createMemoryAdapter();
-    await adapter.setDocument('expenses', 'e1', { description: 'Tacos', eventId: 'trip-1', settledAt: null });
+    await adapter.setDocument('expenses', 'e1', {
+      description: 'Tacos',
+      eventId: 'trip-1',
+      settledAt: null,
+    });
     await adapter.updateDocument('expenses', 'e1', { settledAt: '2026-09-28T00:00:00.000Z' });
     const doc = await adapter.getDocument<Record<string, unknown>>('expenses', 'e1');
-    expect(doc).toMatchObject({ description: 'Tacos', eventId: 'trip-1', settledAt: '2026-09-28T00:00:00.000Z' });
+    expect(doc).toMatchObject({
+      description: 'Tacos',
+      eventId: 'trip-1',
+      settledAt: '2026-09-28T00:00:00.000Z',
+    });
   });
 
   it('query supports ==, in and array-contains, and throws on array-contains-any', async () => {
@@ -48,10 +73,14 @@ describe('createMemoryAdapter (plan B5a)', () => {
     await adapter.setDocument('expenses', 'e1', { groupId: 'g1', memberIds: ['a', 'b'] });
     await adapter.setDocument('expenses', 'e2', { groupId: 'g2', memberIds: ['b'] });
 
-    const byGroup = await adapter.query('expenses', [{ field: 'groupId', operator: '==', value: 'g1' }]);
+    const byGroup = await adapter.query('expenses', [
+      { field: 'groupId', operator: '==', value: 'g1' },
+    ]);
     expect(byGroup.data).toEqual([{ id: 'e1', groupId: 'g1', memberIds: ['a', 'b'] }]);
 
-    const byIn = await adapter.query<{ id: string }>('expenses', [{ field: 'groupId', operator: 'in', value: ['g1', 'g2'] }]);
+    const byIn = await adapter.query<{ id: string }>('expenses', [
+      { field: 'groupId', operator: 'in', value: ['g1', 'g2'] },
+    ]);
     expect(byIn.data.map((d) => d.id).sort()).toEqual(['e1', 'e2']);
 
     const byMember = await adapter.query<{ id: string }>('expenses', [
@@ -60,7 +89,9 @@ describe('createMemoryAdapter (plan B5a)', () => {
     expect(byMember.data.map((d) => d.id)).toEqual(['e1']);
 
     await expect(
-      adapter.query('expenses', [{ field: 'memberIds', operator: 'array-contains-any', value: ['a'] }]),
+      adapter.query('expenses', [
+        { field: 'memberIds', operator: 'array-contains-any', value: ['a'] },
+      ]),
     ).rejects.toThrow(/array-contains-any/);
   });
 
@@ -89,7 +120,11 @@ describe('createMemoryAdapter (plan B5a)', () => {
     const adapter = createMemoryAdapter();
     await adapter.setDocument('expenses', 'e1', { groupId: 'g1' });
     const cb = vi.fn();
-    const unsubscribe = adapter.subscribeToQuery('expenses', [{ field: 'groupId', operator: '==', value: 'g1' }], cb);
+    const unsubscribe = adapter.subscribeToQuery(
+      'expenses',
+      [{ field: 'groupId', operator: '==', value: 'g1' }],
+      cb,
+    );
     expect(cb).toHaveBeenCalledTimes(1);
     expect(cb).toHaveBeenCalledWith([{ id: 'e1', groupId: 'g1' }]);
     unsubscribe();
@@ -98,7 +133,11 @@ describe('createMemoryAdapter (plan B5a)', () => {
   it('subscribeToQuery re-emits on a write to the collection, and stops after unsubscribe', async () => {
     const adapter = createMemoryAdapter();
     const cb = vi.fn();
-    const unsubscribe = adapter.subscribeToQuery('expenses', [{ field: 'groupId', operator: '==', value: 'g1' }], cb);
+    const unsubscribe = adapter.subscribeToQuery(
+      'expenses',
+      [{ field: 'groupId', operator: '==', value: 'g1' }],
+      cb,
+    );
     expect(cb).toHaveBeenCalledTimes(1);
 
     await adapter.setDocument('expenses', 'e1', { groupId: 'g1' });
@@ -135,10 +174,26 @@ describe('createMemoryAdapter (plan B5a)', () => {
 
       await adapter.deleteDocument('expense_groups', 'g1');
 
-      expect(await adapter.getDocument('expenses', 'e1')).toEqual({ id: 'e1', groupId: null, description: 'A' });
-      expect(await adapter.getDocument('expenses', 'e2')).toEqual({ id: 'e2', groupId: 'g2', description: 'B' });
-      expect(await adapter.getDocument('events', 'ev1')).toEqual({ id: 'ev1', groupId: null, name: 'Dinner' });
-      expect(await adapter.getDocument('settlements', 's1')).toEqual({ id: 's1', groupId: null, amount: 5 });
+      expect(await adapter.getDocument('expenses', 'e1')).toEqual({
+        id: 'e1',
+        groupId: null,
+        description: 'A',
+      });
+      expect(await adapter.getDocument('expenses', 'e2')).toEqual({
+        id: 'e2',
+        groupId: 'g2',
+        description: 'B',
+      });
+      expect(await adapter.getDocument('events', 'ev1')).toEqual({
+        id: 'ev1',
+        groupId: null,
+        name: 'Dinner',
+      });
+      expect(await adapter.getDocument('settlements', 's1')).toEqual({
+        id: 's1',
+        groupId: null,
+        amount: 5,
+      });
     });
 
     it('deleting an event sets eventId to null on its expenses and settlements', async () => {
@@ -163,7 +218,9 @@ describe('createMemoryAdapter (plan B5a)', () => {
       const unsubscribe = adapter.subscribeToQuery('expenses', [], cb);
       cb.mockClear();
 
-      const result = await adapter.batchWrite([{ type: 'delete', collection: 'expense_groups', id: 'g1' }]);
+      const result = await adapter.batchWrite([
+        { type: 'delete', collection: 'expense_groups', id: 'g1' },
+      ]);
 
       expect(result.success).toBe(true);
       expect(await adapter.getDocument('expenses', 'e1')).toEqual({ id: 'e1', groupId: null });
@@ -177,11 +234,23 @@ describe('createMemoryAdapter (plan B5a)', () => {
       const adapter = createMemoryAdapter(undefined, { viewer: () => viewerRef.uid });
       // The seed writes go through the same adapter, so the viewer must be able to
       // write; reads are what is filtered.
-      await adapter.setDocument('expense_groups', 'g1', { name: 'Trip', memberIds: ['u1', 'u3'], adminIds: ['u1'] });
+      await adapter.setDocument('expense_groups', 'g1', {
+        name: 'Trip',
+        memberIds: ['u1', 'u3'],
+        adminIds: ['u1'],
+      });
       await adapter.setDocument('events', 'ev1', { name: 'Dinner', memberIds: ['u1', 'u4'] });
       await adapter.setDocument('expenses', 'own', { description: 'own', memberIds: ['u1', 'u2'] });
-      await adapter.setDocument('expenses', 'grp', { description: 'grp', memberIds: ['u1'], groupId: 'g1' });
-      await adapter.setDocument('expenses', 'evt', { description: 'evt', memberIds: ['u1'], eventId: 'ev1' });
+      await adapter.setDocument('expenses', 'grp', {
+        description: 'grp',
+        memberIds: ['u1'],
+        groupId: 'g1',
+      });
+      await adapter.setDocument('expenses', 'evt', {
+        description: 'evt',
+        memberIds: ['u1'],
+        eventId: 'ev1',
+      });
       await adapter.setDocument('expenses', 'priv', { description: 'priv', memberIds: ['u1'] });
       await adapter.setDocument('settlements', 'sgrp', { memberIds: ['u1', 'u2'], groupId: 'g1' });
       await adapter.setDocument('friendships', 'f1', { users: ['u1', 'u2'], status: 'accepted' });
@@ -267,8 +336,14 @@ describe('createMemoryAdapter (plan B5a)', () => {
     it('updateDocument on a row the viewer cannot see reports success: false (batch_write raises no_data_found)', async () => {
       const viewer = { uid: 'u2' as string | null };
       const adapter = await seeded(viewer);
-      expect(await adapter.updateDocument('expenses', 'priv', { description: 'x' })).toEqual({ id: 'priv', success: false });
-      expect(await adapter.updateDocument('expenses', 'own', { description: 'x' })).toEqual({ id: 'own', success: true });
+      expect(await adapter.updateDocument('expenses', 'priv', { description: 'x' })).toEqual({
+        id: 'priv',
+        success: false,
+      });
+      expect(await adapter.updateDocument('expenses', 'own', { description: 'x' })).toEqual({
+        id: 'own',
+        success: true,
+      });
     });
   });
 });

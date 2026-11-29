@@ -5,7 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { fireEvent } from '@testing-library/react';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 /**
  * `AvatarUploadField` (plan B15, risk:high — avatar replace ordering).
@@ -46,7 +53,11 @@ function selectFile(name = 'photo.jpg', type = 'image/jpeg') {
 describe('AvatarUploadField', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('URL', { ...URL, createObjectURL: vi.fn(() => 'blob:mock-url'), revokeObjectURL: vi.fn() });
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: vi.fn(() => 'blob:mock-url'),
+      revokeObjectURL: vi.fn(),
+    });
   });
 
   afterEach(() => {
@@ -150,7 +161,13 @@ describe('AvatarUploadField', () => {
     }
     vi.stubGlobal('Image', ImmediateLoadImage);
 
-    render(<AvatarUploadField uid="u1" name="Ana" avatarPath="https://lh3.googleusercontent.com/a/photo.jpg" />);
+    render(
+      <AvatarUploadField
+        uid="u1"
+        name="Ana"
+        avatarPath="https://lh3.googleusercontent.com/a/photo.jpg"
+      />,
+    );
 
     const img = await screen.findByRole('img', { name: "Ana's profile photo" });
     expect(img).toHaveAttribute('src', 'https://lh3.googleusercontent.com/a/photo.jpg');
@@ -197,7 +214,11 @@ describe('AvatarUploadField layout (375px)', () => {
 describe('AvatarUploadField — offline (plan B19c)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('URL', { ...URL, createObjectURL: vi.fn(() => 'blob:mock-url'), revokeObjectURL: vi.fn() });
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: vi.fn(() => 'blob:mock-url'),
+      revokeObjectURL: vi.fn(),
+    });
   });
 
   afterEach(() => {
@@ -230,7 +251,11 @@ describe('AvatarUploadField — offline (plan B19c)', () => {
   });
 
   it('a page that owns the state shows no second sentence of its own', () => {
-    const write = { canWrite: false, noticeId: 'page-notice', blocked: { 'aria-disabled': true as const, 'aria-describedby': 'page-notice' } };
+    const write = {
+      canWrite: false,
+      noticeId: 'page-notice',
+      blocked: { 'aria-disabled': true as const, 'aria-describedby': 'page-notice' },
+    };
     render(
       <>
         <p id="page-notice">{OFFLINE_SENTENCE}</p>
@@ -239,7 +264,9 @@ describe('AvatarUploadField — offline (plan B19c)', () => {
     );
     selectFile();
     expect(visibleNotices()).toHaveLength(0);
-    expect(screen.getByRole('button', { name: /save photo/i })).toHaveAccessibleDescription(OFFLINE_SENTENCE);
+    expect(screen.getByRole('button', { name: /save photo/i })).toHaveAccessibleDescription(
+      OFFLINE_SENTENCE,
+    );
   });
 
   it('a connection that drops after the upload takes the failure path: the plain message, never success', async () => {
@@ -252,7 +279,11 @@ describe('AvatarUploadField — offline (plan B19c)', () => {
     render(<AvatarUploadField uid="u1" name="Ana" avatarPath="avatars/u1/old-uuid.jpg" />);
     selectFile();
     fireEvent.click(screen.getByRole('button', { name: /save photo/i }));
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith('Could not update your profile photo. Please try again.'));
+    await waitFor(() =>
+      expect(notifyError).toHaveBeenCalledWith(
+        'Could not update your profile photo. Please try again.',
+      ),
+    );
     expect(notifySuccess).not.toHaveBeenCalled();
   });
 

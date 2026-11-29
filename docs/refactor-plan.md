@@ -65,10 +65,6 @@ Currently, your application has a mix of page components and reusable components
    - Test interactions between components
    - Verify context and state management
 
-
-
-
-
 I'll help you create a detailed refactoring plan for your JustSplit application. Looking at your codebase, I can see that you've got a Next.js application with React components, and you'd like to homogenize the design and functionality across pages. Let's start with a high-level plan and then dive into a more detailed implementation strategy.
 
 ## Comprehensive Refactoring Plan

@@ -5,7 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 /**
  * Plan B13, ADR 0006. Behavior contracts:
@@ -17,7 +24,10 @@ import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLi
  *  - a duplicate pair (`FriendshipAlreadyExistsError`) shows the specific
  *    generic-but-informative message, not the catch-all one.
  */
-const { notifySuccess, notifyError } = vi.hoisted(() => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
+const { notifySuccess, notifyError } = vi.hoisted(() => ({
+  notifySuccess: vi.fn(),
+  notifyError: vi.fn(),
+}));
 vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 
 class FriendshipAlreadyExistsError extends Error {}
@@ -29,7 +39,9 @@ vi.mock('@/lib/data/repos/profiles', () => ({ LookupRateLimitedError }));
 const { useSendFriendRequest } = vi.hoisted(() => ({ useSendFriendRequest: vi.fn() }));
 vi.mock('@/lib/data/hooks/useSendFriendRequest', () => ({ useSendFriendRequest }));
 
-const { default: AddFriendForm } = await import('./AddFriendForm').then((m) => ({ default: m.AddFriendForm }));
+const { default: AddFriendForm } = await import('./AddFriendForm').then((m) => ({
+  default: m.AddFriendForm,
+}));
 
 let mutateAsync: ReturnType<typeof vi.fn>;
 
@@ -54,7 +66,9 @@ describe('AddFriendForm', () => {
     renderForm();
     await user.type(screen.getByLabelText(/email/i), 'ME@Example.com');
     await user.click(screen.getByRole('button', { name: /send request/i }));
-    expect(await screen.findByText(/can't send a friend request to your own email/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/can't send a friend request to your own email/i),
+    ).toBeInTheDocument();
     expect(mutateAsync).not.toHaveBeenCalled();
   });
 
@@ -64,7 +78,9 @@ describe('AddFriendForm', () => {
     renderForm();
     await user.type(screen.getByLabelText(/email/i), 'beto@example.com');
     await user.click(screen.getByRole('button', { name: /send request/i }));
-    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({ uid: 'u1', email: 'beto@example.com' }));
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({ uid: 'u1', email: 'beto@example.com' }),
+    );
     await waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Friend request sent'));
   });
 
@@ -95,7 +111,9 @@ describe('AddFriendForm', () => {
     await user.type(screen.getByLabelText(/email/i), 'stranger@example.com');
     await user.click(screen.getByRole('button', { name: /send request/i }));
     await user.click(await screen.findByRole('button', { name: /copy invite link/i }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/\/auth\/signup\/?$/)));
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/\/auth\/signup\/?$/)),
+    );
     expect(writeText.mock.calls[0]![0]).toMatch(/^https?:\/\//);
     await waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Invite link copied'));
   });
@@ -107,19 +125,25 @@ describe('AddFriendForm', () => {
     await user.type(screen.getByLabelText(/email/i), 'beto@example.com');
     await user.click(screen.getByRole('button', { name: /send request/i }));
     await waitFor(() =>
-      expect(notifyError).toHaveBeenCalledWith('You already have a request or friendship with this person'),
+      expect(notifyError).toHaveBeenCalledWith(
+        'You already have a request or friendship with this person',
+      ),
     );
   });
 
   it('a rate-limited lookup (ADR 0013) shows the fixed sentence inline, with no toast and no raw text, and clears on the next try', async () => {
-    mutateAsync.mockRejectedValueOnce(Object.assign(new LookupRateLimitedError('rate_limited'), { code: 'P0429' }));
+    mutateAsync.mockRejectedValueOnce(
+      Object.assign(new LookupRateLimitedError('rate_limited'), { code: 'P0429' }),
+    );
     const user = userEvent.setup();
     renderForm();
     await user.type(screen.getByLabelText(/email/i), 'beto@example.com');
     await user.click(screen.getByRole('button', { name: /send request/i }));
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent("You've looked up a lot of emails recently. Please try again in a while.");
+    expect(alert).toHaveTextContent(
+      "You've looked up a lot of emails recently. Please try again in a while.",
+    );
     expect(document.body.textContent).not.toMatch(/rate_limited|P0429/);
     expect(notifyError).not.toHaveBeenCalled();
 
@@ -134,7 +158,11 @@ describe('AddFriendForm', () => {
     renderForm();
     await user.type(screen.getByLabelText(/email/i), 'beto@example.com');
     await user.click(screen.getByRole('button', { name: /send request/i }));
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith('Could not send this friend request. Please try again.'));
+    await waitFor(() =>
+      expect(notifyError).toHaveBeenCalledWith(
+        'Could not send this friend request. Please try again.',
+      ),
+    );
   });
 });
 
@@ -165,11 +193,17 @@ describe('AddFriendForm — offline (plan B19c)', () => {
     expectWritable(send);
     expect(visibleNotices()).toHaveLength(0);
     await user.click(send);
-    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({ uid: 'u1', email: 'beto@example.com' }));
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({ uid: 'u1', email: 'beto@example.com' }),
+    );
   });
 
   it('a page that owns the state shows no second sentence of its own', () => {
-    const write = { canWrite: false, noticeId: 'page-notice', blocked: { 'aria-disabled': true as const, 'aria-describedby': 'page-notice' } };
+    const write = {
+      canWrite: false,
+      noticeId: 'page-notice',
+      blocked: { 'aria-disabled': true as const, 'aria-describedby': 'page-notice' },
+    };
     render(
       <>
         <p id="page-notice">{OFFLINE_SENTENCE}</p>
@@ -177,7 +211,9 @@ describe('AddFriendForm — offline (plan B19c)', () => {
       </>,
     );
     expect(visibleNotices()).toHaveLength(0);
-    expect(screen.getByRole('button', { name: /send request/i })).toHaveAccessibleDescription(OFFLINE_SENTENCE);
+    expect(screen.getByRole('button', { name: /send request/i })).toHaveAccessibleDescription(
+      OFFLINE_SENTENCE,
+    );
   });
 
   it('a connection that drops mid-submit shows the plain failure, never success', async () => {
@@ -189,7 +225,11 @@ describe('AddFriendForm — offline (plan B19c)', () => {
     renderForm();
     await user.type(screen.getByLabelText(/email/i), 'beto@example.com');
     await user.click(screen.getByRole('button', { name: /send request/i }));
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith('Could not send this friend request. Please try again.'));
+    await waitFor(() =>
+      expect(notifyError).toHaveBeenCalledWith(
+        'Could not send this friend request. Please try again.',
+      ),
+    );
     expect(notifySuccess).not.toHaveBeenCalled();
   });
 

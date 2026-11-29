@@ -141,7 +141,10 @@ describe('warming the currency combobox on idle (B19b)', () => {
   });
 
   it('respects Save-Data: no speculative download', async () => {
-    Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
+    Object.defineProperty(navigator, 'connection', {
+      value: { saveData: true },
+      configurable: true,
+    });
     const { useWarmCurrencyCombobox } = await fresh();
     render(<Probe hook={useWarmCurrencyCombobox} />);
     expect(idleQueue.size).toBe(0);
@@ -156,7 +159,9 @@ describe('warming the currency combobox on idle (B19b)', () => {
     await flushImports();
     expect(loads.count).toBe(1);
 
-    const { findByLabelText } = render(<CurrencySelector value="USD" onChange={() => {}} id="warm-check" />);
+    const { findByLabelText } = render(
+      <CurrencySelector value="USD" onChange={() => {}} id="warm-check" />,
+    );
     expect(await findByLabelText('Currency')).toBeInTheDocument();
     expect(loads.count).toBe(1);
   });

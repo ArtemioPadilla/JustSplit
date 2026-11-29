@@ -29,7 +29,11 @@ export interface ResetLocalDataOptions {
 }
 
 /** Runs one step in isolation — a rejection is recorded, never thrown, so the remaining steps still run (plan B17b: "one failing step must not skip the others"). */
-async function runStep(step: string, fn: () => Promise<void>, failures: ResetLocalDataFailure[]): Promise<void> {
+async function runStep(
+  step: string,
+  fn: () => Promise<void>,
+  failures: ResetLocalDataFailure[],
+): Promise<void> {
   try {
     await fn();
   } catch (error) {
@@ -80,7 +84,9 @@ function clearLocalStorageByPrefix(prefix: string): void {
  * blanket `notifySuccess` (the returned `failures` array is also there for
  * a caller, e.g. a future audit log, that needs the detail).
  */
-export async function resetLocalData(options: ResetLocalDataOptions = {}): Promise<ResetLocalDataResult> {
+export async function resetLocalData(
+  options: ResetLocalDataOptions = {},
+): Promise<ResetLocalDataResult> {
   const failures: ResetLocalDataFailure[] = [];
   const reload = options.reload ?? ((url: string) => window.location.assign(url));
 
@@ -92,7 +98,9 @@ export async function resetLocalData(options: ResetLocalDataOptions = {}): Promi
     'idb-justsplit-keys',
     async () => {
       const allKeys = await keys();
-      const targets = allKeys.filter((key): key is string => typeof key === 'string' && key.startsWith(JUSTSPLIT_PREFIX));
+      const targets = allKeys.filter(
+        (key): key is string => typeof key === 'string' && key.startsWith(JUSTSPLIT_PREFIX),
+      );
       await Promise.all(targets.map((key) => del(key)));
     },
     failures,
@@ -101,7 +109,11 @@ export async function resetLocalData(options: ResetLocalDataOptions = {}): Promi
   await runStep('local-storage', async () => clearLocalStorageByPrefix(JUSTSPLIT_PREFIX), failures);
   // @cyber-eco/auth's logs name the user (id, email, display name) and live outside justsplit:*.
   await runStep('auth-logs', async () => clearAuthLogTraces(), failures);
-  await runStep('supabase-session-storage', async () => clearLocalStorageByPrefix(SUPABASE_SESSION_STORAGE_PREFIX), failures);
+  await runStep(
+    'supabase-session-storage',
+    async () => clearLocalStorageByPrefix(SUPABASE_SESSION_STORAGE_PREFIX),
+    failures,
+  );
 
   await runStep(
     'service-worker',

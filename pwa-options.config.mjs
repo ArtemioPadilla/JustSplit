@@ -61,7 +61,11 @@ export const NAVIGATE_FALLBACK_DENYLIST = [
 
 export function pwaOptions(base) {
   const dir = assetUrl(base, '');
-  const shortcutIcon = { src: assetUrl(base, 'icons/pwa-192.png'), sizes: '192x192', type: 'image/png' };
+  const shortcutIcon = {
+    src: assetUrl(base, 'icons/pwa-192.png'),
+    sizes: '192x192',
+    type: 'image/png',
+  };
   return {
     // `prompt`, not `autoUpdate`: autoUpdate reloads the page the moment a new
     // worker takes over, which would drop a half-filled expense form. The update
@@ -101,15 +105,45 @@ export function pwaOptions(base) {
       // ("any") and icons/logo-maskable.svg (full bleed, mark inside the safe
       // zone). The SVG entry lets browsers that take a vector icon use it at any size.
       icons: [
-        { src: assetUrl(base, 'icons/pwa-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
-        { src: assetUrl(base, 'icons/pwa-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' },
-        { src: assetUrl(base, 'icons/pwa-maskable-512.png'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-        { src: assetUrl(base, 'icons/logo-source.svg'), sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        {
+          src: assetUrl(base, 'icons/pwa-192.png'),
+          sizes: '192x192',
+          type: 'image/png',
+          purpose: 'any',
+        },
+        {
+          src: assetUrl(base, 'icons/pwa-512.png'),
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'any',
+        },
+        {
+          src: assetUrl(base, 'icons/pwa-maskable-512.png'),
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'maskable',
+        },
+        {
+          src: assetUrl(base, 'icons/logo-source.svg'),
+          sizes: 'any',
+          type: 'image/svg+xml',
+          purpose: 'any',
+        },
       ],
       // Shortcut icons: the 192 px app icon (launchers pick the nearest size).
       shortcuts: [
-        { name: 'Add expense', short_name: 'Add expense', url: assetUrl(base, 'expenses/new/'), icons: [shortcutIcon] },
-        { name: 'Settle up', short_name: 'Settle up', url: assetUrl(base, 'settlements/'), icons: [shortcutIcon] },
+        {
+          name: 'Add expense',
+          short_name: 'Add expense',
+          url: assetUrl(base, 'expenses/new/'),
+          icons: [shortcutIcon],
+        },
+        {
+          name: 'Settle up',
+          short_name: 'Settle up',
+          url: assetUrl(base, 'settlements/'),
+          icons: [shortcutIcon],
+        },
       ],
     },
     generateSW: {

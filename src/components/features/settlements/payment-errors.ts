@@ -9,7 +9,8 @@ import { OFFLINE_WRITE_MESSAGE, OfflineWriteError } from '@/lib/offline-write';
 export const PAYMENT_DENIED_MESSAGE =
   "You can't record this payment. Only the two people involved can, and they must be friends or share the event.";
 
-export const PAYMENT_FAILED_MESSAGE = "We couldn't record this payment. Check your connection and try again.";
+export const PAYMENT_FAILED_MESSAGE =
+  "We couldn't record this payment. Check your connection and try again.";
 
 /** What Postgres/PostgREST say for a row-level-security or privilege denial (SQLSTATE 42501). */
 const DENIAL_PATTERN = /row-level security|permission denied|\b42501\b/i;

@@ -28,7 +28,12 @@ const isApp = (p: { name: string; src: string }) =>
 
 describe('app nav on pages (plan B6b)', () => {
   it('finds the app pages it expects', () => {
-    expect(usesLayout.filter(isApp).map((p) => p.name).sort()).toEqual([
+    expect(
+      usesLayout
+        .filter(isApp)
+        .map((p) => p.name)
+        .sort(),
+    ).toEqual([
       '404.astro',
       'events/list.astro',
       'events/new.astro',
@@ -43,9 +48,12 @@ describe('app nav on pages (plan B6b)', () => {
     ]);
   });
 
-  it.each(usesLayout.filter(isApp).map((p) => [p.name, p.src]))('%s passes appNav to BaseLayout', (_n, src) => {
-    expect(src).toMatch(/<BaseLayout\b[^>]*\sappNav\b/);
-  });
+  it.each(usesLayout.filter(isApp).map((p) => [p.name, p.src]))(
+    '%s passes appNav to BaseLayout',
+    (_n, src) => {
+      expect(src).toMatch(/<BaseLayout\b[^>]*\sappNav\b/);
+    },
+  );
 
   it.each(usesLayout.filter((p) => !isApp(p)).map((p) => [p.name, p.src]))(
     '%s does not show the app nav',
@@ -54,7 +62,10 @@ describe('app nav on pages (plan B6b)', () => {
     },
   );
 
-  it.each(usesLayout.map((p) => [p.name, p.src]))('%s has the #main-content skip-link target', (_n, src) => {
-    expect(src).toMatch(/id="main-content"/);
-  });
+  it.each(usesLayout.map((p) => [p.name, p.src]))(
+    '%s has the #main-content skip-link target',
+    (_n, src) => {
+      expect(src).toMatch(/id="main-content"/);
+    },
+  );
 });

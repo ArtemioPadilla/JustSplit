@@ -12,7 +12,12 @@ const ROOT = resolve(__dirname, '..', '..');
 const read = (p: string) => readFileSync(resolve(ROOT, p), 'utf8');
 
 describe('list islands use the shared PageContainer', () => {
-  for (const name of ['GroupsListIsland', 'FriendsIsland', 'ExpenseListIsland', 'EventsListIsland']) {
+  for (const name of [
+    'GroupsListIsland',
+    'FriendsIsland',
+    'ExpenseListIsland',
+    'EventsListIsland',
+  ]) {
     it(`${name} wraps its content in <PageContainer>`, () => {
       const src = read(`src/components/islands/${name}.tsx`);
       expect(src).toMatch(/import PageContainer|import \{ PageContainer \}/);
@@ -27,11 +32,15 @@ describe('footer does not jump while the route island loads', () => {
     const layout = read('src/layouts/BaseLayout.astro');
     const body = /<body class="([^"]*)"/.exec(layout)?.[1].split(/\s+/) ?? [];
     expect(body).toEqual(expect.arrayContaining(['flex', 'flex-col', 'min-h-dvh']));
-    expect(read('src/components/common/SiteFooter.astro')).toMatch(/<footer class="[^"]*\bmt-auto\b/);
+    expect(read('src/components/common/SiteFooter.astro')).toMatch(
+      /<footer class="[^"]*\bmt-auto\b/,
+    );
   });
 
   it('the AuthGate loading skeleton is as tall as the page fallbacks', () => {
-    expect(read('src/components/islands/AuthGate.tsx')).toMatch(/<Skeleton className="h-64 w-full"/);
+    expect(read('src/components/islands/AuthGate.tsx')).toMatch(
+      /<Skeleton className="h-64 w-full"/,
+    );
   });
 });
 

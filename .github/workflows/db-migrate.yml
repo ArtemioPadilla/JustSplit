@@ -43,10 +43,10 @@ on:
         description: 'What to run'
         type: choice
         options:
-          - migrate       # apply pending migrations (safe, forward-only)
-          - status        # list applied / pending, change nothing
-          - rollback      # revert ONLY the most recent migration
-          - rollback-all  # revert EVERY migration — full teardown, drops tables
+          - migrate # apply pending migrations (safe, forward-only)
+          - status # list applied / pending, change nothing
+          - rollback # revert ONLY the most recent migration
+          - rollback-all # revert EVERY migration — full teardown, drops tables
         default: migrate
       confirm:
         description: 'Type TEARDOWN to allow rollback / rollback-all (destructive: drops tables and their data)'

@@ -19,11 +19,15 @@ afterAll(async () => {
   await done();
 });
 
-const jpeg = () => new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], { type: 'image/jpeg' });
-const bucket = (a: { db: Actor['db'] } | Actor['db']) => ('db' in a ? a.db : a).storage.from('receipts');
+const jpeg = () =>
+  new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], { type: 'image/jpeg' });
+const bucket = (a: { db: Actor['db'] } | Actor['db']) =>
+  ('db' in a ? a.db : a).storage.from('receipts');
 
 async function upload(who: Actor['db'], path: string, opts: { upsert?: boolean } = {}) {
-  const res = await who.storage.from('receipts').upload(path, jpeg(), { contentType: 'image/jpeg', ...opts });
+  const res = await who.storage
+    .from('receipts')
+    .upload(path, jpeg(), { contentType: 'image/jpeg', ...opts });
   if (!res.error) paths.push(path);
   return res;
 }
@@ -31,7 +35,11 @@ async function upload(who: Actor['db'], path: string, opts: { upsert?: boolean }
 describe('receipts bucket', () => {
   it('is private, 5 MiB, jpeg/png/webp/avif only', async () => {
     const { data } = await admin.storage.getBucket('receipts');
-    expect(data).toMatchObject({ public: false, file_size_limit: 5242880, allowed_mime_types: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'] });
+    expect(data).toMatchObject({
+      public: false,
+      file_size_limit: 5242880,
+      allowed_mime_types: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'],
+    });
   });
 });
 
@@ -120,7 +128,13 @@ describe('avatars/{uid}/…', () => {
     const removed = await bucket(A).remove([path]);
     expect(removed.error).toBeNull();
     expect(removed.data).toHaveLength(1);
-    expect((await admin.storage.from('receipts').list(`avatars/${A.id}`, { search: path.split('/').pop() })).data).toEqual([]);
+    expect(
+      (
+        await admin.storage
+          .from('receipts')
+          .list(`avatars/${A.id}`, { search: path.split('/').pop() })
+      ).data,
+    ).toEqual([]);
   });
 
   it('another user cannot upload into, overwrite or delete the owner’s folder', async () => {

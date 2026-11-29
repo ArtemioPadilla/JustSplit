@@ -1,6 +1,13 @@
 import * as React from 'react';
 import { buttonVariants } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { refuseIfOffline } from '@/lib/offline-write';
 import { useCanWrite } from '@/lib/use-can-write';
 import { cn } from '@/lib/utils';
@@ -70,7 +77,11 @@ export function RecordPaymentDialogImpl({
         Record payment
       </DialogTrigger>
       <DialogContent
-        finalFocus={() => (savedRef.current && returnFocusTo?.current ? returnFocusTo.current : (triggerRef.current ?? true))}
+        finalFocus={() =>
+          savedRef.current && returnFocusTo?.current
+            ? returnFocusTo.current
+            : (triggerRef.current ?? true)
+        }
       >
         {/* Named from the first frame: the title is part of the fallback, so the dialog is never nameless while the form loads. */}
         <React.Suspense

@@ -65,7 +65,10 @@ const DYNAMIC_IMPORT = /import\(\s*["'`]\.\/([A-Za-z0-9._-]+\.js)["'`]\s*\)/g;
 
 function readChunk(dist, name) {
   const path = join(dist, '_astro', name);
-  if (!existsSync(path)) throw new Error(`${name} is referenced by the build output but dist/_astro/${name} does not exist`);
+  if (!existsSync(path))
+    throw new Error(
+      `${name} is referenced by the build output but dist/_astro/${name} does not exist`,
+    );
   return readFileSync(path, 'utf8');
 }
 
@@ -94,7 +97,8 @@ function cssGzOf(dist, html) {
     const href = /href=["'][^"']*\/_astro\/([A-Za-z0-9._-]+\.css)["']/.exec(tag[0]);
     if (!href) continue;
     const path = join(dist, '_astro', href[1]);
-    if (!existsSync(path)) throw new Error(`${href[1]} is linked by the page but dist/_astro/${href[1]} does not exist`);
+    if (!existsSync(path))
+      throw new Error(`${href[1]} is linked by the page but dist/_astro/${href[1]} does not exist`);
     total += gz(readFileSync(path));
   }
   for (const style of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) total += gz(style[1]);
@@ -113,7 +117,10 @@ export function measurePage(dist, file) {
     .map((name) => ({ name, gz: gz(readChunk(dist, name)) }))
     .sort((a, b) => b.gz - a.gz || a.name.localeCompare(b.name));
   const jsGz = chunks.reduce((sum, c) => sum + c.gz, 0);
-  const withLazyGz = [...chunkGraph(dist, entries, { withDynamic: true })].reduce((sum, name) => sum + gz(readChunk(dist, name)), 0);
+  const withLazyGz = [...chunkGraph(dist, entries, { withDynamic: true })].reduce(
+    (sum, name) => sum + gz(readChunk(dist, name)),
+    0,
+  );
   const cssGz = cssGzOf(dist, html);
   return { route: routeOf(file), file, jsGz, cssGz, totalGz: jsGz + cssGz, withLazyGz, chunks };
 }
@@ -162,11 +169,15 @@ export function evaluate(measurements, budgets) {
   for (const m of measurements) {
     const groups = groupsFor(m.route, budgets);
     if (groups.length === 0) {
-      failures.push(`${m.route}: no budget group covers this page — add it to performance-budgets.json`);
+      failures.push(
+        `${m.route}: no budget group covers this page — add it to performance-budgets.json`,
+      );
       continue;
     }
     if (groups.length > 1) {
-      failures.push(`${m.route}: covered by more than one budget group (${groups.join(', ')}) — make the patterns disjoint`);
+      failures.push(
+        `${m.route}: covered by more than one budget group (${groups.join(', ')}) — make the patterns disjoint`,
+      );
       continue;
     }
     const group = budgets.groups[groups[0]];
@@ -180,7 +191,9 @@ export function evaluate(measurements, budgets) {
     }
     const totalKb = m.totalGz / KB;
     if (group.maxTotalGzKb != null && totalKb > group.maxTotalGzKb) {
-      failures.push(`${m.route}: total JS+CSS ${totalKb.toFixed(1)} kB gz is over budget ${group.maxTotalGzKb} kB (group "${groups[0]}")`);
+      failures.push(
+        `${m.route}: total JS+CSS ${totalKb.toFixed(1)} kB gz is over budget ${group.maxTotalGzKb} kB (group "${groups[0]}")`,
+      );
     }
     const largest = m.chunks[0];
     if (largest && group.dominantChunk && !largest.name.includes(group.dominantChunk)) {
@@ -196,13 +209,21 @@ export function evaluate(measurements, budgets) {
           `override "${pattern}" (${kb} kB) is higher than group "${name}" (${group.maxStaticJsGzKb} kB) — an override may only tighten a budget`,
         );
       }
-      if (!measurements.some((m) => groupsFor(m.route, budgets)[0] === name && matches(pattern, m.route))) {
-        failures.push(`override "${pattern}" (group "${name}") matches no built page — remove or fix the override`);
+      if (
+        !measurements.some(
+          (m) => groupsFor(m.route, budgets)[0] === name && matches(pattern, m.route),
+        )
+      ) {
+        failures.push(
+          `override "${pattern}" (group "${name}") matches no built page — remove or fix the override`,
+        );
       }
     }
     for (const pattern of group.pages) {
       if (!measurements.some((m) => matches(pattern, m.route))) {
-        failures.push(`${pattern} (group "${name}") matches no built page — remove or fix the budget entry`);
+        failures.push(
+          `${pattern} (group "${name}") matches no built page — remove or fix the budget entry`,
+        );
       }
     }
   }

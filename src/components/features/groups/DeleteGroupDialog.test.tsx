@@ -5,7 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 /**
  * `DeleteGroupDialog` (plan B12, risk:high) — the group detail island's
@@ -19,10 +26,16 @@ function stubLocationAssign() {
   const real = window.location;
   const assign = vi.fn();
   Object.defineProperty(window, 'location', { configurable: true, value: { ...real, assign } });
-  return { assign, restore: () => Object.defineProperty(window, 'location', { configurable: true, value: real }) };
+  return {
+    assign,
+    restore: () => Object.defineProperty(window, 'location', { configurable: true, value: real }),
+  };
 }
 
-const { notifySuccess, notifyError } = vi.hoisted(() => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
+const { notifySuccess, notifyError } = vi.hoisted(() => ({
+  notifySuccess: vi.fn(),
+  notifyError: vi.fn(),
+}));
 vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 
 const { useDeleteGroup } = vi.hoisted(() => ({ useDeleteGroup: vi.fn() }));
@@ -59,7 +72,10 @@ describe('DeleteGroupDialog', () => {
     await waitFor(() => expect(location.assign).toHaveBeenCalledWith('/groups/list'));
     // Plan B17b amendment (cross-navigation toasts): notify-then-navigate
     // is a full page load in this static MPA — afterNavigation queues it.
-    expect(notifySuccess).toHaveBeenCalledWith('Group deleted', expect.objectContaining({ afterNavigation: true }));
+    expect(notifySuccess).toHaveBeenCalledWith(
+      'Group deleted',
+      expect.objectContaining({ afterNavigation: true }),
+    );
   });
 
   it('shows the honest post-write verification-failure message, without redirecting', async () => {
@@ -67,7 +83,9 @@ describe('DeleteGroupDialog', () => {
     render(<DeleteGroupDialog groupId="g1" name="Roommates" />);
     await openAndConfirm();
 
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith(expect.stringMatching(/could not be deleted/i)));
+    await waitFor(() =>
+      expect(notifyError).toHaveBeenCalledWith(expect.stringMatching(/could not be deleted/i)),
+    );
     // The group's rows were NOT touched (the foreign key only acts when the row goes), so the message must not claim they were.
     expect(notifyError).not.toHaveBeenCalledWith(expect.stringMatching(/ungrouped/i));
     expect(location.assign).not.toHaveBeenCalled();

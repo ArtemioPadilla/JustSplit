@@ -18,7 +18,11 @@ export interface DashboardChartsProps {
  * `scripts/check-charts-bundle.mjs` asserts the resulting chunk graph at the
  * built-HTML level. Pure composition, no branching logic of its own.
  */
-export default function DashboardCharts({ monthlyTrends, expenseDistribution, balanceOverview }: DashboardChartsProps) {
+export default function DashboardCharts({
+  monthlyTrends,
+  expenseDistribution,
+  balanceOverview,
+}: DashboardChartsProps) {
   return (
     <div className="grid gap-8">
       <MonthlyTrendsChart {...monthlyTrends} />

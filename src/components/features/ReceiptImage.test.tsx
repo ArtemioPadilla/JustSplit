@@ -47,12 +47,16 @@ describe('ReceiptImage', () => {
   it('shows an accessible fallback when the signed URL cannot be resolved', async () => {
     signedUrl.mockRejectedValue(new Error('object not found'));
     render(<ReceiptImage path="expenses/e1/missing.jpg" alt="Taco receipt" />);
-    await waitFor(() => expect(screen.getByRole('img', { name: 'Taco receipt' })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('img', { name: 'Taco receipt' })).toBeInTheDocument(),
+    );
     expect(screen.queryByRole('img', { name: 'Taco receipt' })?.tagName).not.toBe('IMG');
   });
 
   it('re-resolves when the path prop changes', async () => {
-    signedUrl.mockResolvedValueOnce('https://signed.example/a.jpg').mockResolvedValueOnce('https://signed.example/b.jpg');
+    signedUrl
+      .mockResolvedValueOnce('https://signed.example/a.jpg')
+      .mockResolvedValueOnce('https://signed.example/b.jpg');
     const { rerender } = render(<ReceiptImage path="expenses/e1/a.jpg" alt="Receipt A" />);
     await screen.findByRole('img', { name: 'Receipt A' });
 

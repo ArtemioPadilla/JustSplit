@@ -68,7 +68,13 @@ describe('AuthGate (plan B4 tests 3-5)', () => {
     // toGuardUser only ever grants 'user' — allow={['admin']} must deny even
     // though $user is set (RouteGuard, not AuthGate, makes this call).
     $authReady.set(true);
-    $user.set({ uid: 'u1', email: 'a@b.com', displayName: 'Ana', photoURL: null, emailVerified: true });
+    $user.set({
+      uid: 'u1',
+      email: 'a@b.com',
+      displayName: 'Ana',
+      photoURL: null,
+      emailVerified: true,
+    });
     render(
       <AuthGate allow={['admin']} fallback={<p>denied</p>}>
         <p>secret</p>
@@ -81,7 +87,13 @@ describe('AuthGate (plan B4 tests 3-5)', () => {
 
   it('renders children for a signed-in user with the default allow=["user"]', () => {
     $authReady.set(true);
-    $user.set({ uid: 'u1', email: 'a@b.com', displayName: 'Ana', photoURL: null, emailVerified: true });
+    $user.set({
+      uid: 'u1',
+      email: 'a@b.com',
+      displayName: 'Ana',
+      photoURL: null,
+      emailVerified: true,
+    });
     render(
       <AuthGate>
         <p>secret</p>

@@ -13,8 +13,21 @@ import { checkAriaInvariants, readFocusFacts } from './aria-invariants.mjs';
 // would put the app in its "approximate rates" fallback, which is a state of
 // its own (audited separately by live-smoke.mjs), not the default one.
 export const RATES = {
-  USD: 1, MXN: 17, EUR: 0.9, GBP: 0.8, JPY: 150, CAD: 1.35, AUD: 1.5, CHF: 0.88,
-  CNY: 7.2, INR: 83, BRL: 5, RUB: 90, KRW: 1350, SGD: 1.35, NZD: 1.6,
+  USD: 1,
+  MXN: 17,
+  EUR: 0.9,
+  GBP: 0.8,
+  JPY: 150,
+  CAD: 1.35,
+  AUD: 1.5,
+  CHF: 0.88,
+  CNY: 7.2,
+  INR: 83,
+  BRL: 5,
+  RUB: 90,
+  KRW: 1350,
+  SGD: 1.35,
+  NZD: 1.6,
 };
 
 /**
@@ -33,7 +46,10 @@ export async function isolateExternalRequests(context) {
     const url = new URL(route.request().url());
     if (url.hostname === '127.0.0.1' || url.hostname === 'localhost') return route.fallback();
     if (url.hostname === 'open.er-api.com') {
-      return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ result: 'success', rates: RATES }) });
+      return route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ result: 'success', rates: RATES }),
+      });
     }
     return route.abort();
   });
@@ -56,7 +72,11 @@ export function watchConsole(context, label, sink) {
       if (found) sink(found.kind, found.message, `${label} ${page.url()}`);
     });
     page.on('pageerror', (error) => {
-      const found = classifyConsoleEntry({ type: 'pageerror', text: String(error.message ?? error), pageUrl: page.url() });
+      const found = classifyConsoleEntry({
+        type: 'pageerror',
+        text: String(error.message ?? error),
+        pageUrl: page.url(),
+      });
       if (found) sink(found.kind, found.message, `${label} ${page.url()}`);
     });
   };
@@ -93,7 +113,11 @@ export async function axeViolations(page, { transition = false } = {}) {
   // rules check (colour contrast, names, roles, landmarks) reads it.
   const { violations } = await new AxeBuilder({ page }).options({ preload: false }).analyze();
   return violations.map(
-    (v) => `[${v.impact ?? 'unknown'}] ${v.id} — ${v.help} (${v.nodes.length} node(s): ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')})`,
+    (v) =>
+      `[${v.impact ?? 'unknown'}] ${v.id} — ${v.help} (${v.nodes.length} node(s): ${v.nodes
+        .slice(0, 2)
+        .map((n) => n.target.join(' '))
+        .join(' | ')})`,
   );
 }
 
@@ -103,7 +127,9 @@ export async function overflowOf(page) {
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth,
   }));
-  return scrollWidth > clientWidth ? `overflows horizontally (${scrollWidth}px > ${clientWidth}px)` : null;
+  return scrollWidth > clientWidth
+    ? `overflows horizontally (${scrollWidth}px > ${clientWidth}px)`
+    : null;
 }
 
 /**

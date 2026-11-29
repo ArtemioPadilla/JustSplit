@@ -23,7 +23,11 @@ export type AppNavItem = (typeof APP_NAV)[number];
 
 /** First path segment after Astro's `base` ('' for the site root). */
 export function sectionOfPath(pathname: string, base: string): string {
-  return stripBase(pathname, base).split('/').find((s) => s.length > 0) ?? '';
+  return (
+    stripBase(pathname, base)
+      .split('/')
+      .find((s) => s.length > 0) ?? ''
+  );
 }
 
 /**

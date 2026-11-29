@@ -53,10 +53,26 @@ function eventLabel(eventNames: Record<string, string>, id: string): string {
  * two people (UX only; RLS decides). The tab composition itself lives in
  * `SettlementsIsland` (CLAUDE.md compound-component rule); this is its content.
  */
-export function PendingPanel({ suggestions, viewerId, names, avatars, displayCurrency, eventId, simplified = false, routes, eventNames = {}, headingRef, write }: PendingPanelProps) {
+export function PendingPanel({
+  suggestions,
+  viewerId,
+  names,
+  avatars,
+  displayCurrency,
+  eventId,
+  simplified = false,
+  routes,
+  eventNames = {},
+  headingRef,
+  write,
+}: PendingPanelProps) {
   // What sits next to a row's amount. Never a button RLS is bound to deny (a dead end): a party is offered "Record payment" only
   // where `settlements_insert` accepts it, otherwise the row says where to go.
-  function action(suggestion: { fromUser: string; toUser: string; amount: number }): React.ReactNode {
+  function action(suggestion: {
+    fromUser: string;
+    toUser: string;
+    amount: number;
+  }): React.ReactNode {
     const dialog = (dialogEventId: string | undefined) => (
       <RecordPaymentDialog
         suggestion={suggestion}
@@ -75,7 +91,8 @@ export function PendingPanel({ suggestions, viewerId, names, avatars, displayCur
       if (isParty(suggestion, viewerId)) return dialog(eventId);
       return (
         <span className="text-xs text-muted-foreground">
-          Only {personName(suggestion.fromUser, viewerId, names)} and {personName(suggestion.toUser, viewerId, names)} can mark this as paid.
+          Only {personName(suggestion.fromUser, viewerId, names)} and{' '}
+          {personName(suggestion.toUser, viewerId, names)} can mark this as paid.
         </span>
       );
     }
@@ -103,7 +120,10 @@ export function PendingPanel({ suggestions, viewerId, names, avatars, displayCur
             {eventIds.map((id, index) => (
               <React.Fragment key={id}>
                 {index > 0 && ', '}
-                <a href={withBase(`/settlements?event=${id}`)} className="text-foreground underline underline-offset-2">
+                <a
+                  href={withBase(`/settlements?event=${id}`)}
+                  className="text-foreground underline underline-offset-2"
+                >
                   {eventLabel(eventNames, id)}
                 </a>
               </React.Fragment>
@@ -127,17 +147,24 @@ export function PendingPanel({ suggestions, viewerId, names, avatars, displayCur
         </h2>
         {simplified ? (
           <>
-            <p className="text-sm text-muted-foreground">The fewest payments that would settle everyone up.</p>
             <p className="text-sm text-muted-foreground">
-              Suggestions are simplified across the event, so a payment may go to someone other than who paid.
+              The fewest payments that would settle everyone up.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Suggestions are simplified across the event, so a payment may go to someone other than
+              who paid.
             </p>
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">What you owe each person, and what each person owes you.</p>
+          <p className="text-sm text-muted-foreground">
+            What you owe each person, and what each person owes you.
+          </p>
         )}
       </div>
 
-      {suggestions.status === 'ready' && suggestions.suggestions.length > 0 && <OfflineWriteNotice write={write} />}
+      {suggestions.status === 'ready' && suggestions.suggestions.length > 0 && (
+        <OfflineWriteNotice write={write} />
+      )}
 
       {suggestions.status === 'loading' ? (
         // Row-shaped blocks, so nothing jumps when the real rows arrive.
@@ -154,7 +181,10 @@ export function PendingPanel({ suggestions, viewerId, names, avatars, displayCur
           title="You're all settled up."
           description="Nobody owes anybody anything here right now."
           action={
-            <a href={withBase(eventId ? `/expenses/new?event=${eventId}` : '/expenses/new')} className={cn(buttonVariants({ variant: 'default' }))}>
+            <a
+              href={withBase(eventId ? `/expenses/new?event=${eventId}` : '/expenses/new')}
+              className={cn(buttonVariants({ variant: 'default' }))}
+            >
               Add an expense
             </a>
           }
@@ -172,15 +202,28 @@ export function PendingPanel({ suggestions, viewerId, names, avatars, displayCur
               >
                 <div className="flex items-center gap-3">
                   <span aria-hidden="true" className="flex -space-x-2">
-                    <UserAvatar src={avatars[suggestion.fromUser]} name={names[suggestion.fromUser] ?? 'Unknown'} alt="" className="size-8 ring-2 ring-background" />
-                    <UserAvatar src={avatars[suggestion.toUser]} name={names[suggestion.toUser] ?? 'Unknown'} alt="" className="size-8 ring-2 ring-background" />
+                    <UserAvatar
+                      src={avatars[suggestion.fromUser]}
+                      name={names[suggestion.fromUser] ?? 'Unknown'}
+                      alt=""
+                      className="size-8 ring-2 ring-background"
+                    />
+                    <UserAvatar
+                      src={avatars[suggestion.toUser]}
+                      name={names[suggestion.toUser] ?? 'Unknown'}
+                      alt=""
+                      className="size-8 ring-2 ring-background"
+                    />
                   </span>
                   <p className="text-foreground">
-                    <span className="font-medium">{from}</span> {viewerOwes ? 'owe' : 'owes'} <span className="font-medium">{to}</span>
+                    <span className="font-medium">{from}</span> {viewerOwes ? 'owe' : 'owes'}{' '}
+                    <span className="font-medium">{to}</span>
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-base font-semibold text-foreground">{money(suggestion.amount, displayCurrency)}</span>
+                  <span className="text-base font-semibold text-foreground">
+                    {money(suggestion.amount, displayCurrency)}
+                  </span>
                   {action(suggestion)}
                 </div>
               </li>

@@ -57,7 +57,12 @@ describe('shareByCategory', () => {
     const result = shareByCategory(
       [
         expense({ id: 'a', category: 'food' }),
-        expense({ id: 'b', category: 'food', currency: 'USD', splits: [{ userId: 'me', amount: 40 }] }),
+        expense({
+          id: 'b',
+          category: 'food',
+          currency: 'USD',
+          splits: [{ userId: 'me', amount: 40 }],
+        }),
         expense({ id: 'c', category: 'travel', splits: [{ userId: 'me', amount: 30 }] }),
         expense({ id: 'd', category: undefined, splits: [{ userId: 'me', amount: 5 }] }),
       ],
@@ -199,7 +204,12 @@ describe('tripDaily', () => {
   });
 
   it('returns no days when the event has no dates', () => {
-    const undated = { ...event, startDate: undefined, endDate: undefined, date: undefined } as Event;
+    const undated = {
+      ...event,
+      startDate: undefined,
+      endDate: undefined,
+      date: undefined,
+    } as Event;
     expect(tripDaily([], undated, convert).days).toEqual([]);
   });
 
@@ -256,14 +266,22 @@ describe('fromDisplayConversion (B21d, ADR 0021: no silent 1:1)', () => {
 
   it('turns an unavailable currency into "no rate", so it lands in missingRate', () => {
     const gbp = expense({ id: 'g', currency: 'GBP', category: 'food' });
-    const usd = expense({ id: 'u', currency: 'USD', category: 'food', splits: [{ userId: 'me', amount: 40 }] });
+    const usd = expense({
+      id: 'u',
+      currency: 'USD',
+      category: 'food',
+      splits: [{ userId: 'me', amount: 40 }],
+    });
     const result = shareByCategory([gbp, usd], 'me', insights.fromDisplayConversion(conversion));
     expect(result.missingRate).toEqual([gbp]);
     expect(result.total).toBe(20);
   });
 
   it('matches the currency case-insensitively and passes converted amounts through', () => {
-    const convert = insights.fromDisplayConversion({ convert: conversion.convert, unavailable: ['gbp'] });
+    const convert = insights.fromDisplayConversion({
+      convert: conversion.convert,
+      unavailable: ['gbp'],
+    });
     expect(convert(10, 'GBP')).toBeNull();
     expect(convert(10, 'USD')).toBe(5);
     expect(convert(10, 'EUR')).toBe(10);

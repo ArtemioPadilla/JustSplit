@@ -86,7 +86,9 @@ afterEach(() => {
 
 describe('repos.groups.remove', () => {
   it('deletes an admin-only group with no rows in one batch', async () => {
-    const group = await groups.create(groupBase({ memberIds: ['u1'], adminIds: ['u1'], members: [groupBase().members[0]] }));
+    const group = await groups.create(
+      groupBase({ memberIds: ['u1'], adminIds: ['u1'], members: [groupBase().members[0]] }),
+    );
     signIn('u1');
 
     await groups.remove(group.id);
@@ -96,7 +98,16 @@ describe('repos.groups.remove', () => {
 
   it('deletes the group and leaves every expense and event ungrouped (the foreign key does it), with no friendship needed', async () => {
     const group = await groups.create(groupBase());
-    const expense = await expenses.create(expenseBase({ groupId: group.id, memberIds: ['u1', 'u2'], splits: [{ userId: 'u1', amount: 50 }, { userId: 'u2', amount: 50 }] }));
+    const expense = await expenses.create(
+      expenseBase({
+        groupId: group.id,
+        memberIds: ['u1', 'u2'],
+        splits: [
+          { userId: 'u1', amount: 50 },
+          { userId: 'u2', amount: 50 },
+        ],
+      }),
+    );
     const event = await events.create(eventBase({ groupId: group.id, memberIds: ['u1', 'u2'] }));
     // No friendships row at all between u1 and u2.
     signIn('u1');
@@ -108,7 +119,7 @@ describe('repos.groups.remove', () => {
     expect((await events.get(event.id))?.groupId).toBeNull();
   });
 
-  it('is a single delete: it never reads the group\'s rows or the admin\'s friendships and never sends a batch', async () => {
+  it("is a single delete: it never reads the group's rows or the admin's friendships and never sends a batch", async () => {
     const group = await groups.create(groupBase());
     await expenses.create(expenseBase({ groupId: group.id, memberIds: ['u1', 'u2'] }));
     signIn('u1');
@@ -126,22 +137,45 @@ describe('repos.groups.remove', () => {
 
   it('denies a non-admin, and nothing is deleted or changed', async () => {
     const group = await groups.create(groupBase());
-    const expense = await expenses.create(expenseBase({ groupId: group.id, memberIds: ['u1', 'u2'] }));
+    const expense = await expenses.create(
+      expenseBase({ groupId: group.id, memberIds: ['u1', 'u2'] }),
+    );
     signIn('u2');
 
-    await expect(groups.remove(group.id)).rejects.toMatchObject({ name: 'GroupDeleteNotAllowedError' });
+    await expect(groups.remove(group.id)).rejects.toMatchObject({
+      name: 'GroupDeleteNotAllowedError',
+    });
 
     expect(await groups.get(group.id)).not.toBeNull();
     expect((await expenses.get(expense.id))?.groupId).toBe(group.id);
   });
 
   it('deletes a group whose rows name people the admin is not friends with, and ungroups a row the admin is not on (the old friendship block is gone)', async () => {
-    const group = await groups.create(groupBase({ memberIds: ['u1', 'u2', 'u3'], adminIds: ['u1'] }));
+    const group = await groups.create(
+      groupBase({ memberIds: ['u1', 'u2', 'u3'], adminIds: ['u1'] }),
+    );
     const withStranger = await expenses.create(
-      expenseBase({ groupId: group.id, memberIds: ['u1', 'u3'], paidBy: 'u1', splits: [{ userId: 'u1', amount: 50 }, { userId: 'u3', amount: 50 }] }),
+      expenseBase({
+        groupId: group.id,
+        memberIds: ['u1', 'u3'],
+        paidBy: 'u1',
+        splits: [
+          { userId: 'u1', amount: 50 },
+          { userId: 'u3', amount: 50 },
+        ],
+      }),
     );
     const notOnAdmin = await expenses.create(
-      expenseBase({ groupId: group.id, memberIds: ['u2', 'u3'], paidBy: 'u2', createdBy: 'u2', splits: [{ userId: 'u2', amount: 50 }, { userId: 'u3', amount: 50 }] }),
+      expenseBase({
+        groupId: group.id,
+        memberIds: ['u2', 'u3'],
+        paidBy: 'u2',
+        createdBy: 'u2',
+        splits: [
+          { userId: 'u2', amount: 50 },
+          { userId: 'u3', amount: 50 },
+        ],
+      }),
     );
     signIn('u1');
 
@@ -153,20 +187,28 @@ describe('repos.groups.remove', () => {
   });
 
   it('reports failure honestly when the delete op is a silent no-op and the group is still there after the batch', async () => {
-    const group = await groups.create(groupBase({ memberIds: ['u1'], adminIds: ['u1'], members: [groupBase().members[0]] }));
+    const group = await groups.create(
+      groupBase({ memberIds: ['u1'], adminIds: ['u1'], members: [groupBase().members[0]] }),
+    );
     signIn('u1');
     // Simulate RLS's silent 0-row delete (`expense_groups_delete` denies a
     // non-admin without an error): the call reports success, but the row never
     // actually left.
-    const deleteSpy = vi.spyOn(storageAdapter!, 'deleteDocument').mockResolvedValue({ id: group.id, success: true });
+    const deleteSpy = vi
+      .spyOn(storageAdapter!, 'deleteDocument')
+      .mockResolvedValue({ id: group.id, success: true });
 
-    await expect(groups.remove(group.id)).rejects.toMatchObject({ name: 'GroupDeleteVerificationFailedError' });
+    await expect(groups.remove(group.id)).rejects.toMatchObject({
+      name: 'GroupDeleteVerificationFailedError',
+    });
 
     deleteSpy.mockRestore();
   });
 
   it('throws a typed not-found error for an unknown id', async () => {
     signIn('u1');
-    await expect(groups.remove('does-not-exist')).rejects.toMatchObject({ name: 'GroupNotFoundError' });
+    await expect(groups.remove('does-not-exist')).rejects.toMatchObject({
+      name: 'GroupNotFoundError',
+    });
   });
 });

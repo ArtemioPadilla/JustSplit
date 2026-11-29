@@ -1,5 +1,9 @@
 import { toast } from '@/components/ui/toast';
-import { PendingToastQueueSchema, MAX_PENDING_TOASTS, type PendingToast } from '@/schemas/pending-toast';
+import {
+  PendingToastQueueSchema,
+  MAX_PENDING_TOASTS,
+  type PendingToast,
+} from '@/schemas/pending-toast';
 
 /**
  * Thin wrapper over Inceptor's imperative `toast()` (`src/components/ui/toast.tsx`,
@@ -58,7 +62,14 @@ type ToastKind = PendingToast['kind'];
 /** The actual `toast()` call for each kind — shared by the immediate-fire path and `drainPendingToasts()`, so a drained toast gets identical treatment to a live one. */
 function fireNow(kind: ToastKind, title: string, description?: string): string {
   if (kind === 'error') {
-    return toast({ title, description, type: 'error', data: { variant: 'destructive' }, priority: 'high', timeout: 0 });
+    return toast({
+      title,
+      description,
+      type: 'error',
+      data: { variant: 'destructive' },
+      priority: 'high',
+      timeout: 0,
+    });
   }
   return toast({ title, description, type: kind });
 }
@@ -83,7 +94,8 @@ function readQueue(): PendingToast[] {
 }
 
 function queueForAfterNavigation(kind: ToastKind, title: string, description?: string): void {
-  const entry: PendingToast = description === undefined ? { kind, title } : { kind, title, description };
+  const entry: PendingToast =
+    description === undefined ? { kind, title } : { kind, title, description };
   try {
     const queue = readQueue();
     queue.push(entry);

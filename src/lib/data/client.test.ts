@@ -63,8 +63,13 @@ describe('rpc()', () => {
   });
 
   it('maps the find_profile_by_email rate limit (SQLSTATE P0429, message rate_limited) to a typed LookupRateLimitedError', async () => {
-    const { client } = fakeClient({ data: null, error: { code: 'P0429', message: 'rate_limited' } });
-    const failure = await rpc('find_profile_by_email', { p_email: 'a@b.c' }, client).catch((e: unknown) => e);
+    const { client } = fakeClient({
+      data: null,
+      error: { code: 'P0429', message: 'rate_limited' },
+    });
+    const failure = await rpc('find_profile_by_email', { p_email: 'a@b.c' }, client).catch(
+      (e: unknown) => e,
+    );
     expect(failure).toBeInstanceOf(LookupRateLimitedError);
     expect((failure as Error).name).toBe('LookupRateLimitedError');
     // No raw database text leaks through the typed error.
@@ -78,7 +83,10 @@ describe('rpc()', () => {
   });
 
   it('throws the PostgREST error instead of returning it', async () => {
-    const error = { message: 'permission denied for function find_profile_by_email', code: '42501' };
+    const error = {
+      message: 'permission denied for function find_profile_by_email',
+      code: '42501',
+    };
     const { client } = fakeClient({ data: null, error });
     await expect(rpc('find_profile_by_email', { p_email: 'a@b.c' }, client)).rejects.toBe(error);
   });
@@ -86,13 +94,24 @@ describe('rpc()', () => {
 
 describe('signInWithOAuthRedirect() (plan B4)', () => {
   it('returns SupabaseDisabledError without a client, never touching the SDK', async () => {
-    const result = await signInWithOAuthRedirect('google', 'https://example.com/auth/callback/', null);
+    const result = await signInWithOAuthRedirect(
+      'google',
+      'https://example.com/auth/callback/',
+      null,
+    );
     expect(result.error).toBeInstanceOf(SupabaseDisabledError);
   });
 
   it('calls auth.signInWithOAuth with the provider and an explicit redirectTo', async () => {
-    const { client, signInWithOAuth } = fakeAuthClient({ data: { provider: 'google', url: 'https://x' }, error: null });
-    const result = await signInWithOAuthRedirect('google', 'https://example.com/auth/callback/', client);
+    const { client, signInWithOAuth } = fakeAuthClient({
+      data: { provider: 'google', url: 'https://x' },
+      error: null,
+    });
+    const result = await signInWithOAuthRedirect(
+      'google',
+      'https://example.com/auth/callback/',
+      client,
+    );
     expect(signInWithOAuth).toHaveBeenCalledWith({
       provider: 'google',
       options: { redirectTo: 'https://example.com/auth/callback/' },
@@ -103,7 +122,11 @@ describe('signInWithOAuthRedirect() (plan B4)', () => {
   it('surfaces the SDK error instead of throwing', async () => {
     const error = { message: 'oauth not configured' };
     const { client } = fakeAuthClient({ data: { provider: null, url: null }, error });
-    const result = await signInWithOAuthRedirect('google', 'https://example.com/auth/callback/', client);
+    const result = await signInWithOAuthRedirect(
+      'google',
+      'https://example.com/auth/callback/',
+      client,
+    );
     expect(result.error).toBe(error);
   });
 });

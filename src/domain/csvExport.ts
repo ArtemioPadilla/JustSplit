@@ -52,10 +52,26 @@ const escapeCsvValue = (value: string): string => {
 };
 
 /** Convert `expenses` to a CSV string (one row per expense, header first). */
-export const expensesToCSV = (expenses: Expense[], users: CsvNamedUser[], events: CsvNamedEvent[]): string => {
-  const headers = ['Date', 'Description', 'Amount', 'Currency', 'Paid By', 'Participants', 'Splits', 'Event', 'Status', 'Notes'];
+export const expensesToCSV = (
+  expenses: Expense[],
+  users: CsvNamedUser[],
+  events: CsvNamedEvent[],
+): string => {
+  const headers = [
+    'Date',
+    'Description',
+    'Amount',
+    'Currency',
+    'Paid By',
+    'Participants',
+    'Splits',
+    'Event',
+    'Status',
+    'Notes',
+  ];
 
-  const getUserName = (userId: string): string => users.find((u) => u.id === userId)?.name ?? 'Unknown';
+  const getUserName = (userId: string): string =>
+    users.find((u) => u.id === userId)?.name ?? 'Unknown';
 
   const getEventName = (eventId?: string | null): string => {
     if (!eventId) return 'No Event';
@@ -69,7 +85,12 @@ export const expensesToCSV = (expenses: Expense[], users: CsvNamedUser[], events
     // honestly; the cell stays empty rather than claiming "Unsettled".
     const decimals = decimalsFor(expense.currency);
     // Who owes how much, so a spreadsheet can reproduce the balances for any split type.
-    const splitCells = expense.splits.map((split) => `${neutralizeCsvFormula(getUserName(split.userId))}:${split.amount.toFixed(decimals)}`).join(';');
+    const splitCells = expense.splits
+      .map(
+        (split) =>
+          `${neutralizeCsvFormula(getUserName(split.userId))}:${split.amount.toFixed(decimals)}`,
+      )
+      .join(';');
     const status = isLegacySettled(expense) ? 'Settled' : '';
 
     return [
@@ -104,9 +125,14 @@ export const expensesToCSV = (expenses: Expense[], users: CsvNamedUser[], events
  * expenses into the balances on screen can be exported next to them. Same escaping and formula neutralization as
  * `expensesToCSV`.
  */
-export const settlementsToCSV = (settlements: Settlement[], users: CsvNamedUser[], events: CsvNamedEvent[]): string => {
+export const settlementsToCSV = (
+  settlements: Settlement[],
+  users: CsvNamedUser[],
+  events: CsvNamedEvent[],
+): string => {
   const headers = ['Date', 'From', 'To', 'Amount', 'Currency', 'Event', 'Method', 'Notes'];
-  const getUserName = (userId: string): string => users.find((u) => u.id === userId)?.name ?? 'Unknown';
+  const getUserName = (userId: string): string =>
+    users.find((u) => u.id === userId)?.name ?? 'Unknown';
   const getEventName = (eventId?: string | null): string => {
     if (!eventId) return 'No Event';
     return events.find((e) => e.id === eventId)?.name ?? 'Unknown Event';
@@ -158,7 +184,10 @@ export const exportExpensesToCSV = (
 };
 
 /** Convert any row-shaped array to CSV (headers from the first row's keys) and trigger a download. */
-export const exportToCSV = <T extends Record<string, unknown>>(data: T[], filename: string): void => {
+export const exportToCSV = <T extends Record<string, unknown>>(
+  data: T[],
+  filename: string,
+): void => {
   if (!data || data.length === 0) {
     warn('No data provided for CSV export');
     downloadCSV('', ensureCSVExtension(filename || 'export.csv'));

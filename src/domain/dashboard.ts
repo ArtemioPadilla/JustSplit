@@ -28,7 +28,10 @@ import { BALANCE_TOLERANCE, isLegacySettled, round2 } from './ledger';
  * feeds deliberately keep everything visible. UX scoping only — RLS decides
  * what the viewer may see and write.
  */
-export function involvingUser<T extends { memberIds: string[] }>(rows: readonly T[], uid: string): T[] {
+export function involvingUser<T extends { memberIds: string[] }>(
+  rows: readonly T[],
+  uid: string,
+): T[] {
   return rows.filter((row) => row.memberIds.includes(uid));
 }
 
@@ -45,7 +48,20 @@ export interface MonthlyTotal {
   count: number;
 }
 
-const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_LABELS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 
 function monthKeyOf(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
@@ -69,7 +85,12 @@ export function monthlyTotals(
   const months: MonthlyTotal[] = [];
   for (let i = 5; i >= 0; i -= 1) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    months.push({ monthKey: monthKeyOf(d), month: `${MONTH_LABELS[d.getMonth()]} ${d.getFullYear()}`, total: 0, count: 0 });
+    months.push({
+      monthKey: monthKeyOf(d),
+      month: `${MONTH_LABELS[d.getMonth()]} ${d.getFullYear()}`,
+      total: 0,
+      count: 0,
+    });
   }
   const byKey = new Map(months.map((m) => [m.monthKey, m]));
   const rawTotals = new Map<string, number>();
@@ -226,8 +247,17 @@ export function balancesWithUser(
     const nativeAmount = only ? round2(only[1]) : undefined;
     // A debt that is exactly zero in its own currency is settled, whatever a moved rate says about it in the display one.
     if (round2(balance) === 0 || nativeAmount === 0) continue;
-    const row: PersonBalance = { userId, name: names[userId] ?? 'Unknown', balance: round2(balance) };
-    if (only && nativeAmount !== undefined && displayCurrency !== undefined && only[0].toUpperCase() !== displayCurrency.toUpperCase()) {
+    const row: PersonBalance = {
+      userId,
+      name: names[userId] ?? 'Unknown',
+      balance: round2(balance),
+    };
+    if (
+      only &&
+      nativeAmount !== undefined &&
+      displayCurrency !== undefined &&
+      only[0].toUpperCase() !== displayCurrency.toUpperCase()
+    ) {
       row.native = { amount: nativeAmount, currency: only[0] };
     }
     rows.push(row);
@@ -247,8 +277,13 @@ export function balancesWithUser(
  */
 
 /** Sum of every expense (settled and unsettled) in the display currency. */
-export function totalSpent(expenses: Expense[], convert: (amount: number, currency: string) => number): number {
-  return round2(expenses.reduce((sum, expense) => sum + convert(expense.amount, expense.currency), 0));
+export function totalSpent(
+  expenses: Expense[],
+  convert: (amount: number, currency: string) => number,
+): number {
+  return round2(
+    expenses.reduce((sum, expense) => sum + convert(expense.amount, expense.currency), 0),
+  );
 }
 
 /**

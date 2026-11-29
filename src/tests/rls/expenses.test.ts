@@ -1,6 +1,16 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { allowed, cast, denied, expenseRow, groupRow, noRows, seed, truth, type Actor } from './fixtures';
+import {
+  allowed,
+  cast,
+  denied,
+  expenseRow,
+  groupRow,
+  noRows,
+  seed,
+  truth,
+  type Actor,
+} from './fixtures';
 
 /** Spec D10 policy table, `expenses` row + membership mirror + guard_expenses. */
 let A: Actor, B: Actor, C: Actor;
@@ -54,7 +64,11 @@ describe('expenses · insert', () => {
   });
 
   it('denies a creator missing from member_ids', async () => {
-    const row = expenseRow(A, [C], { member_ids: [C.id], paid_by: C.id, splits: [{ userId: C.id, amount: 100 }] });
+    const row = expenseRow(A, [C], {
+      member_ids: [C.id],
+      paid_by: C.id,
+      splits: [{ userId: C.id, amount: 100 }],
+    });
     denied(await A.db.from('expenses').insert(row), '42501');
   });
 
@@ -63,7 +77,12 @@ describe('expenses · insert', () => {
   });
 
   it('denies a splits[].userId outside member_ids', async () => {
-    const row = expenseRow(A, [C], { splits: [{ userId: A.id, amount: 50 }, { userId: B.id, amount: 50 }] });
+    const row = expenseRow(A, [C], {
+      splits: [
+        { userId: A.id, amount: 50 },
+        { userId: B.id, amount: 50 },
+      ],
+    });
     denied(await A.db.from('expenses').insert(row), '42501');
   });
 
@@ -82,7 +101,10 @@ describe('expenses · update', () => {
   it('a non-member and anon match no row', async () => {
     const e = await seed('expenses', expenseRow(A, [C]));
     noRows(await B.db.from('expenses').update({ description: 'x' }).eq('id', e.id).select('id'));
-    expect((await anonDb.from('expenses').update({ description: 'x' }).eq('id', e.id).select('id')).data ?? []).toEqual([]);
+    expect(
+      (await anonDb.from('expenses').update({ description: 'x' }).eq('id', e.id).select('id'))
+        .data ?? [],
+    ).toEqual([]);
     expect((await truth('expenses', e.id as string))!.description).toBe('Tacos');
   });
 
@@ -93,12 +115,24 @@ describe('expenses · update', () => {
 
   it('with check: a splits[].userId outside member_ids is rejected', async () => {
     const e = await seed('expenses', expenseRow(A, [C]));
-    denied(await A.db.from('expenses').update({ splits: [{ userId: B.id, amount: 100 }] }).eq('id', e.id), '42501');
+    denied(
+      await A.db
+        .from('expenses')
+        .update({ splits: [{ userId: B.id, amount: 100 }] })
+        .eq('id', e.id),
+      '42501',
+    );
   });
 
   it('mirror: adding a non-friend to member_ids is rejected', async () => {
     const e = await seed('expenses', expenseRow(A, [C]));
-    denied(await A.db.from('expenses').update({ member_ids: [A.id, C.id, B.id] }).eq('id', e.id), '42501');
+    denied(
+      await A.db
+        .from('expenses')
+        .update({ member_ids: [A.id, C.id, B.id] })
+        .eq('id', e.id),
+      '42501',
+    );
   });
 
   it('guard: created_by is immutable', async () => {
@@ -124,7 +158,9 @@ describe('expenses · delete', () => {
     const e = await seed('expenses', expenseRow(A, [C]));
     noRows(await C.db.from('expenses').delete().eq('id', e.id).select('id'));
     noRows(await B.db.from('expenses').delete().eq('id', e.id).select('id'));
-    expect((await anonDb.from('expenses').delete().eq('id', e.id).select('id')).data ?? []).toEqual([]);
+    expect((await anonDb.from('expenses').delete().eq('id', e.id).select('id')).data ?? []).toEqual(
+      [],
+    );
     expect(await truth('expenses', e.id as string)).not.toBeNull();
   });
 });

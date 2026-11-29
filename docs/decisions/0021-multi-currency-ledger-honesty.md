@@ -56,10 +56,10 @@ currency:
 
 ### Stakeholder Analysis
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| People splitting in several currencies | Events reach "Settled up"; a paid debt stays paid when rates move | Zero-sum cents; payment recorded in the debt currency |
-| Someone viewing in another currency | The suggested payment may be in a currency they did not pick | The dialog says so, shows the display equivalent, and the currency stays editable |
+| Stakeholder                                  | Impact                                                                         | Mitigation                                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| People splitting in several currencies       | Events reach "Settled up"; a paid debt stays paid when rates move              | Zero-sum cents; payment recorded in the debt currency                                    |
+| Someone viewing in another currency          | The suggested payment may be in a currency they did not pick                   | The dialog says so, shows the display equivalent, and the currency stays editable        |
 | Someone offline or when the rate API is down | Sees unconverted amounts with a plain sentence instead of a made-up conversion | Stale-cache then USD-cross fallback keeps most amounts converted and flagged approximate |
-| The other party of a debt | Both sides read the same native amount | Pairwise rows are still the shared source for both people |
-| Maintainers | One more optional field on suggestions | Typed; covered by unit tests |
+| The other party of a debt                    | Both sides read the same native amount                                         | Pairwise rows are still the shared source for both people                                |
+| Maintainers                                  | One more optional field on suggestions                                         | Typed; covered by unit tests                                                             |

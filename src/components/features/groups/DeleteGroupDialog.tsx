@@ -12,7 +12,10 @@ import {
 import { OfflineWriteNotice } from '@/components/features/OfflineWriteNotice';
 import { buttonVariants } from '@/components/ui/button';
 import { useDeleteGroup } from '@/lib/data/hooks/useDeleteGroup';
-import { GroupDeleteNotAllowedError, GroupDeleteVerificationFailedError } from '@/lib/data/repos/groups';
+import {
+  GroupDeleteNotAllowedError,
+  GroupDeleteVerificationFailedError,
+} from '@/lib/data/repos/groups';
 import { withBase } from '@/lib/href';
 import { refuseIfOffline, writeErrorMessage } from '@/lib/offline-write';
 import { useCanWrite, useSharedWrite, type WriteState } from '@/lib/use-can-write';
@@ -85,15 +88,18 @@ export function DeleteGroupDialog({ groupId, name, write: pageWrite }: DeleteGro
           setOpen(next);
         }}
       >
-        <DialogTrigger className={cn(buttonVariants({ variant: 'destructive' }))} {...write.blocked}>
+        <DialogTrigger
+          className={cn(buttonVariants({ variant: 'destructive' }))}
+          {...write.blocked}
+        >
           Delete group
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete &ldquo;{name}&rdquo;?</DialogTitle>
             <DialogDescription>
-              This ungroups every expense and event in this group (they are kept, just no longer grouped) and permanently deletes the
-              group itself. This cannot be undone.
+              This ungroups every expense and event in this group (they are kept, just no longer
+              grouped) and permanently deletes the group itself. This cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <OfflineWriteNotice write={inDialog} />

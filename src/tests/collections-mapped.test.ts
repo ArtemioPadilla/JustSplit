@@ -23,7 +23,8 @@ const SRC = resolve(__dirname, '..');
 // data-boundary.test.ts uses) is out of scope here.
 const TESTS_DIR = resolve(__dirname);
 
-const ADAPTER_METHOD_RE = /adapter\.(?:getDocument|setDocument|updateDocument|deleteDocument|query|subscribeToQuery)(?:<[^>]*>)?\(\s*'([a-z_]+)'/g;
+const ADAPTER_METHOD_RE =
+  /adapter\.(?:getDocument|setDocument|updateDocument|deleteDocument|query|subscribeToQuery)(?:<[^>]*>)?\(\s*'([a-z_]+)'/g;
 const BATCH_COLLECTION_RE = /collection:\s*'([a-z_]+)'/g;
 
 function collectionLiteralsIn(src: string): string[] {
@@ -42,7 +43,9 @@ function walk(dir: string): string[] {
 }
 
 describe('collections used by src/lib/data/repos/* are all SchemaMap keys (plan B5a)', () => {
-  const repoFiles = readdirSync(REPOS_DIR).filter((f) => /\.ts$/.test(f) && !f.endsWith('.test.ts') && f !== 'profiles.ts');
+  const repoFiles = readdirSync(REPOS_DIR).filter(
+    (f) => /\.ts$/.test(f) && !f.endsWith('.test.ts') && f !== 'profiles.ts',
+  );
 
   it('found repo files to scan (guards against a vacuous pass)', () => {
     expect(repoFiles.length).toBeGreaterThan(0);
@@ -51,7 +54,10 @@ describe('collections used by src/lib/data/repos/* are all SchemaMap keys (plan 
   it.each(repoFiles)('%s: every collection literal is a schemaMap key', (file) => {
     const src = readFileSync(resolve(REPOS_DIR, file), 'utf8');
     const literals = collectionLiteralsIn(src);
-    expect(literals.length, `${file} has no collection literal — did it use a variable instead of a literal string?`).toBeGreaterThan(0);
+    expect(
+      literals.length,
+      `${file} has no collection literal — did it use a variable instead of a literal string?`,
+    ).toBeGreaterThan(0);
     for (const literal of literals) {
       expect(Object.keys(schemaMap), `${file}: "${literal}"`).toContain(literal);
     }
@@ -64,7 +70,8 @@ describe('collections used by src/lib/data/repos/* are all SchemaMap keys (plan 
 
   it('every BatchOperation.collection literal anywhere in production src is a schemaMap key', () => {
     for (const file of walk(SRC)) {
-      if (file.endsWith('.test.ts') || file.endsWith('.test.tsx') || file.startsWith(TESTS_DIR)) continue;
+      if (file.endsWith('.test.ts') || file.endsWith('.test.tsx') || file.startsWith(TESTS_DIR))
+        continue;
       const src = readFileSync(file, 'utf8');
       for (const m of src.matchAll(BATCH_COLLECTION_RE)) {
         expect(Object.keys(schemaMap), `${file}: "${m[1]}"`).toContain(m[1]!);

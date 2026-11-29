@@ -25,7 +25,8 @@ import { astroVite } from './bundle';
  */
 const SRC = fileURLToPath(new URL('..', import.meta.url));
 const MARKERS = {
-  'the TanStack Query persister (src/lib/queryClient.ts)': 'Failed to restore the persisted query cache.',
+  'the TanStack Query persister (src/lib/queryClient.ts)':
+    'Failed to restore the persisted query cache.',
 } as const;
 
 let code = '';
@@ -40,7 +41,10 @@ beforeAll(async () => {
     logLevel: 'silent',
     root: resolve(SRC, '..'),
     resolve: { alias: { '@': SRC } },
-    define: { 'import.meta.env.PUBLIC_SUPABASE_URL': '"http://127.0.0.1:54321"', 'import.meta.env.PUBLIC_SUPABASE_KEY': '"k"' },
+    define: {
+      'import.meta.env.PUBLIC_SUPABASE_URL': '"http://127.0.0.1:54321"',
+      'import.meta.env.PUBLIC_SUPABASE_KEY': '"k"',
+    },
     plugins: [
       {
         name: 'auth-graph-entry',
@@ -58,7 +62,12 @@ beforeAll(async () => {
         },
       },
     ],
-    build: { write: false, minify: false, target: 'es2022', rollupOptions: { input: { auth: authEntry, app: appEntry } } },
+    build: {
+      write: false,
+      minify: false,
+      target: 'es2022',
+      rollupOptions: { input: { auth: authEntry, app: appEntry } },
+    },
   })) as Rollup.RollupOutput | Rollup.RollupOutput[];
   const output = (Array.isArray(result) ? result[0] : result).output;
   const chunks = output.filter((o): o is Rollup.OutputChunk => o.type === 'chunk');
@@ -71,7 +80,10 @@ beforeAll(async () => {
     for (const dep of chunk.imports) visit(chunks.find((c) => c.fileName === dep)!);
   };
   visit(entryChunk);
-  code = chunks.filter((c) => staticNames.has(c.fileName)).map((c) => c.code).join('\n');
+  code = chunks
+    .filter((c) => staticNames.has(c.fileName))
+    .map((c) => c.code)
+    .join('\n');
   dynamicChunks = chunks.filter((c) => !staticNames.has(c.fileName)).map((c) => c.code);
 }, 60_000);
 
@@ -87,6 +99,8 @@ describe('the @/stores/auth graph (what the /auth/* pages load)', () => {
   }
 
   it('still reaches the query cache clearing, lazily, for signOut', () => {
-    expect(dynamicChunks.some((c) => c.includes('Failed to restore the persisted query cache.'))).toBe(true);
+    expect(
+      dynamicChunks.some((c) => c.includes('Failed to restore the persisted query cache.')),
+    ).toBe(true);
   });
 });

@@ -51,11 +51,11 @@ alter table public.expenses
 
 ### 2. Policy changes
 
-| Policy | Today | Proposed |
-|---|---|---|
+| Policy                                             | Today                                                                                         | Proposed                                                                                                |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `expenses_insert` / `expenses_update` `with check` | `paid_by = any(member_ids)` ∧ every `splits[].userId` in `member_ids` ∧ the membership mirror | **plus** every `payers[].userId` in `member_ids` (`jsonb_array_elements`, the same pattern as `splits`) |
-| `expenses_delete` | `created_by = uid` ∨ `paid_by = uid` | **plus** `uid` in `payers[].userId` (question 2) |
-| ADR 0013 §D "edits check only what changed" | applies to `splits` and `member_ids` | extended to `payers`: newly added payers must satisfy the mirror |
+| `expenses_delete`                                  | `created_by = uid` ∨ `paid_by = uid`                                                          | **plus** `uid` in `payers[].userId` (question 2)                                                        |
+| ADR 0013 §D "edits check only what changed"        | applies to `splits` and `member_ids`                                                          | extended to `payers`: newly added payers must satisfy the mirror                                        |
 
 The RLS suite gains, per command: a payer outside `member_ids` is rejected; payers not summing to
 `amount` are rejected by the check; `paid_by` not being the largest payer is rejected; any payer can
@@ -112,14 +112,14 @@ is optional); F7 drafts, if accepted, carry `payers` in their payload.
 
 ## Stakeholder Analysis
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| Each payer | Credited in proportion to what they paid; may delete the expense (question 2). | The sum must equal the amount (DB check); the breakdown is always visible on detail. |
-| Participants (debtors) | Their debt is split across payers instead of owed to one person. | Same total owed; pairwise balances follow the proportional rule; fixtures prove equality with the workaround. |
-| The primary payer (`paid_by`) | Shown as payer wherever only `paid_by` is read. | The largest-payer rule is enforced by the DB; "Ana + Beto paid" on lists. |
-| A member who claims someone else paid | Could inflate another member's credit to offset a debt. | Equally possible today with `paid_by`; payers restricted to `member_ids` by RLS; visible in F6's history if accepted. |
-| Existing data and single-payer users | None: `payers = []`, no backfill. | Byte-identical single-payer fixtures. |
-| Future contributors | Must not read `paidBy` directly for money. | `payerShares`, the grep test and its allowlist. |
+| Stakeholder                           | Impact                                                                         | Mitigation                                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Each payer                            | Credited in proportion to what they paid; may delete the expense (question 2). | The sum must equal the amount (DB check); the breakdown is always visible on detail.                                  |
+| Participants (debtors)                | Their debt is split across payers instead of owed to one person.               | Same total owed; pairwise balances follow the proportional rule; fixtures prove equality with the workaround.         |
+| The primary payer (`paid_by`)         | Shown as payer wherever only `paid_by` is read.                                | The largest-payer rule is enforced by the DB; "Ana + Beto paid" on lists.                                             |
+| A member who claims someone else paid | Could inflate another member's credit to offset a debt.                        | Equally possible today with `paid_by`; payers restricted to `member_ids` by RLS; visible in F6's history if accepted. |
+| Existing data and single-payer users  | None: `payers = []`, no backfill.                                              | Byte-identical single-payer fixtures.                                                                                 |
+| Future contributors                   | Must not read `paidBy` directly for money.                                     | `payerShares`, the grep test and its allowlist.                                                                       |
 
 ## Supersedes
 

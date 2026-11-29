@@ -46,10 +46,14 @@ export function RecentExpenses({ expenses, names, convert, currency }: RecentExp
                     >
                       {expense.description}
                     </a>
-                    <p className="text-xs text-muted-foreground">Paid by {names[expense.paidBy] ?? 'Unknown'}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Paid by {names[expense.paidBy] ?? 'Unknown'}
+                    </p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="font-medium text-foreground">{formatCurrency(convertedAmount, currency)}</p>
+                    <p className="font-medium text-foreground">
+                      {formatCurrency(convertedAmount, currency)}
+                    </p>
                     {showOriginal && (
                       <p className="text-xs text-muted-foreground">
                         {expense.amount.toFixed(2)} {expense.currency}

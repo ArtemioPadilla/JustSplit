@@ -19,10 +19,12 @@ export interface CreateExpenseWithReceiptsVars {
 export function useCreateExpenseWithReceipts() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, input, files }: CreateExpenseWithReceiptsVars) => expensesRepo.createWithReceipts(id, input, files),
+    mutationFn: ({ id, input, files }: CreateExpenseWithReceiptsVars) =>
+      expensesRepo.createWithReceipts(id, input, files),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ['expenses'] });
-      if (result.expense.groupId) void queryClient.invalidateQueries({ queryKey: ['groups', result.expense.groupId] });
+      if (result.expense.groupId)
+        void queryClient.invalidateQueries({ queryKey: ['groups', result.expense.groupId] });
     },
   });
 }

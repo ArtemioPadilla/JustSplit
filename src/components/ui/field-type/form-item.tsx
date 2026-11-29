@@ -240,7 +240,14 @@ export interface FieldFormItemProps<
 export function FieldFormItem<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
->({ control, name, fieldType, label, description, className }: FieldFormItemProps<TFieldValues, TName>) {
+>({
+  control,
+  name,
+  fieldType,
+  label,
+  description,
+  className,
+}: FieldFormItemProps<TFieldValues, TName>) {
   return (
     <FormField
       control={control}

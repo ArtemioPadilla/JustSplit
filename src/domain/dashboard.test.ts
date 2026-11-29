@@ -2,14 +2,24 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Expense } from '@/schemas/expense';
 import type { Event } from '@/schemas/event';
 import type { Settlement } from '@/schemas/settlement';
-import { balancesWithUser, categoryDistribution, involvingUser, monthlyTotals, openBalanceCount, totalSpent, upcomingEvents } from './dashboard';
+import {
+  balancesWithUser,
+  categoryDistribution,
+  involvingUser,
+  monthlyTotals,
+  openBalanceCount,
+  totalSpent,
+  upcomingEvents,
+} from './dashboard';
 
 /** New suite (plan B8a): pure dashboard selectors had no equivalent in the legacy tree (the
  * hand-rolled Dashboard components read `AppContext` and computed inline). */
 
 const identity = (amount: number, _currency: string): number => amount;
 
-function makeExpense(overrides: Partial<Expense> & Pick<Expense, 'amount' | 'paidBy' | 'date'>): Expense {
+function makeExpense(
+  overrides: Partial<Expense> & Pick<Expense, 'amount' | 'paidBy' | 'date'>,
+): Expense {
   return {
     id: 'exp1',
     groupId: null,
@@ -25,7 +35,9 @@ function makeExpense(overrides: Partial<Expense> & Pick<Expense, 'amount' | 'pai
   };
 }
 
-function makeSettlement(overrides: Partial<Settlement> & Pick<Settlement, 'fromUserId' | 'toUserId' | 'amount'>): Settlement {
+function makeSettlement(
+  overrides: Partial<Settlement> & Pick<Settlement, 'fromUserId' | 'toUserId' | 'amount'>,
+): Settlement {
   return {
     id: 'set1',
     groupId: null,
@@ -50,17 +62,43 @@ function makeEvent(overrides: Partial<Event> & Pick<Event, 'id' | 'name'>): Even
 }
 
 describe('involvingUser (ADR 0013: rows the viewer can see because of a group or event are not "theirs")', () => {
-  const mine = makeExpense({ id: 'mine', amount: 10, paidBy: 'u1', date: '2026-05-01', memberIds: ['u1', 'u2'] });
-  const groupFeed = makeExpense({ id: 'feed', amount: 999, paidBy: 'u2', date: '2026-05-01', memberIds: ['u2', 'u3'], groupId: 'g1' });
-  const eventFeed = makeExpense({ id: 'evt', amount: 999, paidBy: 'u3', date: '2026-05-01', memberIds: ['u3'], eventId: 'ev1' });
+  const mine = makeExpense({
+    id: 'mine',
+    amount: 10,
+    paidBy: 'u1',
+    date: '2026-05-01',
+    memberIds: ['u1', 'u2'],
+  });
+  const groupFeed = makeExpense({
+    id: 'feed',
+    amount: 999,
+    paidBy: 'u2',
+    date: '2026-05-01',
+    memberIds: ['u2', 'u3'],
+    groupId: 'g1',
+  });
+  const eventFeed = makeExpense({
+    id: 'evt',
+    amount: 999,
+    paidBy: 'u3',
+    date: '2026-05-01',
+    memberIds: ['u3'],
+    eventId: 'ev1',
+  });
 
   it('keeps only the rows whose memberIds name the user', () => {
     expect(involvingUser([mine, groupFeed, eventFeed], 'u1').map((e) => e.id)).toEqual(['mine']);
-    expect(involvingUser([mine, groupFeed, eventFeed], 'u3').map((e) => e.id)).toEqual(['feed', 'evt']);
+    expect(involvingUser([mine, groupFeed, eventFeed], 'u3').map((e) => e.id)).toEqual([
+      'feed',
+      'evt',
+    ]);
   });
 
   it('works for any row with memberIds (settlements too), keeps the input untouched and returns [] when nothing names the user', () => {
-    const rows = [{ id: 's1', memberIds: ['u1', 'u2'] }, { id: 's2', memberIds: ['u2', 'u3'] }];
+    const rows = [
+      { id: 's1', memberIds: ['u1', 'u2'] },
+      { id: 's2', memberIds: ['u2', 'u3'] },
+    ];
     expect(involvingUser(rows, 'u1')).toEqual([{ id: 's1', memberIds: ['u1', 'u2'] }]);
     expect(rows).toHaveLength(2);
     expect(involvingUser(rows, 'nobody')).toEqual([]);
@@ -79,7 +117,14 @@ describe('monthlyTotals', () => {
     const result = monthlyTotals([], identity, now);
 
     expect(result).toHaveLength(6);
-    expect(result.map((m) => m.month)).toEqual(['Apr 2026', 'May 2026', 'Jun 2026', 'Jul 2026', 'Aug 2026', 'Sep 2026']);
+    expect(result.map((m) => m.month)).toEqual([
+      'Apr 2026',
+      'May 2026',
+      'Jun 2026',
+      'Jul 2026',
+      'Aug 2026',
+      'Sep 2026',
+    ]);
     expect(result.every((m) => m.total === 0 && m.count === 0)).toBe(true);
   });
 
@@ -129,10 +174,23 @@ describe('categoryDistribution', () => {
   });
 
   it('converts mixed currencies through the injected convert function before grouping', () => {
-    const convert = (amount: number, currency: string) => (currency === 'EUR' ? amount * 2 : amount);
+    const convert = (amount: number, currency: string) =>
+      currency === 'EUR' ? amount * 2 : amount;
     const expenses = [
-      makeExpense({ amount: 10, paidBy: 'user1', date: '2026-01-01', category: 'Food', currency: 'EUR' }),
-      makeExpense({ amount: 10, paidBy: 'user1', date: '2026-01-01', category: 'Food', currency: 'USD' }),
+      makeExpense({
+        amount: 10,
+        paidBy: 'user1',
+        date: '2026-01-01',
+        category: 'Food',
+        currency: 'EUR',
+      }),
+      makeExpense({
+        amount: 10,
+        paidBy: 'user1',
+        date: '2026-01-01',
+        category: 'Food',
+        currency: 'USD',
+      }),
     ];
     const result = categoryDistribution(expenses, convert);
     expect(result).toEqual([{ category: 'Food', total: 30, percentage: 100 }]);
@@ -189,7 +247,13 @@ describe('balancesWithUser', () => {
       }),
     ];
     // "you" owe the ghost payer your own share; "alex" is unrelated to "you" in this expense.
-    const result = balancesWithUser(expenses, [], 'you', { ghost: 'Ghost', alex: 'Alex' }, identity);
+    const result = balancesWithUser(
+      expenses,
+      [],
+      'you',
+      { ghost: 'Ghost', alex: 'Alex' },
+      identity,
+    );
     expect(result).toEqual([{ userId: 'ghost', name: 'Ghost', balance: -50 }]);
   });
 
@@ -210,7 +274,8 @@ describe('balancesWithUser', () => {
   });
 
   it('converts mixed currencies before summing and ignores legacy settled expenses (settledAt)', () => {
-    const convert = (amount: number, currency: string) => (currency === 'EUR' ? amount * 2 : amount);
+    const convert = (amount: number, currency: string) =>
+      currency === 'EUR' ? amount * 2 : amount;
     const expenses = [
       makeExpense({
         amount: 20,
@@ -279,9 +344,11 @@ describe('balancesWithUser — the ledger model (plan B14a, ADR 0014): a settlem
     });
   const names = { alex: 'Alex', carla: 'Carla' };
 
-  it('three-person expense, one pair settles: the third person\'s debt is intact', () => {
+  it("three-person expense, one pair settles: the third person's debt is intact", () => {
     const paid = makeSettlement({ fromUserId: 'alex', toUserId: 'you', amount: 30 });
-    expect(balancesWithUser([dinner()], [paid], 'you', names, identity)).toEqual([{ userId: 'carla', name: 'Carla', balance: 30 }]);
+    expect(balancesWithUser([dinner()], [paid], 'you', names, identity)).toEqual([
+      { userId: 'carla', name: 'Carla', balance: 30 },
+    ]);
   });
 
   it('a partial payment lowers the balance by exactly the paid amount', () => {
@@ -292,17 +359,49 @@ describe('balancesWithUser — the ledger model (plan B14a, ADR 0014): a settlem
   });
 
   it('your own payment counts the other way: paying what you owe clears it, paying part leaves the rest', () => {
-    const theirs = makeExpense({ amount: 100, paidBy: 'alex', date: '2026-01-01', memberIds: ['you', 'alex'], splits: [{ userId: 'alex', amount: 50 }, { userId: 'you', amount: 50 }] });
-    expect(balancesWithUser([theirs], [makeSettlement({ fromUserId: 'you', toUserId: 'alex', amount: 50 })], 'you', names, identity)).toEqual([]);
-    expect(balancesWithUser([theirs], [makeSettlement({ fromUserId: 'you', toUserId: 'alex', amount: 20 })], 'you', names, identity)).toEqual([
-      { userId: 'alex', name: 'Alex', balance: -30 },
-    ]);
+    const theirs = makeExpense({
+      amount: 100,
+      paidBy: 'alex',
+      date: '2026-01-01',
+      memberIds: ['you', 'alex'],
+      splits: [
+        { userId: 'alex', amount: 50 },
+        { userId: 'you', amount: 50 },
+      ],
+    });
+    expect(
+      balancesWithUser(
+        [theirs],
+        [makeSettlement({ fromUserId: 'you', toUserId: 'alex', amount: 50 })],
+        'you',
+        names,
+        identity,
+      ),
+    ).toEqual([]);
+    expect(
+      balancesWithUser(
+        [theirs],
+        [makeSettlement({ fromUserId: 'you', toUserId: 'alex', amount: 20 })],
+        'you',
+        names,
+        identity,
+      ),
+    ).toEqual([{ userId: 'alex', name: 'Alex', balance: -30 }]);
   });
 
   it('a settlement in another currency is converted like an expense amount', () => {
-    const convert = (amount: number, currency: string) => (currency === 'EUR' ? amount * 2 : amount);
-    const paid = makeSettlement({ fromUserId: 'alex', toUserId: 'you', amount: 5, currency: 'EUR' });
-    expect(balancesWithUser([dinner()], [paid], 'you', names, convert).find((b) => b.userId === 'alex')?.balance).toBe(20);
+    const convert = (amount: number, currency: string) =>
+      currency === 'EUR' ? amount * 2 : amount;
+    const paid = makeSettlement({
+      fromUserId: 'alex',
+      toUserId: 'you',
+      amount: 5,
+      currency: 'EUR',
+    });
+    expect(
+      balancesWithUser([dinner()], [paid], 'you', names, convert).find((b) => b.userId === 'alex')
+        ?.balance,
+    ).toBe(20);
   });
 
   it('a settlement between two other people never touches your balances', () => {
@@ -315,10 +414,26 @@ describe('balancesWithUser — the ledger model (plan B14a, ADR 0014): a settlem
   });
 
   it('the global scope counts every settlement that names you, whatever its eventId or groupId', () => {
-    const inEvent = makeSettlement({ id: 'a', fromUserId: 'alex', toUserId: 'you', amount: 10, eventId: 'ev1' });
-    const inGroup = makeSettlement({ id: 'b', fromUserId: 'alex', toUserId: 'you', amount: 5, groupId: 'g1' });
+    const inEvent = makeSettlement({
+      id: 'a',
+      fromUserId: 'alex',
+      toUserId: 'you',
+      amount: 10,
+      eventId: 'ev1',
+    });
+    const inGroup = makeSettlement({
+      id: 'b',
+      fromUserId: 'alex',
+      toUserId: 'you',
+      amount: 5,
+      groupId: 'g1',
+    });
     const loose = makeSettlement({ id: 'c', fromUserId: 'alex', toUserId: 'you', amount: 2.5 });
-    expect(balancesWithUser([dinner()], [inEvent, inGroup, loose], 'you', names, identity).find((b) => b.userId === 'alex')?.balance).toBe(12.5);
+    expect(
+      balancesWithUser([dinner()], [inEvent, inGroup, loose], 'you', names, identity).find(
+        (b) => b.userId === 'alex',
+      )?.balance,
+    ).toBe(12.5);
   });
 
   it('a legacy settled expense (settledAt) is excluded, so imported data stays correct', () => {
@@ -328,13 +443,22 @@ describe('balancesWithUser — the ledger model (plan B14a, ADR 0014): a settlem
 
   it('an overpayment flips the direction', () => {
     const paid = makeSettlement({ fromUserId: 'alex', toUserId: 'you', amount: 40 });
-    expect(balancesWithUser([dinner()], [paid], 'you', names, identity).find((b) => b.userId === 'alex')?.balance).toBe(-10);
+    expect(
+      balancesWithUser([dinner()], [paid], 'you', names, identity).find((b) => b.userId === 'alex')
+        ?.balance,
+    ).toBe(-10);
   });
 
   it('a settlement with someone you share no expense with still shows (money moved)', () => {
-    expect(balancesWithUser([], [makeSettlement({ fromUserId: 'you', toUserId: 'alex', amount: 15 })], 'you', names, identity)).toEqual([
-      { userId: 'alex', name: 'Alex', balance: 15 },
-    ]);
+    expect(
+      balancesWithUser(
+        [],
+        [makeSettlement({ fromUserId: 'you', toUserId: 'alex', amount: 15 })],
+        'you',
+        names,
+        identity,
+      ),
+    ).toEqual([{ userId: 'alex', name: 'Alex', balance: 15 }]);
   });
 });
 
@@ -349,7 +473,12 @@ describe('openBalanceCount (plan B14a: replaces unsettledCount — an honest fig
   });
 
   it('does not count a balance below one cent', () => {
-    expect(openBalanceCount([{ userId: 'a', name: 'A', balance: 0.004 }, { userId: 'b', name: 'B', balance: 0 }])).toBe(0);
+    expect(
+      openBalanceCount([
+        { userId: 'a', name: 'A', balance: 0.004 },
+        { userId: 'b', name: 'B', balance: 0 },
+      ]),
+    ).toBe(0);
   });
 
   it('is 0 when everyone is settled up', () => {
@@ -361,7 +490,11 @@ describe('openBalanceCount (plan B14a: replaces unsettledCount — an honest fig
       amount: 90,
       paidBy: 'you',
       date: '2026-01-01',
-      splits: [{ userId: 'you', amount: 30 }, { userId: 'alex', amount: 30 }, { userId: 'carla', amount: 30 }],
+      splits: [
+        { userId: 'you', amount: 30 },
+        { userId: 'alex', amount: 30 },
+        { userId: 'carla', amount: 30 },
+      ],
     });
     const paid = makeSettlement({ fromUserId: 'alex', toUserId: 'you', amount: 30 });
     expect(openBalanceCount(balancesWithUser([dinner], [paid], 'you', {}, identity))).toBe(1);
@@ -405,13 +538,19 @@ describe('totalSpent', () => {
   it('sums every expense (settled and unsettled) through the injected convert function', () => {
     const expenses = [
       makeExpense({ amount: 10, paidBy: 'user1', date: '2026-01-01', settledAt: null }),
-      makeExpense({ amount: 20, paidBy: 'user1', date: '2026-01-02', settledAt: '2026-01-03T00:00:00.000Z' }),
+      makeExpense({
+        amount: 20,
+        paidBy: 'user1',
+        date: '2026-01-02',
+        settledAt: '2026-01-03T00:00:00.000Z',
+      }),
     ];
     expect(totalSpent(expenses, identity)).toBe(30);
   });
 
   it('converts each expense through its own currency', () => {
-    const convert = (amount: number, currency: string) => (currency === 'EUR' ? amount * 2 : amount);
+    const convert = (amount: number, currency: string) =>
+      currency === 'EUR' ? amount * 2 : amount;
     const expenses = [
       makeExpense({ amount: 10, currency: 'USD', paidBy: 'user1', date: '2026-01-01' }),
       makeExpense({ amount: 10, currency: 'EUR', paidBy: 'user1', date: '2026-01-02' }),
@@ -470,32 +609,76 @@ describe('monthlyTotals / upcomingEvents — timezone-safe calendar-date parsing
 });
 
 describe('balancesWithUser: the debt currency (plan B21d)', () => {
-  const toUsd = (amount: number, currency: string): number => (currency === 'MXN' ? amount * 0.06 : amount);
+  const toUsd = (amount: number, currency: string): number =>
+    currency === 'MXN' ? amount * 0.06 : amount;
   const split = (a: number) => [
     { userId: 'you', amount: a },
     { userId: 'alex', amount: a },
   ];
 
   it('names the debt currency and amount when everything between the two people is in one non-display currency', () => {
-    const expenses = [makeExpense({ amount: 200, currency: 'MXN', paidBy: 'you', date: '2026-01-01', splits: split(100) })];
+    const expenses = [
+      makeExpense({
+        amount: 200,
+        currency: 'MXN',
+        paidBy: 'you',
+        date: '2026-01-01',
+        splits: split(100),
+      }),
+    ];
     const result = balancesWithUser(expenses, [], 'you', { alex: 'Alex' }, toUsd, 'USD');
-    expect(result).toEqual([{ userId: 'alex', name: 'Alex', balance: 6, native: { amount: 100, currency: 'MXN' } }]);
+    expect(result).toEqual([
+      { userId: 'alex', name: 'Alex', balance: 6, native: { amount: 100, currency: 'MXN' } },
+    ]);
   });
 
   it('a payment recorded in the same currency settles it exactly, whatever the rate is later', () => {
-    const expenses = [makeExpense({ amount: 200, currency: 'MXN', paidBy: 'you', date: '2026-01-01', splits: split(100) })];
-    const paid = [makeSettlement({ fromUserId: 'alex', toUserId: 'you', amount: 100, currency: 'MXN' })];
-    const drifted = (amount: number, currency: string): number => (currency === 'MXN' ? amount * 0.055 : amount);
+    const expenses = [
+      makeExpense({
+        amount: 200,
+        currency: 'MXN',
+        paidBy: 'you',
+        date: '2026-01-01',
+        splits: split(100),
+      }),
+    ];
+    const paid = [
+      makeSettlement({ fromUserId: 'alex', toUserId: 'you', amount: 100, currency: 'MXN' }),
+    ];
+    const drifted = (amount: number, currency: string): number =>
+      currency === 'MXN' ? amount * 0.055 : amount;
     expect(balancesWithUser(expenses, paid, 'you', { alex: 'Alex' }, drifted, 'USD')).toEqual([]);
   });
 
   it('has no native amount for a mixed-currency pair, or when the debt is already in the display currency', () => {
     const mixed = [
-      makeExpense({ id: 'a', amount: 200, currency: 'MXN', paidBy: 'you', date: '2026-01-01', splits: split(100) }),
-      makeExpense({ id: 'b', amount: 20, currency: 'USD', paidBy: 'you', date: '2026-01-01', splits: split(10) }),
+      makeExpense({
+        id: 'a',
+        amount: 200,
+        currency: 'MXN',
+        paidBy: 'you',
+        date: '2026-01-01',
+        splits: split(100),
+      }),
+      makeExpense({
+        id: 'b',
+        amount: 20,
+        currency: 'USD',
+        paidBy: 'you',
+        date: '2026-01-01',
+        splits: split(10),
+      }),
     ];
     expect(balancesWithUser(mixed, [], 'you', {}, toUsd, 'USD')[0]).not.toHaveProperty('native');
-    const usd = [makeExpense({ amount: 20, currency: 'USD', paidBy: 'you', date: '2026-01-01', splits: split(10) })];
+    const usd = [
+      makeExpense({
+        amount: 20,
+        currency: 'USD',
+        paidBy: 'you',
+        date: '2026-01-01',
+        splits: split(10),
+      }),
+    ];
     expect(balancesWithUser(usd, [], 'you', {}, toUsd, 'USD')[0]).not.toHaveProperty('native');
   });
 });

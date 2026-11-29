@@ -29,7 +29,10 @@ type Lib = {
   listPages: (dist: string) => { route: string; file: string }[];
   measurePage: (dist: string, file: string) => Measurement;
   groupFor: (route: string, budgets: Budgets) => string | undefined;
-  evaluate: (measurements: Measurement[], budgets: Budgets) => { failures: string[]; warnings: string[] };
+  evaluate: (
+    measurements: Measurement[],
+    budgets: Budgets,
+  ) => { failures: string[]; warnings: string[] };
 };
 type Budgets = {
   groups: Record<
@@ -99,7 +102,11 @@ describe('routeOf / listPages', () => {
     expect(routeOf('index.html')).toBe('/');
     expect(routeOf('404.html')).toBe('/404');
     expect(routeOf('auth/signin/index.html')).toBe('/auth/signin/');
-    expect(listPages(dist).map((p) => p.route).sort()).toEqual(['/', '/404', '/auth/signin/', '/landing/']);
+    expect(
+      listPages(dist)
+        .map((p) => p.route)
+        .sort(),
+    ).toEqual(['/', '/404', '/auth/signin/', '/landing/']);
   });
 });
 
@@ -107,7 +114,12 @@ describe('measurePage: statically loaded gz JS', () => {
   it('counts the entry chunks and their static imports, and leaves out dynamic import() chunks', async () => {
     const { measurePage } = await lib();
     const m = measurePage(dist, 'index.html');
-    expect(m.chunks.map((c) => c.name).sort()).toEqual(['app.DDD.js', 'react.AAA.js', 'shared.BBB.js', 'tiny.EEE.js']);
+    expect(m.chunks.map((c) => c.name).sort()).toEqual([
+      'app.DDD.js',
+      'react.AAA.js',
+      'shared.BBB.js',
+      'tiny.EEE.js',
+    ]);
     const expected = ['app.DDD.js', 'react.AAA.js', 'shared.BBB.js', 'tiny.EEE.js']
       .map((n) => gz(n === 'tiny.EEE.js' ? 'export {};' : (CHUNKS as Record<string, string>)[n]))
       .reduce((a, b) => a + b, 0);
@@ -148,7 +160,11 @@ describe('groupFor', () => {
     groups: {
       marketing: { pages: ['/landing', '/about'], maxStaticJsGzKb: 40, dominantChunk: 'x' },
       auth: { pages: ['/auth/*'], maxStaticJsGzKb: 200, dominantChunk: 'x' },
-      app: { pages: ['/', '/expenses/*', '/friends*', '/404'], maxStaticJsGzKb: 300, dominantChunk: 'x' },
+      app: {
+        pages: ['/', '/expenses/*', '/friends*', '/404'],
+        maxStaticJsGzKb: 300,
+        dominantChunk: 'x',
+      },
     },
   };
   it('matches exact routes, `/x/*` families (including `/x` itself) and `/x*` prefixes, ignoring trailing slashes', async () => {
@@ -178,7 +194,12 @@ describe('evaluate', () => {
   });
   const budgets: Budgets = {
     groups: {
-      marketing: { pages: ['/landing/'], maxStaticJsGzKb: 40, maxTotalGzKb: 150, dominantChunk: 'react' },
+      marketing: {
+        pages: ['/landing/'],
+        maxStaticJsGzKb: 40,
+        maxTotalGzKb: 150,
+        dominantChunk: 'react',
+      },
       app: { pages: ['/'], maxStaticJsGzKb: 100, dominantChunk: 'react' },
     },
   };
@@ -228,9 +249,15 @@ describe('evaluate', () => {
     };
     it('gates a page against its own, tighter budget', async () => {
       const { evaluate } = await lib();
-      const ok = evaluate([m('/', 240), m('/groups/list/', 230), m('/settlements/', 280)], withOverrides);
+      const ok = evaluate(
+        [m('/', 240), m('/groups/list/', 230), m('/settlements/', 280)],
+        withOverrides,
+      );
       expect(ok.failures).toEqual([]);
-      const over = evaluate([m('/', 241), m('/groups/list/', 231), m('/settlements/', 281)], withOverrides).failures;
+      const over = evaluate(
+        [m('/', 241), m('/groups/list/', 231), m('/settlements/', 281)],
+        withOverrides,
+      ).failures;
       expect(over).toHaveLength(3);
       expect(over[0]).toMatch(/\/: static JS 241\.0 kB.*budget 240 kB/);
       expect(over[1]).toMatch(/\/groups\/list\/.*budget 230 kB/);
@@ -241,17 +268,31 @@ describe('evaluate', () => {
       const { evaluate } = await lib();
       const budgets: Budgets = {
         groups: {
-          app: { pages: ['/groups/*'], maxStaticJsGzKb: 280, dominantChunk: 'react', overrides: { '/groups': 1, '/groups/*': 230 } },
+          app: {
+            pages: ['/groups/*'],
+            maxStaticJsGzKb: 280,
+            dominantChunk: 'react',
+            overrides: { '/groups': 1, '/groups/*': 230 },
+          },
         },
       };
       expect(evaluate([m('/groups/', 1), m('/groups/list/', 230)], budgets).failures).toEqual([]);
-      expect(evaluate([m('/groups/', 2), m('/groups/list/', 230)], budgets).failures).toHaveLength(1);
+      expect(evaluate([m('/groups/', 2), m('/groups/list/', 230)], budgets).failures).toHaveLength(
+        1,
+      );
     });
 
     it('rejects an override that is not tighter than its group: a budget is never raised through the side door', async () => {
       const { evaluate } = await lib();
       const raised: Budgets = {
-        groups: { app: { pages: ['/'], maxStaticJsGzKb: 100, dominantChunk: 'react', overrides: { '/': 150 } } },
+        groups: {
+          app: {
+            pages: ['/'],
+            maxStaticJsGzKb: 100,
+            dominantChunk: 'react',
+            overrides: { '/': 150 },
+          },
+        },
       };
       const { failures } = evaluate([m('/', 10)], raised);
       expect(failures.join('\n')).toMatch(/override.*150.*group.*100/i);
@@ -260,15 +301,26 @@ describe('evaluate', () => {
     it('rejects an override that matches no page of the group', async () => {
       const { evaluate } = await lib();
       const stale: Budgets = {
-        groups: { app: { pages: ['/'], maxStaticJsGzKb: 100, dominantChunk: 'react', overrides: { '/gone': 10 } } },
+        groups: {
+          app: {
+            pages: ['/'],
+            maxStaticJsGzKb: 100,
+            dominantChunk: 'react',
+            overrides: { '/gone': 10 },
+          },
+        },
       };
-      expect(evaluate([m('/', 10)], stale).failures.join('\n')).toMatch(/override "\/gone".*matches no built page/i);
+      expect(evaluate([m('/', 10)], stale).failures.join('\n')).toMatch(
+        /override "\/gone".*matches no built page/i,
+      );
     });
   });
 
   it('warns, without failing, when the largest chunk is not the one the budget names', async () => {
     const { evaluate } = await lib();
-    const wrong: Budgets = { groups: { app: { pages: ['/'], maxStaticJsGzKb: 100, dominantChunk: 'supabase' } } };
+    const wrong: Budgets = {
+      groups: { app: { pages: ['/'], maxStaticJsGzKb: 100, dominantChunk: 'supabase' } },
+    };
     const { failures, warnings } = evaluate([m('/', 5)], wrong);
     expect(failures).toEqual([]);
     expect(warnings.join('\n')).toMatch(/supabase/);
@@ -290,7 +342,12 @@ describe('scripts/check-budgets.mjs (CLI)', () => {
   };
   const generous = {
     groups: {
-      marketing: { pages: ['/landing/'], maxStaticJsGzKb: 40, maxTotalGzKb: 150, dominantChunk: 'n/a' },
+      marketing: {
+        pages: ['/landing/'],
+        maxStaticJsGzKb: 40,
+        maxTotalGzKb: 150,
+        dominantChunk: 'n/a',
+      },
       auth: { pages: ['/auth/*'], maxStaticJsGzKb: 100, dominantChunk: 'react' },
       app: { pages: ['/', '/404'], maxStaticJsGzKb: 100, dominantChunk: 'react' },
     },

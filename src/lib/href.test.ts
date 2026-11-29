@@ -45,8 +45,12 @@ describe('safeNext (plan B4, spec D2)', () => {
 
 describe('signInHrefFor (plan B21b: a deep link survives the sign-in redirect)', () => {
   it('carries a validated destination through ?next=', () => {
-    expect(signInHrefFor('/groups/seed-group-casa/', '')).toBe('/auth/signin/?next=%2Fgroups%2Fseed-group-casa%2F');
-    expect(signInHrefFor('/expenses/new/', '?group=g1')).toBe('/auth/signin/?next=%2Fexpenses%2Fnew%2F%3Fgroup%3Dg1');
+    expect(signInHrefFor('/groups/seed-group-casa/', '')).toBe(
+      '/auth/signin/?next=%2Fgroups%2Fseed-group-casa%2F',
+    );
+    expect(signInHrefFor('/expenses/new/', '?group=g1')).toBe(
+      '/auth/signin/?next=%2Fexpenses%2Fnew%2F%3Fgroup%3Dg1',
+    );
   });
 
   it('drops a destination safeNext would reject, and the bare root', () => {

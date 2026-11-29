@@ -23,7 +23,9 @@ function RestoreErrorThrower({ error }: { error: QueryCacheRestoreError | null }
 // the whole Base UI dialog stack with it. Loading it on demand keeps that out of
 // every app page's statically loaded JS (plan B19).
 const ResetLocalDataButton = React.lazy(() =>
-  import('@/components/features/settings/ResetLocalDataButton').then((m) => ({ default: m.ResetLocalDataButton })),
+  import('@/components/features/settings/ResetLocalDataButton').then((m) => ({
+    default: m.ResetLocalDataButton,
+  })),
 );
 
 function PersisterRestoreFailedNotice() {
@@ -70,7 +72,10 @@ export default function QueryProvider({ idbKey, children }: QueryProviderProps) 
 
   return (
     <QueryClientProvider client={client}>
-      <ErrorBoundary name="QueryProvider/persister" fallback={() => <PersisterRestoreFailedNotice />}>
+      <ErrorBoundary
+        name="QueryProvider/persister"
+        fallback={() => <PersisterRestoreFailedNotice />}
+      >
         <RestoreErrorThrower error={restoreError} />
       </ErrorBoundary>
       {children}

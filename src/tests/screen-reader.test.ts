@@ -33,7 +33,8 @@ describe('screen-reader helpers', () => {
   });
 
   it('says so when the focused element is hidden from assistive technology', async () => {
-    document.body.innerHTML = '<div aria-hidden="true"><button id="b">Hidden</button></div><button>Visible</button>';
+    document.body.innerHTML =
+      '<div aria-hidden="true"><button id="b">Hidden</button></div><button>Visible</button>';
     document.getElementById('b')!.focus();
     await expect(speakFocused()).rejects.toThrow(/not in the accessibility tree/);
   });

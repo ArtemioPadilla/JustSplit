@@ -73,7 +73,9 @@ function randomUUID(): string {
     const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   }
-  throw new Error('RelationalSupabaseAdapter needs globalThis.crypto (Node 20+, a browser, or Cloudflare workerd).');
+  throw new Error(
+    'RelationalSupabaseAdapter needs globalThis.crypto (Node 20+, a browser, or Cloudflare workerd).',
+  );
 }
 
 function camelToSnake(field: string): string {
@@ -87,8 +89,10 @@ function snakeToCamel(column: string): string {
 /** Metadata fields with `strategy: 'server'` — never included in a write; the DB column defaults/triggers own them (D10). */
 function serverManagedFields(mapping: CollectionMapping): Set<string> {
   const fields: string[] = [];
-  if (mapping.metadata?.createdAt?.strategy === 'server') fields.push(mapping.metadata.createdAt.field);
-  if (mapping.metadata?.updatedAt?.strategy === 'server') fields.push(mapping.metadata.updatedAt.field);
+  if (mapping.metadata?.createdAt?.strategy === 'server')
+    fields.push(mapping.metadata.createdAt.field);
+  if (mapping.metadata?.updatedAt?.strategy === 'server')
+    fields.push(mapping.metadata.updatedAt.field);
   return new Set(fields);
 }
 
@@ -122,7 +126,9 @@ export class RelationalSupabaseAdapter implements StorageAdapter {
   private mappingFor(collection: string): CollectionMapping {
     const mapping = this.schemaMap[collection];
     if (!mapping) {
-      throw new Error(`RelationalSupabaseAdapter: collection "${collection}" is not in the SchemaMap`);
+      throw new Error(
+        `RelationalSupabaseAdapter: collection "${collection}" is not in the SchemaMap`,
+      );
     }
     return mapping;
   }
@@ -147,26 +153,38 @@ export class RelationalSupabaseAdapter implements StorageAdapter {
   }
 
   /** Rehydrates a physical row into a flat document: real columns (camelCase) + `extra` spread on top. */
-  private fromRow(mapping: CollectionMapping, row: Record<string, unknown>): Record<string, unknown> {
+  private fromRow(
+    mapping: CollectionMapping,
+    row: Record<string, unknown>,
+  ): Record<string, unknown> {
     const idColumn = mapping.idColumn ?? 'id';
     const jsonbColumn = mapping.jsonbColumn ?? 'extra';
-    const inverse = new Map(Object.entries(mapping.columnMap ?? {}).map(([field, column]) => [column, field]));
+    const inverse = new Map(
+      Object.entries(mapping.columnMap ?? {}).map(([field, column]) => [column, field]),
+    );
     const doc: Record<string, unknown> = { id: row[idColumn] };
     for (const column of mapping.columns) {
       const field = inverse.get(column) ?? snakeToCamel(column);
       doc[field] = row[column];
     }
-    if (mapping.metadata?.createdAt) doc[mapping.metadata.createdAt.field] = row[mapping.metadata.createdAt.column];
-    if (mapping.metadata?.updatedAt) doc[mapping.metadata.updatedAt.field] = row[mapping.metadata.updatedAt.column];
+    if (mapping.metadata?.createdAt)
+      doc[mapping.metadata.createdAt.field] = row[mapping.metadata.createdAt.column];
+    if (mapping.metadata?.updatedAt)
+      doc[mapping.metadata.updatedAt.field] = row[mapping.metadata.updatedAt.column];
     const overflow = (row[jsonbColumn] as Record<string, unknown> | null) ?? {};
     return { ...doc, ...overflow };
   }
 
   /** Resolves a documental field to either a real column, or an `extra->>field` / `extra->field` JSON path. */
-  private resolveField(mapping: CollectionMapping, field: string): { path: string; isOverflow: boolean } {
+  private resolveField(
+    mapping: CollectionMapping,
+    field: string,
+  ): { path: string; isOverflow: boolean } {
     if (field === 'id') return { path: mapping.idColumn ?? 'id', isOverflow: false };
-    if (mapping.metadata?.createdAt?.field === field) return { path: mapping.metadata.createdAt.column, isOverflow: false };
-    if (mapping.metadata?.updatedAt?.field === field) return { path: mapping.metadata.updatedAt.column, isOverflow: false };
+    if (mapping.metadata?.createdAt?.field === field)
+      return { path: mapping.metadata.createdAt.column, isOverflow: false };
+    if (mapping.metadata?.updatedAt?.field === field)
+      return { path: mapping.metadata.updatedAt.column, isOverflow: false };
     const column = mapping.columnMap?.[field] ?? camelToSnake(field);
     if (mapping.columns.includes(column)) return { path: column, isOverflow: false };
     return { path: field, isOverflow: true };
@@ -176,8 +194,15 @@ export class RelationalSupabaseAdapter implements StorageAdapter {
     const mapping = this.mappingFor(collection);
     const client = this.ensureClient();
     const idColumn = mapping.idColumn ?? 'id';
-    const { data, error } = await client.from(mapping.table).select('*').eq(idColumn, id).maybeSingle();
-    if (error) throw new Error(`RelationalSupabaseAdapter: getDocument(${collection}/${id}) failed: ${error.message}`);
+    const { data, error } = await client
+      .from(mapping.table)
+      .select('*')
+      .eq(idColumn, id)
+      .maybeSingle();
+    if (error)
+      throw new Error(
+        `RelationalSupabaseAdapter: getDocument(${collection}/${id}) failed: ${error.message}`,
+      );
     if (!data) return null;
     return this.fromRow(mapping, data as Record<string, unknown>) as T;
   }
@@ -186,7 +211,13 @@ export class RelationalSupabaseAdapter implements StorageAdapter {
    * Translates one write to the pre-translated row shape `batch_write`
    * expects (snake_case columns + an `extra` object with the overflow keys).
    */
-  private toOp(type: 'set' | 'update', collection: string, id: string, data: Record<string, unknown>, merge = false) {
+  private toOp(
+    type: 'set' | 'update',
+    collection: string,
+    id: string,
+    data: Record<string, unknown>,
+    merge = false,
+  ) {
     const mapping = this.mappingFor(collection);
     const jsonbColumn = mapping.jsonbColumn ?? 'extra';
     const { columns, overflow } = this.splitFields(mapping, data);
@@ -204,21 +235,42 @@ export class RelationalSupabaseAdapter implements StorageAdapter {
    *   (`extra = extra || patch`) in one statement, so concurrent writers of
    *   different overflow keys cannot lose each other's changes.
    */
-  async setDocument<T>(collection: string, id: string, data: T, options?: WriteOptions): Promise<WriteResult> {
-    const op = this.toOp('set', collection, id, data as Record<string, unknown>, options?.merge ?? false);
+  async setDocument<T>(
+    collection: string,
+    id: string,
+    data: T,
+    options?: WriteOptions,
+  ): Promise<WriteResult> {
+    const op = this.toOp(
+      'set',
+      collection,
+      id,
+      data as Record<string, unknown>,
+      options?.merge ?? false,
+    );
     const client = this.ensureClient();
     const { error } = await client.rpc('batch_write', { ops: [op] });
-    if (error) throw new Error(`RelationalSupabaseAdapter: setDocument(${collection}/${id}) failed: ${error.message}`);
+    if (error)
+      throw new Error(
+        `RelationalSupabaseAdapter: setDocument(${collection}/${id}) failed: ${error.message}`,
+      );
     return { id, success: true };
   }
 
-  async updateDocument(collection: string, id: string, data: Record<string, unknown>): Promise<WriteResult> {
+  async updateDocument(
+    collection: string,
+    id: string,
+    data: Record<string, unknown>,
+  ): Promise<WriteResult> {
     const op = this.toOp('update', collection, id, data);
     const client = this.ensureClient();
     const { error } = await client.rpc('batch_write', { ops: [op] });
     // batch_write raises no_data_found when the row is absent or not visible.
     if (error && (error as { code?: string }).code === 'P0002') return { id, success: false };
-    if (error) throw new Error(`RelationalSupabaseAdapter: updateDocument(${collection}/${id}) failed: ${error.message}`);
+    if (error)
+      throw new Error(
+        `RelationalSupabaseAdapter: updateDocument(${collection}/${id}) failed: ${error.message}`,
+      );
     return { id, success: true };
   }
 
@@ -227,7 +279,10 @@ export class RelationalSupabaseAdapter implements StorageAdapter {
     const client = this.ensureClient();
     const idColumn = mapping.idColumn ?? 'id';
     const { error } = await client.from(mapping.table).delete().eq(idColumn, id);
-    if (error) throw new Error(`RelationalSupabaseAdapter: deleteDocument(${collection}/${id}) failed: ${error.message}`);
+    if (error)
+      throw new Error(
+        `RelationalSupabaseAdapter: deleteDocument(${collection}/${id}) failed: ${error.message}`,
+      );
     // Deleting an absent/invisible row is a no-op success (documental contract, storage-adapter-contract.md §5.3).
     return { id, success: true };
   }
@@ -270,25 +325,35 @@ export class RelationalSupabaseAdapter implements StorageAdapter {
           break;
         case 'in':
           if (!Array.isArray(filter.value)) {
-            throw new Error(`RelationalSupabaseAdapter: 'in' filter on '${filter.field}' requires an array value`);
+            throw new Error(
+              `RelationalSupabaseAdapter: 'in' filter on '${filter.field}' requires an array value`,
+            );
           }
           qb = qb.in(textPath, filter.value as never[]);
           break;
         case 'array-contains':
           // Real column (text[]/jsonb) -> `col @> ARRAY[$1]` / jsonb `@>`.
           // Overflow -> jsonb containment on the `extra->field` path.
-          qb = isOverflow ? qb.contains(`extra->${filter.field}`, JSON.stringify([filter.value])) : qb.contains(path, [filter.value] as never);
+          qb = isOverflow
+            ? qb.contains(`extra->${filter.field}`, JSON.stringify([filter.value]))
+            : qb.contains(path, [filter.value] as never);
           break;
         case 'array-contains-any':
-          throw new Error(`RelationalSupabaseAdapter: 'array-contains-any' is not supported (spec D10; field '${filter.field}')`);
+          throw new Error(
+            `RelationalSupabaseAdapter: 'array-contains-any' is not supported (spec D10; field '${filter.field}')`,
+          );
         default:
-          throw new Error(`RelationalSupabaseAdapter: unsupported query operator '${String(filter.operator)}'`);
+          throw new Error(
+            `RelationalSupabaseAdapter: unsupported query operator '${String(filter.operator)}'`,
+          );
       }
     }
 
     for (const sort of options?.sort ?? []) {
       const { path, isOverflow } = this.resolveField(mapping, sort.field);
-      qb = qb.order(isOverflow ? `extra->>${sort.field}` : path, { ascending: sort.direction === 'asc' });
+      qb = qb.order(isOverflow ? `extra->>${sort.field}` : path, {
+        ascending: sort.direction === 'asc',
+      });
     }
     if (idTieBreaker && !(options?.sort ?? []).some((sort) => sort.field === 'id')) {
       qb = qb.order(mapping.idColumn ?? 'id', { ascending: true });
@@ -308,15 +373,26 @@ export class RelationalSupabaseAdapter implements StorageAdapter {
    * with `max_rows` below the page size would look like a short page; the
    * project pins it at 1000 in `supabase/config.toml`.)
    */
-  async query<T>(collection: string, filters: QueryFilter[], options?: QueryOptions): Promise<PaginatedResult<T>> {
+  async query<T>(
+    collection: string,
+    filters: QueryFilter[],
+    options?: QueryOptions,
+  ): Promise<PaginatedResult<T>> {
     const mapping = this.mappingFor(collection);
     const client = this.ensureClient();
-    const fail = (message: string) => new Error(`RelationalSupabaseAdapter: query('${collection}') failed: ${message}`);
+    const fail = (message: string) =>
+      new Error(`RelationalSupabaseAdapter: query('${collection}') failed: ${message}`);
 
     if (options?.limit === undefined && options?.offset === undefined) {
       const rows: Array<Record<string, unknown>> = [];
       for (let from = 0; ; from += QUERY_PAGE_SIZE) {
-        const { data, error } = await this.buildQuery(client, mapping, filters, options, true).range(from, from + QUERY_PAGE_SIZE - 1);
+        const { data, error } = await this.buildQuery(
+          client,
+          mapping,
+          filters,
+          options,
+          true,
+        ).range(from, from + QUERY_PAGE_SIZE - 1);
         if (error) throw fail(error.message);
         const page = (data ?? []) as Array<Record<string, unknown>>;
         rows.push(...page);
@@ -363,7 +439,13 @@ export class RelationalSupabaseAdapter implements StorageAdapter {
           this.mappingFor(op.collection);
           return { type: 'delete' as const, collection: op.collection, id: op.id };
         }
-        return this.toOp(op.type, op.collection, op.id, (op.data ?? {}) as Record<string, unknown>, op.options?.merge ?? false);
+        return this.toOp(
+          op.type,
+          op.collection,
+          op.id,
+          (op.data ?? {}) as Record<string, unknown>,
+          op.options?.merge ?? false,
+        );
       });
     } catch (cause) {
       return { success: false, count: 0, errors: [{ index: -1, error: (cause as Error).message }] };
@@ -390,7 +472,12 @@ export class RelationalSupabaseAdapter implements StorageAdapter {
     };
     fetchAndEmit();
 
-    const stop = this.listen(client, `${mapping.table}:${id}:${randomUUID()}`, { event: '*', schema: 'public', table: mapping.table, filter: `${idColumn}=eq.${id}` }, fetchAndEmit);
+    const stop = this.listen(
+      client,
+      `${mapping.table}:${id}:${randomUUID()}`,
+      { event: '*', schema: 'public', table: mapping.table, filter: `${idColumn}=eq.${id}` },
+      fetchAndEmit,
+    );
 
     return () => {
       active = false;
@@ -411,7 +498,11 @@ export class RelationalSupabaseAdapter implements StorageAdapter {
    * `query()` forwards its error as the second argument instead of being
    * silently swallowed into an indistinguishable `callback([])`.
    */
-  subscribeToQuery<T>(collection: string, filters: QueryFilter[], callback: LiveQueryCallback<T>): Unsubscribe {
+  subscribeToQuery<T>(
+    collection: string,
+    filters: QueryFilter[],
+    callback: LiveQueryCallback<T>,
+  ): Unsubscribe {
     const mapping = this.mappingFor(collection);
     const client = this.ensureClient();
     let active = true;
@@ -427,7 +518,12 @@ export class RelationalSupabaseAdapter implements StorageAdapter {
     };
     fetchAndEmit();
 
-    const stop = this.listen(client, `${mapping.table}:query:${randomUUID()}`, { event: '*', schema: 'public', table: mapping.table }, fetchAndEmit);
+    const stop = this.listen(
+      client,
+      `${mapping.table}:query:${randomUUID()}`,
+      { event: '*', schema: 'public', table: mapping.table },
+      fetchAndEmit,
+    );
 
     return () => {
       active = false;

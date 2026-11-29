@@ -76,15 +76,20 @@ export function sortEvents<T extends EventDates & Pick<Event, 'id' | 'name'>>(
   const tieBreak = (a: T, b: T) => nameCollator.compare(a.name, b.name) || a.id.localeCompare(b.id);
 
   return [...events].sort((a, b) => {
-    if (sort.field === 'name') return direction * nameCollator.compare(a.name, b.name) || tieBreak(a, b);
-    if (sort.field === 'total') return direction * ((totals[a.id] ?? 0) - (totals[b.id] ?? 0)) || tieBreak(a, b);
+    if (sort.field === 'name')
+      return direction * nameCollator.compare(a.name, b.name) || tieBreak(a, b);
+    if (sort.field === 'total')
+      return direction * ((totals[a.id] ?? 0) - (totals[b.id] ?? 0)) || tieBreak(a, b);
 
     const startA = eventStartDate(a);
     const startB = eventStartDate(b);
     if (startA === undefined && startB === undefined) return tieBreak(a, b);
     if (startA === undefined) return 1;
     if (startB === undefined) return -1;
-    return direction * (parseCalendarDate(startA).getTime() - parseCalendarDate(startB).getTime()) || tieBreak(a, b);
+    return (
+      direction * (parseCalendarDate(startA).getTime() - parseCalendarDate(startB).getTime()) ||
+      tieBreak(a, b)
+    );
   });
 }
 
@@ -127,7 +132,11 @@ export interface EventStats {
 }
 
 /** Totals and progress over all of an event's expenses and settlements (ADR 0013, 0014), converted into the display currency. */
-export function eventStats(expenses: Expense[], settlements: Settlement[], convert: Convert): EventStats {
+export function eventStats(
+  expenses: Expense[],
+  settlements: Settlement[],
+  convert: Convert,
+): EventStats {
   let total = 0;
   for (const expense of expenses) total += convert(expense.amount, expense.currency);
   const progress = settlementProgress(expenses, settlements, convert);
@@ -146,7 +155,9 @@ export function eventStats(expenses: Expense[], settlements: Settlement[], conve
  * settle" (no bar: not 0% and not 100%). 100 only when actually settled up — a
  * balance still open never rounds up to 100.
  */
-export function settlementProgressPercent(stats: Pick<EventStats, 'settledPercentage' | 'settledUp'>): number | null {
+export function settlementProgressPercent(
+  stats: Pick<EventStats, 'settledPercentage' | 'settledUp'>,
+): number | null {
   if (stats.settledPercentage === null) return null;
   if (stats.settledUp) return 100;
   return Math.min(99, Math.round(stats.settledPercentage));
@@ -161,7 +172,11 @@ export function settlementProgressPercent(stats: Pick<EventStats, 'settledPercen
  * construction; a payer outside the split is credited what the others owe.
  * Legacy settled expenses are skipped.
  */
-export function eventBalances(expenses: Expense[], settlements: Settlement[], convert: Convert): Record<string, number> {
+export function eventBalances(
+  expenses: Expense[],
+  settlements: Settlement[],
+  convert: Convert,
+): Record<string, number> {
   return netBalances(expenses, settlements, convert);
 }
 
@@ -172,7 +187,11 @@ export function eventBalances(expenses: Expense[], settlements: Settlement[], co
  * removable — existing members never block an edit), then the pool the caller
  * may ADD from (their accepted friends, or the event group's members).
  */
-export function eventCandidateIds(input: { uid: string; poolIds: string[]; existingMemberIds?: string[] }): string[] {
+export function eventCandidateIds(input: {
+  uid: string;
+  poolIds: string[];
+  existingMemberIds?: string[];
+}): string[] {
   return Array.from(new Set([input.uid, ...(input.existingMemberIds ?? []), ...input.poolIds]));
 }
 
@@ -228,7 +247,11 @@ export type EventEditValues = EventFormValues;
  * ADDED members are checked by the database (`guard_events`), so removing a
  * member, or leaving a non-friend member in place, never blocks the edit.
  */
-export function buildEventPatch(event: Event, values: EventEditValues, editorId: string): EventPatch {
+export function buildEventPatch(
+  event: Event,
+  values: EventEditValues,
+  editorId: string,
+): EventPatch {
   const patch: EventPatch = {};
 
   const name = values.name.trim();
@@ -244,14 +267,16 @@ export function buildEventPatch(event: Event, values: EventEditValues, editorId:
 
   if (values.endDate !== (event.endDate ?? '')) patch.endDate = values.endDate || null;
 
-  if (values.preferredCurrency !== (event.preferredCurrency ?? '')) patch.preferredCurrency = values.preferredCurrency;
+  if (values.preferredCurrency !== (event.preferredCurrency ?? ''))
+    patch.preferredCurrency = values.preferredCurrency;
 
   const wanted = new Set([...values.memberIds, editorId]);
   const existing = new Set(event.memberIds);
   const kept = event.memberIds.filter((id) => wanted.has(id));
   const added = values.memberIds.filter((id) => !existing.has(id));
   const memberIds = Array.from(new Set([...kept, ...added]));
-  if (memberIds.length !== event.memberIds.length || memberIds.some((id) => !existing.has(id))) patch.memberIds = memberIds;
+  if (memberIds.length !== event.memberIds.length || memberIds.some((id) => !existing.has(id)))
+    patch.memberIds = memberIds;
 
   return patch;
 }

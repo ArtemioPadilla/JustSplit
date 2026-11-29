@@ -1,6 +1,9 @@
 import * as React from 'react';
 import { XIcon, PlusIcon } from 'lucide-react';
-import { FieldFilterControl, defaultOperatorsForFieldType } from '@/components/ui/field-type/filter-control';
+import {
+  FieldFilterControl,
+  defaultOperatorsForFieldType,
+} from '@/components/ui/field-type/filter-control';
 import type { FieldType } from '@/lib/field-type';
 import { cn } from '@/lib/utils';
 
@@ -81,7 +84,9 @@ function matchOne(raw: unknown, op: Operator, value: string): boolean {
 export function filterByTokens<T extends object>(rows: T[], tokens: FilterToken[]): T[] {
   if (tokens.length === 0) return rows;
   return rows.filter((row) =>
-    tokens.every((t) => matchOne((row as Record<string, unknown>)[t.property], t.operator, t.value)),
+    tokens.every((t) =>
+      matchOne((row as Record<string, unknown>)[t.property], t.operator, t.value),
+    ),
   );
 }
 
@@ -104,7 +109,9 @@ export function PropertyFilter({
   const current = properties.find((p) => p.key === prop) ?? properties[0];
   const ops =
     current?.operators ??
-    (current?.fieldType ? defaultOperatorsForFieldType(current.fieldType) : (['=', ':'] as Operator[]));
+    (current?.fieldType
+      ? defaultOperatorsForFieldType(current.fieldType)
+      : (['=', ':'] as Operator[]));
   const [op, setOp] = React.useState<Operator>(ops[0] ?? '=');
   const [value, setValue] = React.useState('');
 

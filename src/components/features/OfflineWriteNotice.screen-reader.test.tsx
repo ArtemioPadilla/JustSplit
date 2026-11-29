@@ -23,14 +23,23 @@ import { OfflineWriteNotice } from './OfflineWriteNotice';
  *  - online again, the control is spoken as an ordinary button and the sentence is gone.
  */
 vi.mock('@/lib/currency/useDisplayConversion', () => ({
-  useDisplayConversion: () => ({ convert: (amount: number) => amount, ready: true, approximate: false, rates: {}, refresh: vi.fn() }),
+  useDisplayConversion: () => ({
+    convert: (amount: number) => amount,
+    ready: true,
+    approximate: false,
+    rates: {},
+    refresh: vi.fn(),
+  }),
 }));
 vi.mock('@/stores/notifications', () => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
 
 const { RecordPaymentDialog } = await import('./settlements/RecordPaymentDialog');
 
 beforeAll(async () => {
-  await Promise.all([import('./settlements/RecordPaymentDialogImpl'), import('./settlements/RecordPaymentForm')]);
+  await Promise.all([
+    import('./settlements/RecordPaymentDialogImpl'),
+    import('./settlements/RecordPaymentForm'),
+  ]);
 }, 60_000);
 
 const NAMES = { u1: 'Ana', u2: 'Beto', u3: 'Caro' };
@@ -42,10 +51,22 @@ function Page() {
       <h1>Settle up</h1>
       <ul aria-label="Suggested payments">
         <li>
-          <RecordPaymentDialog suggestion={{ fromUser: 'u1', toUser: 'u2', amount: 30 }} displayCurrency="USD" viewerId="u1" names={NAMES} write={write} />
+          <RecordPaymentDialog
+            suggestion={{ fromUser: 'u1', toUser: 'u2', amount: 30 }}
+            displayCurrency="USD"
+            viewerId="u1"
+            names={NAMES}
+            write={write}
+          />
         </li>
         <li>
-          <RecordPaymentDialog suggestion={{ fromUser: 'u1', toUser: 'u3', amount: 12 }} displayCurrency="USD" viewerId="u1" names={NAMES} write={write} />
+          <RecordPaymentDialog
+            suggestion={{ fromUser: 'u1', toUser: 'u3', amount: 12 }}
+            displayCurrency="USD"
+            viewerId="u1"
+            names={NAMES}
+            write={write}
+          />
         </li>
       </ul>
       <OfflineWriteNotice write={write} />

@@ -5,7 +5,14 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Expense } from '@/schemas/expense';
 import { DashboardHeader } from './DashboardHeader';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 /**
  * Ported from `Dashboard/__tests__/DashboardHeader.test.tsx` (plan B8b), but
@@ -101,7 +108,10 @@ describe('DashboardHeader', () => {
         onRefreshRates={vi.fn()}
       />,
     );
-    expect(screen.getByRole('link', { name: /add expense/i })).toHaveAttribute('href', '/expenses/new');
+    expect(screen.getByRole('link', { name: /add expense/i })).toHaveAttribute(
+      'href',
+      '/expenses/new',
+    );
   });
 
   it('renders a "Settle up" link to /settlements now that plan B14b shipped it (the legacy dashboard linked it too)', () => {
@@ -115,7 +125,10 @@ describe('DashboardHeader', () => {
         onRefreshRates={vi.fn()}
       />,
     );
-    expect(screen.getByRole('link', { name: /^settle up$/i })).toHaveAttribute('href', '/settlements');
+    expect(screen.getByRole('link', { name: /^settle up$/i })).toHaveAttribute(
+      'href',
+      '/settlements',
+    );
   });
 
   it('renders a "Create event" link to /events/new now that plan B11b shipped it (the legacy quick action, restored like "Add expense" was in B10)', () => {
@@ -129,7 +142,10 @@ describe('DashboardHeader', () => {
         onRefreshRates={vi.fn()}
       />,
     );
-    expect(screen.getByRole('link', { name: /create event/i })).toHaveAttribute('href', '/events/new');
+    expect(screen.getByRole('link', { name: /create event/i })).toHaveAttribute(
+      'href',
+      '/events/new',
+    );
   });
 });
 
@@ -145,7 +161,14 @@ describe('DashboardHeader — offline (plan B19c)', () => {
   it('blocks the currency selector with one visible explanation, and leaves every read action alone', () => {
     const onCurrencyChange = vi.fn();
     render(
-      <DashboardHeader expenses={[makeExpense()]} users={users} events={events} currency="USD" onCurrencyChange={onCurrencyChange} onRefreshRates={vi.fn()} />,
+      <DashboardHeader
+        expenses={[makeExpense()]}
+        users={users}
+        events={events}
+        currency="USD"
+        onCurrencyChange={onCurrencyChange}
+        onRefreshRates={vi.fn()}
+      />,
     );
     const selector = screen.getByLabelText(/currency/i);
     expectWritable(selector);
@@ -154,8 +177,12 @@ describe('DashboardHeader — offline (plan B19c)', () => {
     expectBlocked(screen.getByLabelText(/currency/i));
     expect(visibleNotices()).toHaveLength(1);
     expect(visibleNotices()[0]).toHaveTextContent(OFFLINE_SENTENCE);
-    expect(screen.getByRole('button', { name: /refresh rates/i })).not.toHaveAttribute('aria-disabled');
-    expect(screen.getByRole('button', { name: 'Export as CSV' })).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByRole('button', { name: /refresh rates/i })).not.toHaveAttribute(
+      'aria-disabled',
+    );
+    expect(screen.getByRole('button', { name: 'Export as CSV' })).not.toHaveAttribute(
+      'aria-disabled',
+    );
     expect(screen.getByRole('link', { name: /add expense/i })).not.toHaveAttribute('aria-disabled');
 
     setOnLine(true);

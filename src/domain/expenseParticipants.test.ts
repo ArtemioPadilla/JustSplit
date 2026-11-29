@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { resolveEventParticipants, resolveMemberIds, violatesAddedMembersRule } from './expenseParticipants';
+import {
+  resolveEventParticipants,
+  resolveMemberIds,
+  violatesAddedMembersRule,
+} from './expenseParticipants';
 
 /**
  * Plan B10 coordinator review, rewritten for plan B2d (ADR 0013): an expense's
@@ -14,14 +18,17 @@ import { resolveEventParticipants, resolveMemberIds, violatesAddedMembersRule } 
 describe('resolveEventParticipants (?event= offers every event member)', () => {
   const group = { id: 'g1', memberIds: ['u1', 'u2', 'u3'], currency: 'EUR' };
 
-  it('a no-group event: every event member is a candidate, whether or not they are the caller\'s friend', () => {
+  it("a no-group event: every event member is a candidate, whether or not they are the caller's friend", () => {
     const result = resolveEventParticipants({ memberIds: ['u1', 'u2', 'u3'] }, undefined);
     expect(result.candidateIds).toEqual(['u1', 'u2', 'u3']);
     expect(result.groupId).toBeUndefined();
   });
 
   it('a no-group event uses the event preferredCurrency', () => {
-    const result = resolveEventParticipants({ memberIds: ['u1'], preferredCurrency: 'MXN' }, undefined);
+    const result = resolveEventParticipants(
+      { memberIds: ['u1'], preferredCurrency: 'MXN' },
+      undefined,
+    );
     expect(result.currency).toBe('MXN');
     expect(result.groupId).toBeUndefined();
   });
@@ -32,18 +39,24 @@ describe('resolveEventParticipants (?event= offers every event member)', () => {
   });
 
   it('an event in a group with a member who left that group cannot be a group expense (member_ids ⊆ group): it stays an event expense with every member', () => {
-    const result = resolveEventParticipants({ memberIds: ['u1', 'u2', 'u9'], groupId: 'g1', preferredCurrency: 'MXN' }, group);
+    const result = resolveEventParticipants(
+      { memberIds: ['u1', 'u2', 'u9'], groupId: 'g1', preferredCurrency: 'MXN' },
+      group,
+    );
     expect(result.candidateIds).toEqual(['u1', 'u2', 'u9']);
     expect(result.groupId).toBeUndefined();
     expect(result.currency).toBe('MXN');
   });
 
   it('an event whose group the viewer cannot see (null) is an event expense with every member', () => {
-    const result = resolveEventParticipants({ memberIds: ['u1', 'u2'], groupId: 'g1', preferredCurrency: 'MXN' }, null);
+    const result = resolveEventParticipants(
+      { memberIds: ['u1', 'u2'], groupId: 'g1', preferredCurrency: 'MXN' },
+      null,
+    );
     expect(result).toEqual({ candidateIds: ['u1', 'u2'], groupId: undefined, currency: 'MXN' });
   });
 
-  it('returns no candidates yet (never guesses) while an event\'s group is still loading', () => {
+  it("returns no candidates yet (never guesses) while an event's group is still loading", () => {
     const result = resolveEventParticipants({ memberIds: ['u1', 'u2'], groupId: 'g1' }, undefined);
     expect(result.candidateIds).toEqual([]);
   });
@@ -92,13 +105,24 @@ describe('violatesAddedMembersRule (the guard_expenses / expenses_insert rule fo
 });
 
 describe('resolveMemberIds (what memberIds an expense is written with)', () => {
-  it('create, group expense: the group\'s own memberIds (unchanged from B10)', () => {
-    const ids = resolveMemberIds({ mode: 'create', participantIds: ['u1'], paidBy: 'u1', uid: 'u1', groupMemberIds: ['u1', 'u2', 'u3'] });
+  it("create, group expense: the group's own memberIds (unchanged from B10)", () => {
+    const ids = resolveMemberIds({
+      mode: 'create',
+      participantIds: ['u1'],
+      paidBy: 'u1',
+      uid: 'u1',
+      groupMemberIds: ['u1', 'u2', 'u3'],
+    });
     expect(ids.slice().sort()).toEqual(['u1', 'u2', 'u3']);
   });
 
   it('create, no group: participants ∪ payer ∪ the caller', () => {
-    const ids = resolveMemberIds({ mode: 'create', participantIds: ['u2'], paidBy: 'u3', uid: 'u1' });
+    const ids = resolveMemberIds({
+      mode: 'create',
+      participantIds: ['u2'],
+      paidBy: 'u3',
+      uid: 'u1',
+    });
     expect(ids.slice().sort()).toEqual(['u1', 'u2', 'u3']);
   });
 
@@ -115,12 +139,30 @@ describe('resolveMemberIds (what memberIds an expense is written with)', () => {
   });
 
   it('edit, no group: participants ∪ payer (an unticked participant leaves the row), plus the editor only if they were already on it', () => {
-    const named = resolveMemberIds({ mode: 'edit', participantIds: ['u1', 'u2'], paidBy: 'u1', uid: 'u1', existingMemberIds: ['u1', 'u2', 'u3'] });
+    const named = resolveMemberIds({
+      mode: 'edit',
+      participantIds: ['u1', 'u2'],
+      paidBy: 'u1',
+      uid: 'u1',
+      existingMemberIds: ['u1', 'u2', 'u3'],
+    });
     expect(named.slice().sort()).toEqual(['u1', 'u2']);
     // An event member editing a row that never named them is NOT added to it.
-    const outsider = resolveMemberIds({ mode: 'edit', participantIds: ['u1', 'u2'], paidBy: 'u1', uid: 'u9', existingMemberIds: ['u1', 'u2'] });
+    const outsider = resolveMemberIds({
+      mode: 'edit',
+      participantIds: ['u1', 'u2'],
+      paidBy: 'u1',
+      uid: 'u9',
+      existingMemberIds: ['u1', 'u2'],
+    });
     expect(outsider.slice().sort()).toEqual(['u1', 'u2']);
-    const editorOnRow = resolveMemberIds({ mode: 'edit', participantIds: ['u2'], paidBy: 'u2', uid: 'u1', existingMemberIds: ['u1', 'u2'] });
+    const editorOnRow = resolveMemberIds({
+      mode: 'edit',
+      participantIds: ['u2'],
+      paidBy: 'u2',
+      uid: 'u1',
+      existingMemberIds: ['u1', 'u2'],
+    });
     expect(editorOnRow.slice().sort()).toEqual(['u1', 'u2']);
   });
 });

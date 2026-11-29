@@ -17,7 +17,8 @@
 export const CONSOLE_ALLOWLIST = [
   {
     id: 'shell-404-status',
-    reason: 'The 404 app shell (AppRouterIsland) is served with a real 404 status for /expenses/<id> etc., like GitHub Pages.',
+    reason:
+      'The 404 app shell (AppRouterIsland) is served with a real 404 status for /expenses/<id> etc., like GitHub Pages.',
     text: /^Failed to load resource: the server responded with a status of 404 \(Not Found\)$/,
     // Only the page document itself: a missing asset or API call is a defect.
     resource: (url, pageUrl) => Boolean(url) && url === pageUrl,
@@ -37,6 +38,8 @@ export function classifyConsoleEntry({ type, text, resourceUrl, pageUrl }) {
   if (HYDRATION.test(text)) return { kind: 'hydration', message: text };
   if (type === 'pageerror') return { kind: 'pageerror', message: text };
   if (type !== 'error') return null;
-  const allowed = CONSOLE_ALLOWLIST.some((entry) => entry.text.test(text) && entry.resource(resourceUrl, pageUrl));
+  const allowed = CONSOLE_ALLOWLIST.some(
+    (entry) => entry.text.test(text) && entry.resource(resourceUrl, pageUrl),
+  );
   return allowed ? null : { kind: 'console-error', message: text };
 }

@@ -59,19 +59,38 @@ describe('expensesToCSV', () => {
     const row = expensesToCSV([exp({})], users, []).split('\n')[1]!;
     expect(row.startsWith('"2026-11-29"')).toBe(true);
   });
-  it('has a Splits column with every person\'s share', () => {
+  it("has a Splits column with every person's share", () => {
     const [header, row] = expensesToCSV([exp({})], users, []).split('\n');
-    expect(header).toBe('Date,Description,Amount,Currency,Paid By,Participants,Splits,Event,Status,Notes');
+    expect(header).toBe(
+      'Date,Description,Amount,Currency,Paid By,Participants,Splits,Event,Status,Notes',
+    );
     expect(row).toContain('"Ana:70.00;Beto:30.00"');
   });
   it('writes JPY amounts and shares without decimals', () => {
-    const row = expensesToCSV([exp({ currency: 'JPY', amount: 101, splits: [{ userId: 'a', amount: 51 }, { userId: 'b', amount: 50 }] })], users, []).split('\n')[1]!;
+    const row = expensesToCSV(
+      [
+        exp({
+          currency: 'JPY',
+          amount: 101,
+          splits: [
+            { userId: 'a', amount: 51 },
+            { userId: 'b', amount: 50 },
+          ],
+        }),
+      ],
+      users,
+      [],
+    ).split('\n')[1]!;
     expect(row).toContain('"101"');
     expect(row).toContain('"Ana:51;Beto:50"');
   });
   it('neutralizes a formula-looking name inside Splits', () => {
-    const row = expensesToCSV([exp({})], [{ id: 'a', name: '=HYPERLINK("x")' }, users[1]!], []).split('\n')[1]!;
-    expect(row).toContain("\"'=HYPERLINK");
+    const row = expensesToCSV(
+      [exp({})],
+      [{ id: 'a', name: '=HYPERLINK("x")' }, users[1]!],
+      [],
+    ).split('\n')[1]!;
+    expect(row).toContain('"\'=HYPERLINK');
   });
 });
 

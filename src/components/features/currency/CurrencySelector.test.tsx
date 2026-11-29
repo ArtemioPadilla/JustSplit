@@ -41,7 +41,13 @@ describe('CurrencySelector', () => {
 
       await user.click(await screen.findByRole('combobox', { name: /Currency/i }, WAIT_OPTS));
       for (const currency of SUPPORTED_CURRENCIES) {
-        expect(await screen.findByRole('option', { name: new RegExp(`^${currency.code}\\b`) }, WAIT_OPTS)).toBeInTheDocument();
+        expect(
+          await screen.findByRole(
+            'option',
+            { name: new RegExp(`^${currency.code}\\b`) },
+            WAIT_OPTS,
+          ),
+        ).toBeInTheDocument();
       }
     },
     TEST_TIMEOUT,
@@ -114,7 +120,11 @@ describe('CurrencySelector', () => {
  * description; when the connection is back the real combobox takes over.
  */
 describe('CurrencySelector — write state (B19c)', () => {
-  const blockedWrite = { canWrite: false, noticeId: 'why', blocked: { 'aria-disabled': true as const, 'aria-describedby': 'why' } };
+  const blockedWrite = {
+    canWrite: false,
+    noticeId: 'why',
+    blocked: { 'aria-disabled': true as const, 'aria-describedby': 'why' },
+  };
   const openWrite = { canWrite: true, noticeId: 'why', blocked: undefined };
 
   it('is blocked and described while writes are impossible, and opens nothing', async () => {
@@ -141,7 +151,9 @@ describe('CurrencySelector — write state (B19c)', () => {
   it(
     'becomes the real combobox again once writes are possible',
     async () => {
-      const { rerender } = render(<CurrencySelector value="USD" onChange={vi.fn()} write={blockedWrite} />);
+      const { rerender } = render(
+        <CurrencySelector value="USD" onChange={vi.fn()} write={blockedWrite} />,
+      );
       rerender(<CurrencySelector value="USD" onChange={vi.fn()} write={openWrite} />);
       const combobox = await screen.findByRole('combobox', { name: /Currency/i }, WAIT_OPTS);
       expect(combobox).not.toHaveAttribute('aria-disabled');

@@ -40,8 +40,8 @@ on:
     types: [created]
 
 permissions:
-  id-token: write      # OIDC token exchange — required by claude-code-action
-  contents: read       # INVARIANT: never elevate to write (see threat model)
+  id-token: write # OIDC token exchange — required by claude-code-action
+  contents: read # INVARIANT: never elevate to write (see threat model)
   issues: write
   pull-requests: write
 

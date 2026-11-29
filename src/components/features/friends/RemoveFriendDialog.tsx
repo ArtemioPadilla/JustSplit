@@ -13,7 +13,9 @@ export type { RemoveFriendDialogProps };
 // focused, touched or clicked. `src/tests/lazy-boundaries.test.ts` pins that this
 // file never imports the dialog stack statically.
 const load = () => import('./RemoveFriendDialogImpl');
-const RemoveFriendDialogImpl = React.lazy(() => load().then((m) => ({ default: m.RemoveFriendDialogImpl })));
+const RemoveFriendDialogImpl = React.lazy(() =>
+  load().then((m) => ({ default: m.RemoveFriendDialogImpl })),
+);
 
 /**
  * The Friends section's Remove-with-confirm (plan B13): a light shell over

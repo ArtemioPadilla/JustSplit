@@ -8,34 +8,49 @@ import { REPO_URL, SITE } from '@/lib/site-meta';
 const updated = '29 November 2026';
 ---
 
-<BaseLayout title={`Terms · ${SITE.name}`} description={`The terms for using ${SITE.name}.`} marketing>
+<BaseLayout
+  title={`Terms · ${SITE.name}`}
+  description={`The terms for using ${SITE.name}.`}
+  marketing
+>
   <main id="main-content" class="mx-auto max-w-3xl px-5 py-16">
     <h1 class="font-display text-4xl font-semibold tracking-tight text-foreground">Terms of use</h1>
     <p class="mt-2 text-sm text-muted-foreground">Last updated {updated}</p>
 
     <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">What {SITE.name} is</h2>
     <p class="mt-3 text-muted-foreground">
-      {SITE.name} is a free tool for recording shared expenses and working out who owes whom. It keeps score; it does not hold or move money,
-      and it is not financial, tax or legal advice. Payments happen outside the app.
+      {SITE.name} is a free tool for recording shared expenses and working out who owes whom. It keeps
+      score; it does not hold or move money, and it is not financial, tax or legal advice. Payments happen
+      outside the app.
     </p>
 
     <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">Your account</h2>
     <ul class="mt-3 list-disc space-y-2 pl-6 text-muted-foreground">
-      <li>Give a real email address and keep your password to yourself; you are responsible for what happens under your account.</li>
-      <li>Only record expenses you are entitled to share, and only upload receipts you may share with the people on that expense.</li>
-      <li>Do not try to read other people's data, overload the service or work around its protections.</li>
+      <li>
+        Give a real email address and keep your password to yourself; you are responsible for what
+        happens under your account.
+      </li>
+      <li>
+        Only record expenses you are entitled to share, and only upload receipts you may share with
+        the people on that expense.
+      </li>
+      <li>
+        Do not try to read other people's data, overload the service or work around its protections.
+      </li>
     </ul>
 
     <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">Your data</h2>
     <p class="mt-3 text-muted-foreground">
-      What you enter stays yours. You let us store and show it to the people you share it with so the service works. How we handle it is in the
+      What you enter stays yours. You let us store and show it to the people you share it with so
+      the service works. How we handle it is in the
       <a href={withBase('/privacy')} class="text-primary hover:underline">Privacy</a> page.
     </p>
 
     <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">No warranty</h2>
     <p class="mt-3 text-muted-foreground">
-      The service is provided as it is, without promises of availability or that balances are free of error. Check amounts before you pay anyone.
-      To the extent the law allows, we are not liable for losses arising from using it.
+      The service is provided as it is, without promises of availability or that balances are free
+      of error. Check amounts before you pay anyone. To the extent the law allows, we are not liable
+      for losses arising from using it.
     </p>
 
     <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">Ownership</h2>
@@ -45,9 +60,15 @@ const updated = '29 November 2026';
 
     <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">Changes and ending</h2>
     <p class="mt-3 text-muted-foreground">
-      We may change the service or these terms; the date above shows the latest version. You can stop using {SITE.name} at any time and ask for your account
-      to be deleted (see <a href={withBase('/privacy')} class="text-primary hover:underline">Privacy</a>). We may suspend accounts that break these terms.
-      Questions or problems: <a href={`${REPO_URL}/issues`} rel="noopener" class="text-primary hover:underline">open an issue</a>.
+      We may change the service or these terms; the date above shows the latest version. You can
+      stop using {SITE.name} at any time and ask for your account to be deleted (see <a
+        href={withBase('/privacy')}
+        class="text-primary hover:underline">Privacy</a
+      >). We may suspend accounts that break these terms. Questions or problems: <a
+        href={`${REPO_URL}/issues`}
+        rel="noopener"
+        class="text-primary hover:underline">open an issue</a
+      >.
     </p>
   </main>
 </BaseLayout>

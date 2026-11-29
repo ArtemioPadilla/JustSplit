@@ -30,15 +30,25 @@ beforeEach(() => {
 
 describe('isSessionExpiredError (plan B21b)', () => {
   it('recognises an expired JWT, a revoked refresh token and a 401', () => {
-    expect(isSessionExpiredError(new Error('RelationalSupabaseAdapter: getDocument(x/y) failed: JWT expired'))).toBe(true);
+    expect(
+      isSessionExpiredError(
+        new Error('RelationalSupabaseAdapter: getDocument(x/y) failed: JWT expired'),
+      ),
+    ).toBe(true);
     expect(isSessionExpiredError({ code: 'PGRST301', message: 'x' })).toBe(true);
-    expect(isSessionExpiredError({ name: 'AuthApiError', code: 'refresh_token_not_found', status: 400 })).toBe(true);
-    expect(isSessionExpiredError(new Error('Invalid Refresh Token: Refresh Token Not Found'))).toBe(true);
+    expect(
+      isSessionExpiredError({ name: 'AuthApiError', code: 'refresh_token_not_found', status: 400 }),
+    ).toBe(true);
+    expect(isSessionExpiredError(new Error('Invalid Refresh Token: Refresh Token Not Found'))).toBe(
+      true,
+    );
     expect(isSessionExpiredError({ status: 401 })).toBe(true);
   });
 
   it('does not treat other failures as an expired session', () => {
-    expect(isSessionExpiredError(new Error('new row violates row-level security policy'))).toBe(false);
+    expect(isSessionExpiredError(new Error('new row violates row-level security policy'))).toBe(
+      false,
+    );
     expect(isSessionExpiredError({ status: 500 })).toBe(false);
     expect(isSessionExpiredError(new TypeError('Failed to fetch'))).toBe(false);
     expect(isSessionExpiredError(undefined)).toBe(false);

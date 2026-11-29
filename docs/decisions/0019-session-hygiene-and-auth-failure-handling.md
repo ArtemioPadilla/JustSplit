@@ -47,15 +47,15 @@ device, plus two failure paths that told them the wrong thing:
 
 ## Stakeholder analysis
 
-| Stakeholder | Effect |
-|---|---|
-| Person on a shared or borrowed device | Gains: no previous user's money data or email survives sign-out, offline or not, and a session lost silently no longer leaves a readable copy. Residual: the server session of an offline sign-out stays valid until it expires or they use "Sign out everywhere". |
-| Person whose session expired mid-task | Gains: one clear notice and a return to the page they were on. Loses: an unsaved form draft is not restored (known limit, see Consequences). |
-| Person with a correct password during an outage | Gains: is told the truth and does not start a password reset. |
-| Person who mistyped | Unchanged: the same single sentence, no account enumeration. |
-| Friend following a shared link | Gains: lands on the shared page after signing in. |
-| Attacker with a stolen device | Gains nothing new: the cache is removed on sign-out and purged for other users on sign-in; tokens are unchanged. Not a defence against someone with the unlocked session itself. |
-| Maintainers | One expiry module and one error classifier instead of per-screen handling; the wipe lives in the tiny `query-cache-key` module so it never depends on a lazy chunk. |
+| Stakeholder                                     | Effect                                                                                                                                                                                                                                                             |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Person on a shared or borrowed device           | Gains: no previous user's money data or email survives sign-out, offline or not, and a session lost silently no longer leaves a readable copy. Residual: the server session of an offline sign-out stays valid until it expires or they use "Sign out everywhere". |
+| Person whose session expired mid-task           | Gains: one clear notice and a return to the page they were on. Loses: an unsaved form draft is not restored (known limit, see Consequences).                                                                                                                       |
+| Person with a correct password during an outage | Gains: is told the truth and does not start a password reset.                                                                                                                                                                                                      |
+| Person who mistyped                             | Unchanged: the same single sentence, no account enumeration.                                                                                                                                                                                                       |
+| Friend following a shared link                  | Gains: lands on the shared page after signing in.                                                                                                                                                                                                                  |
+| Attacker with a stolen device                   | Gains nothing new: the cache is removed on sign-out and purged for other users on sign-in; tokens are unchanged. Not a defence against someone with the unlocked session itself.                                                                                   |
+| Maintainers                                     | One expiry module and one error classifier instead of per-screen handling; the wipe lives in the tiny `query-cache-key` module so it never depends on a lazy chunk.                                                                                                |
 
 ## Consequences
 

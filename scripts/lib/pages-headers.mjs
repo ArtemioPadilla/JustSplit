@@ -20,7 +20,15 @@ import { join } from 'node:path';
 // ---------------------------------------------------------------------------
 
 /** `<script type>` values the browser executes (or, for an import map, that CSP governs like code). */
-const EXECUTABLE_TYPES = new Set(['', 'module', 'importmap', 'text/javascript', 'application/javascript', 'text/ecmascript', 'application/ecmascript']);
+const EXECUTABLE_TYPES = new Set([
+  '',
+  'module',
+  'importmap',
+  'text/javascript',
+  'application/javascript',
+  'text/ecmascript',
+  'application/ecmascript',
+]);
 
 const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
 
@@ -51,7 +59,8 @@ function htmlFiles(dir) {
 /** The union of `inlineScriptHashes` over every `.html` file under `dir`. */
 export function collectInlineScriptHashes(dir) {
   const all = new Set();
-  for (const file of htmlFiles(dir)) for (const hash of inlineScriptHashes(readFileSync(file, 'utf8'))) all.add(hash);
+  for (const file of htmlFiles(dir))
+    for (const hash of inlineScriptHashes(readFileSync(file, 'utf8'))) all.add(hash);
   return [...all].sort();
 }
 
@@ -78,8 +87,12 @@ export function supabaseOrigins(url) {
     throw new Error(`PUBLIC_SUPABASE_URL must be an http(s) URL, got ${parsed.protocol}`);
   }
   // `new URL` percent-encodes or rejects the characters that could end a CSP source.
-  if (!/^[a-z0-9.:[\]-]+$/i.test(parsed.host)) throw new Error(`PUBLIC_SUPABASE_URL has an unexpected host: ${JSON.stringify(parsed.host)}`);
-  return { http: parsed.origin, ws: `${parsed.protocol === 'https:' ? 'wss:' : 'ws:'}//${parsed.host}` };
+  if (!/^[a-z0-9.:[\]-]+$/i.test(parsed.host))
+    throw new Error(`PUBLIC_SUPABASE_URL has an unexpected host: ${JSON.stringify(parsed.host)}`);
+  return {
+    http: parsed.origin,
+    ws: `${parsed.protocol === 'https:' ? 'wss:' : 'ws:'}//${parsed.host}`,
+  };
 }
 
 /**
@@ -100,12 +113,24 @@ export function supabaseOrigins(url) {
 export function buildCsp({ hashes, supabaseUrl }) {
   const supabase = supabaseOrigins(supabaseUrl);
   const directives = [
-    ["default-src", ["'self'"]],
+    ['default-src', ["'self'"]],
     ['script-src', ["'self'", ...hashes]],
     ['style-src', ["'self'", "'unsafe-inline'"]],
     ['font-src', ["'self'"]],
-    ['img-src', ["'self'", 'data:', 'blob:', ...(supabase ? [supabase.http] : []), 'https://*.googleusercontent.com']],
-    ['connect-src', ["'self'", ...(supabase ? [supabase.http, supabase.ws] : []), 'https://open.er-api.com']],
+    [
+      'img-src',
+      [
+        "'self'",
+        'data:',
+        'blob:',
+        ...(supabase ? [supabase.http] : []),
+        'https://*.googleusercontent.com',
+      ],
+    ],
+    [
+      'connect-src',
+      ["'self'", ...(supabase ? [supabase.http, supabase.ws] : []), 'https://open.er-api.com'],
+    ],
     ['worker-src', ["'self'"]],
     ['manifest-src', ["'self'"]],
     ['base-uri', ["'self'"]],
@@ -203,7 +228,13 @@ export function parseHeadersFile(text) {
 function patternToRegExp(pattern) {
   const source = pattern
     .split(/(\*|:[A-Za-z_]\w*)/)
-    .map((part) => (part === '*' ? '.*' : /^:[A-Za-z_]\w*$/.test(part) ? '[^/]+' : part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')))
+    .map((part) =>
+      part === '*'
+        ? '.*'
+        : /^:[A-Za-z_]\w*$/.test(part)
+          ? '[^/]+'
+          : part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'),
+    )
     .join('');
   return new RegExp(`^${source}$`);
 }

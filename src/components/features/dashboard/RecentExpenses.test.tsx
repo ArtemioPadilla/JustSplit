@@ -16,7 +16,10 @@ import { RecentExpenses } from './RecentExpenses';
  * (Participants/Notes columns) — not named in this issue's decision, which
  * lists description/amount/payer/link only.
  */
-function makeExpense(overrides: Partial<Expense> & Pick<Expense, 'id' | 'amount' | 'currency' | 'paidBy' | 'date' | 'description'>): Expense {
+function makeExpense(
+  overrides: Partial<Expense> &
+    Pick<Expense, 'id' | 'amount' | 'currency' | 'paidBy' | 'date' | 'description'>,
+): Expense {
   return {
     groupId: null,
     splitType: 'equal',
@@ -35,7 +38,14 @@ const identity = (amount: number) => amount;
 describe('RecentExpenses', () => {
   it('renders each expense description, converted amount, and payer name', () => {
     const expenses = [
-      makeExpense({ id: 'exp1', description: 'Dinner', amount: 50.75, currency: 'USD', paidBy: 'user1', date: '2026-05-10' }),
+      makeExpense({
+        id: 'exp1',
+        description: 'Dinner',
+        amount: 50.75,
+        currency: 'USD',
+        paidBy: 'user1',
+        date: '2026-05-10',
+      }),
     ];
     render(<RecentExpenses expenses={expenses} names={names} convert={identity} currency="USD" />);
 
@@ -46,19 +56,38 @@ describe('RecentExpenses', () => {
 
   it('links each expense to its detail page', () => {
     const expenses = [
-      makeExpense({ id: 'exp1', description: 'Dinner', amount: 50.75, currency: 'USD', paidBy: 'user1', date: '2026-05-10' }),
+      makeExpense({
+        id: 'exp1',
+        description: 'Dinner',
+        amount: 50.75,
+        currency: 'USD',
+        paidBy: 'user1',
+        date: '2026-05-10',
+      }),
     ];
     render(<RecentExpenses expenses={expenses} names={names} convert={identity} currency="USD" />);
 
-    expect(screen.getByRole('link', { name: 'Dinner' })).toHaveAttribute('href', withBase('/expenses/exp1'));
+    expect(screen.getByRole('link', { name: 'Dinner' })).toHaveAttribute(
+      'href',
+      withBase('/expenses/exp1'),
+    );
   });
 
   it('shows the original currency alongside the converted amount when they differ', () => {
     const convertDoubling = (amount: number) => amount * 2;
     const expenses = [
-      makeExpense({ id: 'exp1', description: 'Museum', amount: 20, currency: 'EUR', paidBy: 'user1', date: '2026-05-10' }),
+      makeExpense({
+        id: 'exp1',
+        description: 'Museum',
+        amount: 20,
+        currency: 'EUR',
+        paidBy: 'user1',
+        date: '2026-05-10',
+      }),
     ];
-    render(<RecentExpenses expenses={expenses} names={names} convert={convertDoubling} currency="USD" />);
+    render(
+      <RecentExpenses expenses={expenses} names={names} convert={convertDoubling} currency="USD" />,
+    );
 
     expect(screen.getByText('$40.00')).toBeInTheDocument();
     expect(screen.getByText(/20\.00 EUR/)).toBeInTheDocument();

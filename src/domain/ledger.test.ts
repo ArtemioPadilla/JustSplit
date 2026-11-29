@@ -20,7 +20,9 @@ import {
 
 const identity = (amount: number) => amount;
 
-function expense(overrides: Partial<Expense> & Pick<Expense, 'id' | 'paidBy' | 'amount' | 'splits'>): Expense {
+function expense(
+  overrides: Partial<Expense> & Pick<Expense, 'id' | 'paidBy' | 'amount' | 'splits'>,
+): Expense {
   return {
     groupId: null,
     description: 'Dinner',
@@ -35,7 +37,9 @@ function expense(overrides: Partial<Expense> & Pick<Expense, 'id' | 'paidBy' | '
   };
 }
 
-function settlement(overrides: Partial<Settlement> & Pick<Settlement, 'id' | 'fromUserId' | 'toUserId' | 'amount'>): Settlement {
+function settlement(
+  overrides: Partial<Settlement> & Pick<Settlement, 'id' | 'fromUserId' | 'toUserId' | 'amount'>,
+): Settlement {
   return {
     groupId: null,
     currency: 'USD',
@@ -72,25 +76,38 @@ describe('netBalances', () => {
     expect(netBalances([DINNER], [], identity)).toEqual({ ana: 60, beto: -30, carla: -30 });
   });
 
-  it('three-person expense, one pair settles: the third person\'s debt is intact', () => {
-    const balances = netBalances([DINNER], [settlement({ id: 's1', fromUserId: 'beto', toUserId: 'ana', amount: 30 })], identity);
+  it("three-person expense, one pair settles: the third person's debt is intact", () => {
+    const balances = netBalances(
+      [DINNER],
+      [settlement({ id: 's1', fromUserId: 'beto', toUserId: 'ana', amount: 30 })],
+      identity,
+    );
     expect(balances).toEqual({ ana: 30, beto: 0, carla: -30 });
   });
 
   it('a partial payment lowers the balance by exactly the paid amount', () => {
-    const balances = netBalances([DINNER], [settlement({ id: 's1', fromUserId: 'beto', toUserId: 'ana', amount: 12.5 })], identity);
+    const balances = netBalances(
+      [DINNER],
+      [settlement({ id: 's1', fromUserId: 'beto', toUserId: 'ana', amount: 12.5 })],
+      identity,
+    );
     expect(balances.beto).toBe(-17.5);
     expect(balances.ana).toBe(47.5);
     expect(balances.carla).toBe(-30);
   });
 
-  it('a settlement moves money F to T: it raises F\'s balance and lowers T\'s', () => {
-    const balances = netBalances([], [settlement({ id: 's1', fromUserId: 'beto', toUserId: 'ana', amount: 10 })], identity);
+  it("a settlement moves money F to T: it raises F's balance and lowers T's", () => {
+    const balances = netBalances(
+      [],
+      [settlement({ id: 's1', fromUserId: 'beto', toUserId: 'ana', amount: 10 })],
+      identity,
+    );
     expect(balances).toEqual({ beto: 10, ana: -10 });
   });
 
   it('converts a settlement in another currency like an expense amount', () => {
-    const eurToUsd = (amount: number, currency: string) => (currency === 'EUR' ? amount * 2 : amount);
+    const eurToUsd = (amount: number, currency: string) =>
+      currency === 'EUR' ? amount * 2 : amount;
     const balances = netBalances(
       [DINNER],
       [settlement({ id: 's1', fromUserId: 'beto', toUserId: 'ana', amount: 10, currency: 'EUR' })],
@@ -107,16 +124,47 @@ describe('netBalances', () => {
   });
 
   it('a payer outside the split is credited without a debit', () => {
-    const gift = expense({ id: 'gift', paidBy: 'ana', amount: 40, splits: [{ userId: 'beto', amount: 20 }, { userId: 'carla', amount: 20 }] });
+    const gift = expense({
+      id: 'gift',
+      paidBy: 'ana',
+      amount: 40,
+      splits: [
+        { userId: 'beto', amount: 20 },
+        { userId: 'carla', amount: 20 },
+      ],
+    });
     expect(netBalances([gift], [], identity)).toEqual({ ana: 40, beto: -20, carla: -20 });
   });
 
   it('ignores a settlement from a person to themselves', () => {
-    expect(netBalances([], [settlement({ id: 's1', fromUserId: 'ana', toUserId: 'ana', amount: 5, memberIds: ['ana'] })], identity)).toEqual({});
+    expect(
+      netBalances(
+        [],
+        [
+          settlement({
+            id: 's1',
+            fromUserId: 'ana',
+            toUserId: 'ana',
+            amount: 5,
+            memberIds: ['ana'],
+          }),
+        ],
+        identity,
+      ),
+    ).toEqual({});
   });
 
   it('rounds each figure to cents, the leftover cent going to whoever lost most to rounding so the figures sum to zero', () => {
-    const third = expense({ id: 't', paidBy: 'ana', amount: 10, splits: [{ userId: 'ana', amount: 3.333 }, { userId: 'beto', amount: 3.333 }, { userId: 'carla', amount: 3.334 }] });
+    const third = expense({
+      id: 't',
+      paidBy: 'ana',
+      amount: 10,
+      splits: [
+        { userId: 'ana', amount: 3.333 },
+        { userId: 'beto', amount: 3.333 },
+        { userId: 'carla', amount: 3.334 },
+      ],
+    });
     const balances = netBalances([third], [], identity);
     expect(balances.beto).toBe(-3.33);
     expect(balances.carla).toBe(-3.34);
@@ -125,14 +173,19 @@ describe('netBalances', () => {
 });
 
 describe('netBalances is zero-sum by construction (per-split pairing, not amount)', () => {
-  const total = (balances: Record<string, number>) => Object.values(balances).reduce((sum, b) => sum + b, 0);
+  const total = (balances: Record<string, number>) =>
+    Object.values(balances).reduce((sum, b) => sum + b, 0);
 
   it('an expense whose splits sum to LESS than its amount still yields balances that sum to 0', () => {
     const short = expense({
       id: 'short',
       paidBy: 'ana',
       amount: 100,
-      splits: [{ userId: 'ana', amount: 30 }, { userId: 'beto', amount: 30 }, { userId: 'carla', amount: 30 }],
+      splits: [
+        { userId: 'ana', amount: 30 },
+        { userId: 'beto', amount: 30 },
+        { userId: 'carla', amount: 30 },
+      ],
     });
     const balances = netBalances([short], [], identity);
     expect(Math.abs(total(balances))).toBeLessThan(0.01);
@@ -144,7 +197,11 @@ describe('netBalances is zero-sum by construction (per-split pairing, not amount
       id: 'long',
       paidBy: 'ana',
       amount: 80,
-      splits: [{ userId: 'ana', amount: 30 }, { userId: 'beto', amount: 30 }, { userId: 'carla', amount: 30 }],
+      splits: [
+        { userId: 'ana', amount: 30 },
+        { userId: 'beto', amount: 30 },
+        { userId: 'carla', amount: 30 },
+      ],
     });
     const balances = netBalances([long], [], identity);
     expect(Math.abs(total(balances))).toBeLessThan(0.01);
@@ -152,22 +209,50 @@ describe('netBalances is zero-sum by construction (per-split pairing, not amount
   });
 
   it('a payer outside the split is credited exactly what the split users are debited', () => {
-    const gift = expense({ id: 'gift', paidBy: 'ana', amount: 45, splits: [{ userId: 'beto', amount: 20 }, { userId: 'carla', amount: 20 }] });
+    const gift = expense({
+      id: 'gift',
+      paidBy: 'ana',
+      amount: 45,
+      splits: [
+        { userId: 'beto', amount: 20 },
+        { userId: 'carla', amount: 20 },
+      ],
+    });
     const balances = netBalances([gift], [], identity);
     expect(balances).toEqual({ ana: 40, beto: -20, carla: -20 });
   });
 
-  it('a two-currency scope sums to 0 even when a foreign expense\'s splits do not add up to its amount', () => {
-    const eurToUsd = (amount: number, currency: string) => (currency === 'EUR' ? amount * 1.1 : amount);
-    const usd = expense({ id: 'usd', paidBy: 'ana', amount: 90, splits: [{ userId: 'ana', amount: 30 }, { userId: 'beto', amount: 30 }, { userId: 'carla', amount: 30 }] });
+  it("a two-currency scope sums to 0 even when a foreign expense's splits do not add up to its amount", () => {
+    const eurToUsd = (amount: number, currency: string) =>
+      currency === 'EUR' ? amount * 1.1 : amount;
+    const usd = expense({
+      id: 'usd',
+      paidBy: 'ana',
+      amount: 90,
+      splits: [
+        { userId: 'ana', amount: 30 },
+        { userId: 'beto', amount: 30 },
+        { userId: 'carla', amount: 30 },
+      ],
+    });
     const eur = expense({
       id: 'eur',
       paidBy: 'beto',
       amount: 10,
       currency: 'EUR',
-      splits: [{ userId: 'ana', amount: 3.3 }, { userId: 'beto', amount: 3.3 }, { userId: 'carla', amount: 3.3 }],
+      splits: [
+        { userId: 'ana', amount: 3.3 },
+        { userId: 'beto', amount: 3.3 },
+        { userId: 'carla', amount: 3.3 },
+      ],
     });
-    const pay = settlement({ id: 'p', fromUserId: 'carla', toUserId: 'beto', amount: 2, currency: 'EUR' });
+    const pay = settlement({
+      id: 'p',
+      fromUserId: 'carla',
+      toUserId: 'beto',
+      amount: 2,
+      currency: 'EUR',
+    });
     expect(Math.abs(total(netBalances([usd, eur], [pay], eurToUsd)))).toBeLessThan(0.01);
   });
 
@@ -176,14 +261,23 @@ describe('netBalances is zero-sum by construction (per-split pairing, not amount
       id: 'short',
       paidBy: 'ana',
       amount: 100,
-      splits: [{ userId: 'ana', amount: 30 }, { userId: 'beto', amount: 30 }, { userId: 'carla', amount: 30 }],
+      splits: [
+        { userId: 'ana', amount: 30 },
+        { userId: 'beto', amount: 30 },
+        { userId: 'carla', amount: 30 },
+      ],
     });
     const payments = [
       settlement({ id: 's1', fromUserId: 'beto', toUserId: 'ana', amount: 30 }),
       settlement({ id: 's2', fromUserId: 'carla', toUserId: 'ana', amount: 30 }),
     ];
     expect(isSettledUp(netBalances([short], payments, identity))).toBe(true);
-    expect(settlementProgress([short], payments, identity)).toEqual({ settled: 60, outstanding: 0, percentage: 100, settledUp: true });
+    expect(settlementProgress([short], payments, identity)).toEqual({
+      settled: 60,
+      outstanding: 0,
+      percentage: 100,
+      settledUp: true,
+    });
   });
 
   it('a legacy settled expense counts as settled value from its non-payer splits (already per-split, so consistent)', () => {
@@ -192,9 +286,18 @@ describe('netBalances is zero-sum by construction (per-split pairing, not amount
       paidBy: 'ana',
       amount: 100,
       settledAt: '2026-01-01T00:00:00.000Z',
-      splits: [{ userId: 'ana', amount: 30 }, { userId: 'beto', amount: 30 }, { userId: 'carla', amount: 30 }],
+      splits: [
+        { userId: 'ana', amount: 30 },
+        { userId: 'beto', amount: 30 },
+        { userId: 'carla', amount: 30 },
+      ],
     });
-    expect(settlementProgress([legacy], [], identity)).toEqual({ settled: 60, outstanding: 0, percentage: 100, settledUp: true });
+    expect(settlementProgress([legacy], [], identity)).toEqual({
+      settled: 60,
+      outstanding: 0,
+      percentage: 100,
+      settledUp: true,
+    });
   });
 });
 
@@ -204,7 +307,7 @@ describe('isSettledUp', () => {
     expect(isSettledUp({ ana: 0.004, beto: -0.004 })).toBe(true);
   });
 
-  it('is false as soon as one balance reaches a cent (the greedy pass\'s own tolerance)', () => {
+  it("is false as soon as one balance reaches a cent (the greedy pass's own tolerance)", () => {
     expect(isSettledUp({ ana: 0.01, beto: -0.01 })).toBe(false);
     expect(isSettledUp({ ana: 30, beto: 0, carla: -30 })).toBe(false);
   });
@@ -212,17 +315,36 @@ describe('isSettledUp', () => {
 
 describe('settlementProgress', () => {
   it('reads "nothing to settle" (null percentage) when nothing is owed and nothing was settled', () => {
-    expect(settlementProgress([], [], identity)).toEqual({ settled: 0, outstanding: 0, percentage: null, settledUp: true });
-    const alone = expense({ id: 'solo', paidBy: 'ana', amount: 20, splits: [{ userId: 'ana', amount: 20 }] });
+    expect(settlementProgress([], [], identity)).toEqual({
+      settled: 0,
+      outstanding: 0,
+      percentage: null,
+      settledUp: true,
+    });
+    const alone = expense({
+      id: 'solo',
+      paidBy: 'ana',
+      amount: 20,
+      splits: [{ userId: 'ana', amount: 20 }],
+    });
     expect(settlementProgress([alone], [], identity).percentage).toBeNull();
   });
 
   it('is 0% with debts and no payments', () => {
-    expect(settlementProgress([DINNER], [], identity)).toEqual({ settled: 0, outstanding: 60, percentage: 0, settledUp: false });
+    expect(settlementProgress([DINNER], [], identity)).toEqual({
+      settled: 0,
+      outstanding: 60,
+      percentage: 0,
+      settledUp: false,
+    });
   });
 
   it('is settled amount over settled plus outstanding', () => {
-    const progress = settlementProgress([DINNER], [settlement({ id: 's1', fromUserId: 'beto', toUserId: 'ana', amount: 30 })], identity);
+    const progress = settlementProgress(
+      [DINNER],
+      [settlement({ id: 's1', fromUserId: 'beto', toUserId: 'ana', amount: 30 })],
+      identity,
+    );
     // 30 settled, 30 still owed (Carla).
     expect(progress).toEqual({ settled: 30, outstanding: 30, percentage: 50, settledUp: false });
   });
@@ -241,14 +363,33 @@ describe('settlementProgress', () => {
 
   it('counts a legacy settled expense as settled value (what its debtors owed) and never as outstanding', () => {
     const legacy = expense({ ...DINNER, id: 'legacy', settledAt: '2026-01-01T00:00:00.000Z' });
-    const open = expense({ id: 'open', paidBy: 'ana', amount: 60, splits: [{ userId: 'ana', amount: 30 }, { userId: 'beto', amount: 30 }] });
+    const open = expense({
+      id: 'open',
+      paidBy: 'ana',
+      amount: 60,
+      splits: [
+        { userId: 'ana', amount: 30 },
+        { userId: 'beto', amount: 30 },
+      ],
+    });
     // legacy: 60 of debts already settled; open: Beto owes 30.
-    expect(settlementProgress([legacy, open], [], identity)).toEqual({ settled: 60, outstanding: 30, percentage: 66.67, settledUp: false });
-    expect(settlementProgress([legacy], [], identity)).toEqual({ settled: 60, outstanding: 0, percentage: 100, settledUp: true });
+    expect(settlementProgress([legacy, open], [], identity)).toEqual({
+      settled: 60,
+      outstanding: 30,
+      percentage: 66.67,
+      settledUp: false,
+    });
+    expect(settlementProgress([legacy], [], identity)).toEqual({
+      settled: 60,
+      outstanding: 0,
+      percentage: 100,
+      settledUp: true,
+    });
   });
 
   it('converts settlements and legacy value into the display currency', () => {
-    const eurToUsd = (amount: number, currency: string) => (currency === 'EUR' ? amount * 2 : amount);
+    const eurToUsd = (amount: number, currency: string) =>
+      currency === 'EUR' ? amount * 2 : amount;
     const progress = settlementProgress(
       [DINNER],
       [settlement({ id: 's1', fromUserId: 'beto', toUserId: 'ana', amount: 10, currency: 'EUR' })],
@@ -259,13 +400,39 @@ describe('settlementProgress', () => {
 });
 
 describe('scope helpers', () => {
-  const inEvent = settlement({ id: 'in', fromUserId: 'beto', toUserId: 'ana', amount: 5, eventId: 'ev1' });
-  const otherEvent = settlement({ id: 'other', fromUserId: 'beto', toUserId: 'ana', amount: 5, eventId: 'ev2' });
-  const noEvent = settlement({ id: 'none', fromUserId: 'beto', toUserId: 'ana', amount: 5, eventId: null });
-  const undefinedEvent = settlement({ id: 'undef', fromUserId: 'beto', toUserId: 'ana', amount: 5, eventId: undefined });
+  const inEvent = settlement({
+    id: 'in',
+    fromUserId: 'beto',
+    toUserId: 'ana',
+    amount: 5,
+    eventId: 'ev1',
+  });
+  const otherEvent = settlement({
+    id: 'other',
+    fromUserId: 'beto',
+    toUserId: 'ana',
+    amount: 5,
+    eventId: 'ev2',
+  });
+  const noEvent = settlement({
+    id: 'none',
+    fromUserId: 'beto',
+    toUserId: 'ana',
+    amount: 5,
+    eventId: null,
+  });
+  const undefinedEvent = settlement({
+    id: 'undef',
+    fromUserId: 'beto',
+    toUserId: 'ana',
+    amount: 5,
+    eventId: undefined,
+  });
 
   it('settlementsForEvent keeps only the settlements with that eventId', () => {
-    expect(settlementsForEvent([inEvent, otherEvent, noEvent, undefinedEvent], 'ev1').map((s) => s.id)).toEqual(['in']);
+    expect(
+      settlementsForEvent([inEvent, otherEvent, noEvent, undefinedEvent], 'ev1').map((s) => s.id),
+    ).toEqual(['in']);
   });
 
   it('settlementsBetween keeps only settlements between the two people, in either direction', () => {
@@ -273,7 +440,9 @@ describe('scope helpers', () => {
     const backward = settlement({ id: 'b', fromUserId: 'beto', toUserId: 'ana', amount: 1 });
     const withCarla = settlement({ id: 'c', fromUserId: 'ana', toUserId: 'carla', amount: 1 });
     const carlaBeto = settlement({ id: 'd', fromUserId: 'carla', toUserId: 'beto', amount: 1 });
-    expect(settlementsBetween([forward, backward, withCarla, carlaBeto], 'ana', 'beto').map((s) => s.id)).toEqual(['a', 'b']);
+    expect(
+      settlementsBetween([forward, backward, withCarla, carlaBeto], 'ana', 'beto').map((s) => s.id),
+    ).toEqual(['a', 'b']);
   });
 
   it('isLegacySettled is settledAt != null, treating null and undefined alike', () => {
@@ -298,7 +467,10 @@ describe('netBalances rounding is zero-sum (plan B21d)', () => {
       [],
       convert,
     );
-    const cents = Object.values(balances).reduce((sum, balance) => sum + Math.round(balance * 100), 0);
+    const cents = Object.values(balances).reduce(
+      (sum, balance) => sum + Math.round(balance * 100),
+      0,
+    );
     expect(cents).toBe(0);
   });
 });

@@ -16,7 +16,8 @@ function stubLocationAssign() {
   const real = window.location;
   const assign = vi.fn();
   Object.defineProperty(window, 'location', { configurable: true, value: { ...real, assign } });
-  const restore = () => Object.defineProperty(window, 'location', { configurable: true, value: real });
+  const restore = () =>
+    Object.defineProperty(window, 'location', { configurable: true, value: real });
   pendingLocationRestores.push(restore);
   return { assign, restore };
 }
@@ -26,7 +27,13 @@ import type { AuthUser } from '@cyber-eco/types';
 import type { Expense } from '@/schemas/expense';
 import { $authReady, $profile, $user } from '@/stores/session';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+} from '@/tests/offline-helpers';
 
 /**
  * Plan B10 (risk:high). Covers: field validation, the splitter's sum gate
@@ -44,24 +51,38 @@ const { atom } = await import('nanostores');
 const $preferredCurrency = atom('USD');
 vi.mock('@/stores/preferences', () => ({ $preferredCurrency }));
 
-const { notifySuccess, notifyError } = vi.hoisted(() => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
+const { notifySuccess, notifyError } = vi.hoisted(() => ({
+  notifySuccess: vi.fn(),
+  notifyError: vi.fn(),
+}));
 vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 
 const { generateId } = vi.hoisted(() => ({ generateId: vi.fn(() => 'new-id') }));
 // Keep the real error classes (the form recognises them); only `generateId` is replaced.
-vi.mock('@/lib/data/repos/expenses', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/data/repos/expenses')>()), generateId }));
+vi.mock('@/lib/data/repos/expenses', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/data/repos/expenses')>()),
+  generateId,
+}));
 
-const { useGroup, useEvent, useFriends, useProfiles, useCreateExpenseWithReceipts, useUpdateExpense, useAddReceipts, useRemoveReceipt } =
-  vi.hoisted(() => ({
-    useGroup: vi.fn(),
-    useEvent: vi.fn(),
-    useFriends: vi.fn(),
-    useProfiles: vi.fn(),
-    useCreateExpenseWithReceipts: vi.fn(),
-    useUpdateExpense: vi.fn(),
-    useAddReceipts: vi.fn(),
-    useRemoveReceipt: vi.fn(),
-  }));
+const {
+  useGroup,
+  useEvent,
+  useFriends,
+  useProfiles,
+  useCreateExpenseWithReceipts,
+  useUpdateExpense,
+  useAddReceipts,
+  useRemoveReceipt,
+} = vi.hoisted(() => ({
+  useGroup: vi.fn(),
+  useEvent: vi.fn(),
+  useFriends: vi.fn(),
+  useProfiles: vi.fn(),
+  useCreateExpenseWithReceipts: vi.fn(),
+  useUpdateExpense: vi.fn(),
+  useAddReceipts: vi.fn(),
+  useRemoveReceipt: vi.fn(),
+}));
 vi.mock('@/lib/data/hooks/useGroup', () => ({ useGroup }));
 vi.mock('@/lib/data/hooks/useEvent', () => ({ useEvent }));
 vi.mock('@/lib/data/hooks/useFriends', () => ({ useFriends }));
@@ -71,13 +92,30 @@ vi.mock('@/lib/data/hooks/useUpdateExpense', () => ({ useUpdateExpense }));
 vi.mock('@/lib/data/hooks/useAddReceipts', () => ({ useAddReceipts }));
 vi.mock('@/lib/data/hooks/useRemoveReceipt', () => ({ useRemoveReceipt }));
 
-const { default: ExpenseForm } = await import('./ExpenseForm').then((m) => ({ default: m.ExpenseForm }));
+const { default: ExpenseForm } = await import('./ExpenseForm').then((m) => ({
+  default: m.ExpenseForm,
+}));
 
-const USER: AuthUser = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
-const NAMES: Record<string, string> = { u1: 'Ana', u2: 'Beto', u3: 'Caro', u4: 'Dana', g1: 'Group' };
+const USER: AuthUser = {
+  uid: 'u1',
+  email: 'ana@example.com',
+  displayName: 'Ana',
+  photoURL: null,
+  emailVerified: true,
+};
+const NAMES: Record<string, string> = {
+  u1: 'Ana',
+  u2: 'Beto',
+  u3: 'Caro',
+  u4: 'Dana',
+  g1: 'Group',
+};
 
 function profilesFor(ids: string[]) {
-  return { data: ids.map((id) => ({ id, name: NAMES[id] ?? id, avatarUrl: null })), isError: false };
+  return {
+    data: ids.map((id) => ({ id, name: NAMES[id] ?? id, avatarUrl: null })),
+    isError: false,
+  };
 }
 
 let createMutateAsync: ReturnType<typeof vi.fn>;
@@ -94,16 +132,26 @@ beforeEach(() => {
 
   useGroup.mockReturnValue({ data: undefined, isSuccess: false });
   useEvent.mockReturnValue({ data: undefined, isSuccess: false });
-  useFriends.mockReturnValue({ data: [{ users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u1' }], isSuccess: true });
+  useFriends.mockReturnValue({
+    data: [{ users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u1' }],
+    isSuccess: true,
+  });
   useProfiles.mockImplementation((ids: string[]) => profilesFor(ids));
 
-  createMutateAsync = vi.fn().mockResolvedValue({ expense: { id: 'new-id', groupId: null }, failedUploadCount: 0 });
-  useCreateExpenseWithReceipts.mockReturnValue({ mutateAsync: createMutateAsync, isPending: false });
+  createMutateAsync = vi
+    .fn()
+    .mockResolvedValue({ expense: { id: 'new-id', groupId: null }, failedUploadCount: 0 });
+  useCreateExpenseWithReceipts.mockReturnValue({
+    mutateAsync: createMutateAsync,
+    isPending: false,
+  });
 
   updateMutateAsync = vi.fn().mockResolvedValue({ id: 'e1' });
   useUpdateExpense.mockReturnValue({ mutateAsync: updateMutateAsync, isPending: false });
 
-  addReceiptsMutateAsync = vi.fn().mockResolvedValue({ expense: { id: 'e1', images: [] }, failedUploadCount: 0 });
+  addReceiptsMutateAsync = vi
+    .fn()
+    .mockResolvedValue({ expense: { id: 'e1', images: [] }, failedUploadCount: 0 });
   useAddReceipts.mockReturnValue({ mutateAsync: addReceiptsMutateAsync, isPending: false });
 
   removeReceiptMutateAsync = vi.fn().mockResolvedValue({ id: 'e1', images: [] });
@@ -170,7 +218,9 @@ describe('ExpenseForm — splitter sum gate', () => {
 
     await user.click(screen.getByRole('button', { name: /save expense/i }));
 
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith(expect.stringMatching(/left to assign/i)));
+    await waitFor(() =>
+      expect(notifyError).toHaveBeenCalledWith(expect.stringMatching(/left to assign/i)),
+    );
     expect(createMutateAsync).not.toHaveBeenCalled();
   });
 });
@@ -180,17 +230,35 @@ describe('ExpenseForm — query-param defaults', () => {
   it('?group= names the group the expense is being added to', async () => {
     window.history.replaceState(null, '', '/expenses/new?group=g1');
     useGroup.mockReturnValue({
-      data: { id: 'g1', memberIds: ['u1', 'u2'], currency: 'MXN', members: [], name: 'Casa', type: 'friends' },
+      data: {
+        id: 'g1',
+        memberIds: ['u1', 'u2'],
+        currency: 'MXN',
+        members: [],
+        name: 'Casa',
+        type: 'friends',
+      },
       isSuccess: true,
     });
     render(<ExpenseForm mode="create" />);
-    expect(await screen.findByText((_, el) => el?.tagName === 'P' && el.textContent === 'Adding to Casa')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        (_, el) => el?.tagName === 'P' && el.textContent === 'Adding to Casa',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('?group= pre-selects the group members and currency', async () => {
     window.history.replaceState(null, '', '/expenses/new?group=g1');
     useGroup.mockReturnValue({
-      data: { id: 'g1', memberIds: ['u1', 'u2'], currency: 'EUR', members: [], name: 'Trip', type: 'friends' },
+      data: {
+        id: 'g1',
+        memberIds: ['u1', 'u2'],
+        currency: 'EUR',
+        members: [],
+        name: 'Trip',
+        type: 'friends',
+      },
       isSuccess: true,
     });
 
@@ -215,9 +283,19 @@ describe('ExpenseForm — query-param defaults', () => {
   it('?event= belonging to a group is treated as a group expense: candidates + currency + payload come from the group (coordinator review)', async () => {
     window.history.replaceState(null, '', '/expenses/new?event=ev1');
     const location = stubLocationAssign();
-    useEvent.mockReturnValue({ data: { id: 'ev1', memberIds: ['u1', 'u2'], groupId: 'g1', name: 'Trip' }, isSuccess: true });
+    useEvent.mockReturnValue({
+      data: { id: 'ev1', memberIds: ['u1', 'u2'], groupId: 'g1', name: 'Trip' },
+      isSuccess: true,
+    });
     useGroup.mockReturnValue({
-      data: { id: 'g1', memberIds: ['u1', 'u2', 'u3'], currency: 'EUR', members: [], name: 'Group', type: 'friends' },
+      data: {
+        id: 'g1',
+        memberIds: ['u1', 'u2', 'u3'],
+        currency: 'EUR',
+        members: [],
+        name: 'Group',
+        type: 'friends',
+      },
       isSuccess: true,
     });
 
@@ -243,11 +321,20 @@ describe('ExpenseForm — query-param defaults', () => {
     window.history.replaceState(null, '', '/expenses/new?event=ev1');
     const location = stubLocationAssign();
     useEvent.mockReturnValue({
-      data: { id: 'ev1', memberIds: ['u1', 'u2', 'u3'], groupId: null, preferredCurrency: 'MXN', name: 'Party' },
+      data: {
+        id: 'ev1',
+        memberIds: ['u1', 'u2', 'u3'],
+        groupId: null,
+        preferredCurrency: 'MXN',
+        name: 'Party',
+      },
       isSuccess: true,
     });
     // Only u2 is an accepted friend — u3 is an event member but NOT a friend.
-    useFriends.mockReturnValue({ data: [{ users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u1' }], isSuccess: true });
+    useFriends.mockReturnValue({
+      data: [{ users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u1' }],
+      isSuccess: true,
+    });
 
     const user = userEvent.setup();
     render(<ExpenseForm mode="create" />);
@@ -256,7 +343,9 @@ describe('ExpenseForm — query-param defaults', () => {
     expect(screen.getByRole('checkbox', { name: 'Beto' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Caro' })).toBeChecked();
     expect(screen.getByLabelText(/Currency/i)).toHaveValue('MXN');
-    expect(screen.queryByText(/aren't in your friends yet|isn't in your friends yet/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/aren't in your friends yet|isn't in your friends yet/i),
+    ).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/description/i), 'Tacos');
     await user.type(screen.getByLabelText(/^amount/i), '100');
@@ -273,7 +362,16 @@ describe('ExpenseForm — query-param defaults', () => {
   it('?event= whose group the viewer cannot see falls back to an event expense with every member, no "couldn\'t find" notice', async () => {
     window.history.replaceState(null, '', '/expenses/new?event=ev1');
     const location = stubLocationAssign();
-    useEvent.mockReturnValue({ data: { id: 'ev1', memberIds: ['u1', 'u2'], groupId: 'g-hidden', preferredCurrency: 'MXN', name: 'Trip' }, isSuccess: true });
+    useEvent.mockReturnValue({
+      data: {
+        id: 'ev1',
+        memberIds: ['u1', 'u2'],
+        groupId: 'g-hidden',
+        preferredCurrency: 'MXN',
+        name: 'Trip',
+      },
+      isSuccess: true,
+    });
     useGroup.mockReturnValue({ data: null, isSuccess: true });
 
     const user = userEvent.setup();
@@ -292,11 +390,24 @@ describe('ExpenseForm — query-param defaults', () => {
     location.restore();
   });
 
-  it('?event= in a group that a member of the event has left stays an event expense (member_ids must stay within a group expense\'s group)', async () => {
+  it("?event= in a group that a member of the event has left stays an event expense (member_ids must stay within a group expense's group)", async () => {
     window.history.replaceState(null, '', '/expenses/new?event=ev1');
     const location = stubLocationAssign();
-    useEvent.mockReturnValue({ data: { id: 'ev1', memberIds: ['u1', 'u2', 'u3'], groupId: 'g1', name: 'Trip' }, isSuccess: true });
-    useGroup.mockReturnValue({ data: { id: 'g1', memberIds: ['u1', 'u2'], currency: 'EUR', members: [], name: 'Group', type: 'friends' }, isSuccess: true });
+    useEvent.mockReturnValue({
+      data: { id: 'ev1', memberIds: ['u1', 'u2', 'u3'], groupId: 'g1', name: 'Trip' },
+      isSuccess: true,
+    });
+    useGroup.mockReturnValue({
+      data: {
+        id: 'g1',
+        memberIds: ['u1', 'u2'],
+        currency: 'EUR',
+        members: [],
+        name: 'Group',
+        type: 'friends',
+      },
+      isSuccess: true,
+    });
 
     const user = userEvent.setup();
     render(<ExpenseForm mode="create" />);
@@ -318,7 +429,10 @@ describe('ExpenseForm — query-param defaults', () => {
 describe('ExpenseForm — no-group RLS invariant (defensive pre-submit check)', () => {
   it('blocks submit with a generic inline message when a participant stops being an accepted friend after being selected', async () => {
     window.history.replaceState(null, '', '/expenses/new?friend=u2');
-    useFriends.mockReturnValue({ data: [{ users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u1' }], isSuccess: true });
+    useFriends.mockReturnValue({
+      data: [{ users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u1' }],
+      isSuccess: true,
+    });
 
     const user = userEvent.setup();
     const { rerender } = render(<ExpenseForm mode="create" />);
@@ -330,7 +444,10 @@ describe('ExpenseForm — no-group RLS invariant (defensive pre-submit check)', 
     // The friendship is revoked out from under the already-selected participant
     // (e.g. a live query update) — the form's own selection state doesn't
     // auto-prune, which is exactly what the defensive invariant exists for.
-    useFriends.mockReturnValue({ data: [{ users: ['u1', 'u2'], status: 'rejected', requestedBy: 'u1' }], isSuccess: true });
+    useFriends.mockReturnValue({
+      data: [{ users: ['u1', 'u2'], status: 'rejected', requestedBy: 'u1' }],
+      isSuccess: true,
+    });
     rerender(<ExpenseForm mode="create" />);
 
     await user.click(screen.getByRole('button', { name: /save expense/i }));
@@ -345,13 +462,20 @@ describe('ExpenseForm — edit mode no longer needs friendship with everyone on 
     const location = stubLocationAssign();
     // No accepted friendship with u2 at all.
     useFriends.mockReturnValue({ data: [], isSuccess: true });
-    const expense = makeExpense({ groupId: null, memberIds: ['u1', 'u2'], paidBy: 'u1', createdBy: 'u1' });
+    const expense = makeExpense({
+      groupId: null,
+      memberIds: ['u1', 'u2'],
+      paidBy: 'u1',
+      createdBy: 'u1',
+    });
 
     const user = userEvent.setup();
     render(<ExpenseForm mode="edit" expense={expense} />);
     await screen.findByRole('checkbox', { name: 'Ana' });
 
-    expect(screen.queryByText(/only someone who is friends with everyone/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/only someone who is friends with everyone/i),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /save changes/i })).not.toBeDisabled();
 
     await user.type(screen.getByLabelText(/description/i), '!');
@@ -365,18 +489,28 @@ describe('ExpenseForm — edit mode no longer needs friendship with everyone on 
 
   it('never blocks a group expense, regardless of friendship', async () => {
     useFriends.mockReturnValue({ data: [], isSuccess: true });
-    const expense = makeExpense({ groupId: 'g1', memberIds: ['u1', 'u2'], paidBy: 'u1', createdBy: 'u1' });
+    const expense = makeExpense({
+      groupId: 'g1',
+      memberIds: ['u1', 'u2'],
+      paidBy: 'u1',
+      createdBy: 'u1',
+    });
 
     render(<ExpenseForm mode="edit" expense={expense} />);
     await screen.findByRole('checkbox', { name: 'Ana' });
 
-    expect(screen.queryByText(/only someone who is friends with everyone/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/only someone who is friends with everyone/i),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /save changes/i })).not.toBeDisabled();
   });
 
   it('an event expense offers every event member as a candidate on edit', async () => {
     useFriends.mockReturnValue({ data: [], isSuccess: true });
-    useEvent.mockReturnValue({ data: { id: 'ev1', memberIds: ['u1', 'u2', 'u3'], groupId: null, name: 'Party' }, isSuccess: true });
+    useEvent.mockReturnValue({
+      data: { id: 'ev1', memberIds: ['u1', 'u2', 'u3'], groupId: null, name: 'Party' },
+      isSuccess: true,
+    });
     const expense = makeExpense({ groupId: null, eventId: 'ev1', memberIds: ['u1', 'u2'] });
 
     render(<ExpenseForm mode="edit" expense={expense} />);
@@ -387,11 +521,25 @@ describe('ExpenseForm — edit mode no longer needs friendship with everyone on 
   it('editing a group expense keeps a member who has since left the group and does not pull in someone who joined later', async () => {
     const location = stubLocationAssign();
     // u3 left the group; u4 joined after the expense was written.
-    useGroup.mockReturnValue({ data: { id: 'g1', memberIds: ['u1', 'u2', 'u4'], currency: 'USD', members: [], name: 'Group', type: 'friends' }, isSuccess: true });
+    useGroup.mockReturnValue({
+      data: {
+        id: 'g1',
+        memberIds: ['u1', 'u2', 'u4'],
+        currency: 'USD',
+        members: [],
+        name: 'Group',
+        type: 'friends',
+      },
+      isSuccess: true,
+    });
     const expense = makeExpense({
       groupId: 'g1',
       memberIds: ['u1', 'u2', 'u3'],
-      splits: [{ userId: 'u1', amount: 34 }, { userId: 'u2', amount: 33 }, { userId: 'u3', amount: 33 }],
+      splits: [
+        { userId: 'u1', amount: 34 },
+        { userId: 'u2', amount: 33 },
+        { userId: 'u3', amount: 33 },
+      ],
       amount: 100,
     });
 
@@ -410,8 +558,17 @@ describe('ExpenseForm — edit mode no longer needs friendship with everyone on 
     const location = stubLocationAssign();
     $user.set({ ...USER, uid: 'u9' });
     useFriends.mockReturnValue({ data: [], isSuccess: true });
-    useEvent.mockReturnValue({ data: { id: 'ev1', memberIds: ['u1', 'u2', 'u9'], groupId: null, name: 'Party' }, isSuccess: true });
-    const expense = makeExpense({ groupId: null, eventId: 'ev1', memberIds: ['u1', 'u2'], paidBy: 'u1', createdBy: 'u1' });
+    useEvent.mockReturnValue({
+      data: { id: 'ev1', memberIds: ['u1', 'u2', 'u9'], groupId: null, name: 'Party' },
+      isSuccess: true,
+    });
+    const expense = makeExpense({
+      groupId: null,
+      eventId: 'ev1',
+      memberIds: ['u1', 'u2'],
+      paidBy: 'u1',
+      createdBy: 'u1',
+    });
 
     const user = userEvent.setup();
     render(<ExpenseForm mode="edit" expense={expense} />);
@@ -447,12 +604,18 @@ describe('ExpenseForm — create ordering', () => {
     // `location.assign` right after is a full page load that would discard
     // a toast fired synchronously before it. `afterNavigation: true` queues
     // it instead (drained by the next page's ToasterIsland).
-    expect(notifySuccess).toHaveBeenCalledWith('Expense saved', expect.objectContaining({ afterNavigation: true }));
+    expect(notifySuccess).toHaveBeenCalledWith(
+      'Expense saved',
+      expect.objectContaining({ afterNavigation: true }),
+    );
     location.restore();
   });
 
   it('reports a partial upload failure honestly, but still navigates to the detail page', async () => {
-    createMutateAsync.mockResolvedValue({ expense: { id: 'new-id', groupId: null }, failedUploadCount: 1 });
+    createMutateAsync.mockResolvedValue({
+      expense: { id: 'new-id', groupId: null },
+      failedUploadCount: 1,
+    });
     const location = stubLocationAssign();
     const user = userEvent.setup();
     render(<ExpenseForm mode="create" />);
@@ -463,7 +626,10 @@ describe('ExpenseForm — create ordering', () => {
     await user.click(screen.getByRole('button', { name: /save expense/i }));
 
     await waitFor(() =>
-      expect(notifyError).toHaveBeenCalledWith(expect.stringMatching(/couldn't be uploaded/i), expect.objectContaining({ afterNavigation: true })),
+      expect(notifyError).toHaveBeenCalledWith(
+        expect.stringMatching(/couldn't be uploaded/i),
+        expect.objectContaining({ afterNavigation: true }),
+      ),
     );
     await waitFor(() => expect(location.assign).toHaveBeenCalledWith('/expenses/new-id'));
     location.restore();
@@ -480,7 +646,9 @@ describe('ExpenseForm — create ordering', () => {
     await user.type(screen.getByLabelText(/^amount/i), '100');
     await user.click(screen.getByRole('button', { name: /save expense/i }));
 
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith(expect.not.stringMatching(/permission denied/i)));
+    await waitFor(() =>
+      expect(notifyError).toHaveBeenCalledWith(expect.not.stringMatching(/permission denied/i)),
+    );
     expect(location.assign).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/description/i)).toHaveValue('Tacos');
     location.restore();
@@ -534,7 +702,10 @@ describe('ExpenseForm — edit mode', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/no longer exists/i);
-    expect(screen.getByRole('link', { name: /back to expenses/i })).toHaveAttribute('href', '/expenses/list');
+    expect(screen.getByRole('link', { name: /back to expenses/i })).toHaveAttribute(
+      'href',
+      '/expenses/list',
+    );
     expect(notifySuccess).not.toHaveBeenCalled();
     expect(location.assign).not.toHaveBeenCalled();
     location.restore();
@@ -613,12 +784,18 @@ describe('ExpenseForm — edit mode (continued)', () => {
     await waitFor(() => expect(location.assign).toHaveBeenCalledWith('/expenses/e1'));
     // Plan B17b amendment: edit-mode's save is the same "notify, then
     // location.assign" shape as create — queued so it survives the reload.
-    expect(notifySuccess).toHaveBeenCalledWith('Expense saved', expect.objectContaining({ afterNavigation: true }));
+    expect(notifySuccess).toHaveBeenCalledWith(
+      'Expense saved',
+      expect.objectContaining({ afterNavigation: true }),
+    );
     location.restore();
   });
 
   it('reports a partial upload failure honestly (afterNavigation), but still navigates to the detail page', async () => {
-    addReceiptsMutateAsync.mockResolvedValue({ expense: { id: 'e1', images: [] }, failedUploadCount: 1 });
+    addReceiptsMutateAsync.mockResolvedValue({
+      expense: { id: 'e1', images: [] },
+      failedUploadCount: 1,
+    });
     const location = stubLocationAssign();
     const expense = makeExpense();
     const user = userEvent.setup();
@@ -641,7 +818,10 @@ describe('ExpenseForm — edit mode (continued)', () => {
 
 describe('ExpenseForm — double submit', () => {
   it('disables the submit button with aria-busy while a mutation is pending', () => {
-    useCreateExpenseWithReceipts.mockReturnValue({ mutateAsync: createMutateAsync, isPending: true });
+    useCreateExpenseWithReceipts.mockReturnValue({
+      mutateAsync: createMutateAsync,
+      isPending: true,
+    });
     render(<ExpenseForm mode="create" />);
     const button = screen.getByRole('button', { name: /saving/i });
     expect(button).toBeDisabled();
@@ -650,7 +830,7 @@ describe('ExpenseForm — double submit', () => {
 });
 
 describe('ExpenseForm — heading ownership', () => {
-  it('never renders its own <h1> — the mounting island/route view owns the page\'s one <h1> outside the auth gate (axe page-has-heading-one)', () => {
+  it("never renders its own <h1> — the mounting island/route view owns the page's one <h1> outside the auth gate (axe page-has-heading-one)", () => {
     render(<ExpenseForm mode="create" />);
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
@@ -711,7 +891,9 @@ describe('ExpenseForm — offline (plan B19c)', () => {
     await fillCreate(user);
     await user.click(screen.getByRole('button', { name: /save expense/i }));
 
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith('Could not save this expense. Please try again.'));
+    await waitFor(() =>
+      expect(notifyError).toHaveBeenCalledWith('Could not save this expense. Please try again.'),
+    );
     expect(notifySuccess).not.toHaveBeenCalled();
     expect(location.assign).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/description/i)).toHaveValue('Tacos');

@@ -20,7 +20,13 @@ vi.mock('@/lib/data/repos/settlements', async (importOriginal) => ({
 }));
 vi.mock('@/stores/notifications', () => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
 vi.mock('@/lib/currency/useDisplayConversion', () => ({
-  useDisplayConversion: () => ({ convert: (amount: number) => amount, ready: true, approximate: false, rates: {}, refresh: vi.fn() }),
+  useDisplayConversion: () => ({
+    convert: (amount: number) => amount,
+    ready: true,
+    approximate: false,
+    rates: {},
+    refresh: vi.fn(),
+  }),
 }));
 
 const { RecordPaymentDialog } = await import('./RecordPaymentDialog');
@@ -52,7 +58,11 @@ afterEach(() => vi.clearAllMocks());
 // can exceed a test's wait budget. The lazy boundaries are pinned statically
 // by src/tests/lazy-boundaries.test.ts.
 beforeAll(async () => {
-  await Promise.all([import('./RecordPaymentDialogImpl'), import('./RecordPaymentForm'), import('@/components/features/currency/CurrencyCombobox')]);
+  await Promise.all([
+    import('./RecordPaymentDialogImpl'),
+    import('./RecordPaymentForm'),
+    import('@/components/features/currency/CurrencyCombobox'),
+  ]);
 }, 60_000);
 
 describe('RecordPaymentDialog: Escape with the currency combobox focused (plan A7)', () => {

@@ -60,7 +60,10 @@ export interface MemoryAdapterOptions {
   viewer?: () => string | null | undefined;
 }
 
-export function createMemoryAdapter(collections: readonly string[] = Object.keys(schemaMap), options: MemoryAdapterOptions = {}): StorageAdapter {
+export function createMemoryAdapter(
+  collections: readonly string[] = Object.keys(schemaMap),
+  options: MemoryAdapterOptions = {},
+): StorageAdapter {
   const allowed = new Set(collections);
   const store = new Map<string, Map<string, Record<string, unknown>>>();
   const listeners = new Map<string, Set<() => void>>();
@@ -98,9 +101,13 @@ export function createMemoryAdapter(collections: readonly string[] = Object.keys
       case 'expenses':
       case 'settlements': {
         if (includes(doc.memberIds, uid)) return true;
-        const group = typeof doc.groupId === 'string' ? store.get('expense_groups')?.get(doc.groupId) : undefined;
+        const group =
+          typeof doc.groupId === 'string'
+            ? store.get('expense_groups')?.get(doc.groupId)
+            : undefined;
         if (group && includes(group.memberIds, uid)) return true;
-        const event = typeof doc.eventId === 'string' ? store.get('events')?.get(doc.eventId) : undefined;
+        const event =
+          typeof doc.eventId === 'string' ? store.get('events')?.get(doc.eventId) : undefined;
         return Boolean(event && includes(event.memberIds, uid));
       }
       default:
@@ -132,13 +139,19 @@ export function createMemoryAdapter(collections: readonly string[] = Object.keys
       case 'array-contains':
         return Array.isArray(value) && (value as unknown[]).includes(filter.value);
       case 'array-contains-any':
-        throw new Error(`memory-adapter: 'array-contains-any' is not supported (field '${filter.field}')`);
+        throw new Error(
+          `memory-adapter: 'array-contains-any' is not supported (field '${filter.field}')`,
+        );
       default:
         throw new Error(`memory-adapter: unsupported query operator '${String(filter.operator)}'`);
     }
   }
 
-  function runQuery<T>(collection: string, filters: QueryFilter[], options?: QueryOptions): PaginatedResult<T> {
+  function runQuery<T>(
+    collection: string,
+    filters: QueryFilter[],
+    options?: QueryOptions,
+  ): PaginatedResult<T> {
     assertMapped(collection);
     let docs = [...collectionMap(collection).entries()]
       .filter(([, data]) => visible(collection, data))
@@ -157,8 +170,15 @@ export function createMemoryAdapter(collections: readonly string[] = Object.keys
       }
     }
     const offset = options?.offset ?? 0;
-    const sliced = options?.limit !== undefined ? docs.slice(offset, offset + options.limit) : docs.slice(offset);
-    return { data: sliced, total: docs.length, hasMore: options?.limit !== undefined && offset + options.limit < docs.length };
+    const sliced =
+      options?.limit !== undefined
+        ? docs.slice(offset, offset + options.limit)
+        : docs.slice(offset);
+    return {
+      data: sliced,
+      total: docs.length,
+      hasMore: options?.limit !== undefined && offset + options.limit < docs.length,
+    };
   }
 
   async function getDocument<T>(collection: string, id: string): Promise<T | null> {
@@ -167,7 +187,12 @@ export function createMemoryAdapter(collections: readonly string[] = Object.keys
     return doc && visible(collection, doc) ? ({ id, ...doc } as T) : null;
   }
 
-  async function setDocument<T>(collection: string, id: string, data: T, options?: WriteOptions): Promise<WriteResult> {
+  async function setDocument<T>(
+    collection: string,
+    id: string,
+    data: T,
+    options?: WriteOptions,
+  ): Promise<WriteResult> {
     assertMapped(collection);
     const map = collectionMap(collection);
     const payload = { ...(data as Record<string, unknown>) };
@@ -182,7 +207,11 @@ export function createMemoryAdapter(collections: readonly string[] = Object.keys
     return { id, success: true };
   }
 
-  async function updateDocument(collection: string, id: string, data: Record<string, unknown>): Promise<WriteResult> {
+  async function updateDocument(
+    collection: string,
+    id: string,
+    data: Record<string, unknown>,
+  ): Promise<WriteResult> {
     assertMapped(collection);
     const map = collectionMap(collection);
     const existing = map.get(id);
@@ -199,7 +228,11 @@ export function createMemoryAdapter(collections: readonly string[] = Object.keys
    * resolved by `mapFor` (the live store, or a batch draft). Returns the
    * collections whose rows changed.
    */
-  function setNullReferences(mapFor: (collection: string) => Map<string, Record<string, unknown>>, collection: string, id: string): string[] {
+  function setNullReferences(
+    mapFor: (collection: string) => Map<string, Record<string, unknown>>,
+    collection: string,
+    id: string,
+  ): string[] {
     const touched: string[] = [];
     for (const [referenced, referencing, field] of SET_NULL_REFERENCES) {
       if (referenced !== collection || !allowed.has(referencing)) continue;
@@ -225,12 +258,19 @@ export function createMemoryAdapter(collections: readonly string[] = Object.keys
     return { id, success: true };
   }
 
-  async function query<T>(collection: string, filters: QueryFilter[], options?: QueryOptions): Promise<PaginatedResult<T>> {
+  async function query<T>(
+    collection: string,
+    filters: QueryFilter[],
+    options?: QueryOptions,
+  ): Promise<PaginatedResult<T>> {
     return runQuery<T>(collection, filters, options);
   }
 
   /** The draft copy of a collection, created from the live one on first touch. */
-  function draftMap(draft: Map<string, Map<string, Record<string, unknown>>>, collection: string): Map<string, Record<string, unknown>> {
+  function draftMap(
+    draft: Map<string, Map<string, Record<string, unknown>>>,
+    collection: string,
+  ): Map<string, Record<string, unknown>> {
     let map = draft.get(collection);
     if (!map) {
       map = new Map(collectionMap(collection));
@@ -240,7 +280,10 @@ export function createMemoryAdapter(collections: readonly string[] = Object.keys
   }
 
   /** Applies one op against a draft Map (never the live store) for batch staging. */
-  function applyOpToDraft(draft: Map<string, Map<string, Record<string, unknown>>>, op: BatchOperation): void {
+  function applyOpToDraft(
+    draft: Map<string, Map<string, Record<string, unknown>>>,
+    op: BatchOperation,
+  ): void {
     assertMapped(op.collection);
     const map = draftMap(draft, op.collection);
     if (op.type === 'set') {
@@ -254,7 +297,9 @@ export function createMemoryAdapter(collections: readonly string[] = Object.keys
     } else if (op.type === 'update') {
       const existing = map.get(op.id);
       if (!existing || !visible(op.collection, existing)) {
-        throw new Error(`memory-adapter: batchWrite update target ${op.collection}/${op.id} does not exist`);
+        throw new Error(
+          `memory-adapter: batchWrite update target ${op.collection}/${op.id} does not exist`,
+        );
       }
       const patch = { ...(op.data ?? {}) };
       delete patch.id;
@@ -282,7 +327,11 @@ export function createMemoryAdapter(collections: readonly string[] = Object.keys
     return { success: true, count: operations.length };
   }
 
-  function subscribe<T>(collection: string, id: string, callback: (data: T | null) => void): Unsubscribe {
+  function subscribe<T>(
+    collection: string,
+    id: string,
+    callback: (data: T | null) => void,
+  ): Unsubscribe {
     assertMapped(collection);
     let active = true;
     const emit = () => {
@@ -300,7 +349,11 @@ export function createMemoryAdapter(collections: readonly string[] = Object.keys
     };
   }
 
-  function subscribeToQuery<T>(collection: string, filters: QueryFilter[], callback: (data: T[]) => void): Unsubscribe {
+  function subscribeToQuery<T>(
+    collection: string,
+    filters: QueryFilter[],
+    callback: (data: T[]) => void,
+  ): Unsubscribe {
     assertMapped(collection);
     let active = true;
     const emit = () => {

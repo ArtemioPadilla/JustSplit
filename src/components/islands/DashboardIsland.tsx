@@ -36,7 +36,10 @@ import AuthGate from './AuthGate';
 import AuthIsland from './AuthIsland';
 import CurrencyExchangeTicker from './CurrencyExchangeTicker';
 import ErrorBoundary from './ErrorBoundary';
-import { loadDashboardCharts, preloadDashboardCharts } from '@/components/features/dashboard/preload-charts';
+import {
+  loadDashboardCharts,
+  preloadDashboardCharts,
+} from '@/components/features/dashboard/preload-charts';
 import { useWarmCurrencyCombobox } from '@/components/features/currency/CurrencySelector';
 
 const DashboardCharts = React.lazy(() => loadDashboardCharts());
@@ -98,14 +101,26 @@ function DashboardContent() {
   // ADR 0013: the queries return every row the viewer can SEE (their group's
   // and events' feeds too); the dashboard's figures are about the rows that
   // name them.
-  const expenses = React.useMemo(() => involvingUser(expensesQuery.data ?? [], uid ?? ''), [expensesQuery.data, uid]);
+  const expenses = React.useMemo(
+    () => involvingUser(expensesQuery.data ?? [], uid ?? ''),
+    [expensesQuery.data, uid],
+  );
   const events = React.useMemo(() => eventsQuery.data ?? [], [eventsQuery.data]);
-  const settlements = React.useMemo(() => involvingUser(settlementsQuery.data ?? [], uid ?? ''), [settlementsQuery.data, uid]);
-  const dataLoading = expensesQuery.data === undefined || eventsQuery.data === undefined || settlementsQuery.data === undefined;
+  const settlements = React.useMemo(
+    () => involvingUser(settlementsQuery.data ?? [], uid ?? ''),
+    [settlementsQuery.data, uid],
+  );
+  const dataLoading =
+    expensesQuery.data === undefined ||
+    eventsQuery.data === undefined ||
+    settlementsQuery.data === undefined;
 
   // Settlements convert like expenses, so their currencies need resolved rates before `ready` too.
   const currencies = React.useMemo(
-    () => [...expenses.map((expense) => expense.currency), ...settlements.map((settlement) => settlement.currency)],
+    () => [
+      ...expenses.map((expense) => expense.currency),
+      ...settlements.map((settlement) => settlement.currency),
+    ],
     [expenses, settlements],
   );
   const { convert, ready, approximate, refresh } = useDisplayConversion(currencies);
@@ -137,14 +152,24 @@ function DashboardContent() {
   // (RLS denial, network error). `isError` is checked BEFORE `dataLoading`.
   // A failed profile lookup only degrades names to 'Unknown' and feeds the stale notice (B21e).
   const isError = Boolean(expensesQuery.isError || eventsQuery.isError || settlementsQuery.isError);
-  const isStale = Boolean(expensesQuery.isStale || eventsQuery.isStale || settlementsQuery.isStale || profilesQuery.isError);
+  const isStale = Boolean(
+    expensesQuery.isStale ||
+    eventsQuery.isStale ||
+    settlementsQuery.isStale ||
+    profilesQuery.isError,
+  );
   // Orchestrator review: each `useLiveQuery`-backed query already bounds its
   // OWN `refetch()` to one in-flight retry; this just surfaces that state so
   // the Retry button can disable itself for the same window (belt-and-braces
   // — a disabled button also stops a human from generating extra clicks in
   // the first place). `useProfiles` is a plain `useQuery`, whose native
   // `isFetching` already reflects an in-flight `refetch()` the same way.
-  const isRetrying = Boolean(expensesQuery.isRetrying || eventsQuery.isRetrying || settlementsQuery.isRetrying || profilesQuery.isFetching);
+  const isRetrying = Boolean(
+    expensesQuery.isRetrying ||
+    eventsQuery.isRetrying ||
+    settlementsQuery.isRetrying ||
+    profilesQuery.isFetching,
+  );
   function handleRetry() {
     expensesQuery.refetch();
     eventsQuery.refetch();
@@ -160,7 +185,9 @@ function DashboardContent() {
         // before overwriting preferredCurrency — SupabaseProfileStore.update
         // upserts `preferences` as a whole column value, so a bare
         // `{ preferredCurrency }` would silently wipe `phoneNumber`.
-        await updateProfile({ preferences: buildPreferencesPatch(profile?.preferences, { preferredCurrency: code }) });
+        await updateProfile({
+          preferences: buildPreferencesPatch(profile?.preferences, { preferredCurrency: code }),
+        });
       } catch (error) {
         notifyError(writeErrorMessage(error, 'Could not update your preferred currency'));
       }
@@ -239,16 +266,32 @@ function DashboardContent() {
           />
 
           <div className="grid gap-6 md:grid-cols-2">
-            <RecentExpenses expenses={recentExpenses} names={names} convert={convert} currency={preferredCurrency} />
-            <RecentSettlements settlements={recentSettlements} names={names} convert={convert} currency={preferredCurrency} />
+            <RecentExpenses
+              expenses={recentExpenses}
+              names={names}
+              convert={convert}
+              currency={preferredCurrency}
+            />
+            <RecentSettlements
+              settlements={recentSettlements}
+              names={names}
+              convert={convert}
+              currency={preferredCurrency}
+            />
           </div>
 
           <UpcomingEvents events={selectUpcomingEvents(events)} />
 
           <React.Suspense fallback={<ChartsFallback />}>
             <DashboardCharts
-              monthlyTrends={{ data: monthlyTotals(expenses, convert), currency: preferredCurrency }}
-              expenseDistribution={{ data: categoryDistribution(expenses, convert), currency: preferredCurrency }}
+              monthlyTrends={{
+                data: monthlyTotals(expenses, convert),
+                currency: preferredCurrency,
+              }}
+              expenseDistribution={{
+                data: categoryDistribution(expenses, convert),
+                currency: preferredCurrency,
+              }}
               balanceOverview={{ balances, currency: preferredCurrency }}
             />
           </React.Suspense>

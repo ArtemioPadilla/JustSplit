@@ -27,10 +27,7 @@ export interface GuardUser {
  * Explicit allowlist check. Deny when the user is null, has no roles, or
  * none of their roles appears in `allow`.
  */
-export function hasRole(
-  user: GuardUser | null | undefined,
-  allow: readonly string[],
-): boolean {
+export function hasRole(user: GuardUser | null | undefined, allow: readonly string[]): boolean {
   if (!user || !user.roles || user.roles.length === 0) return false;
   return user.roles.some((r) => allow.includes(r));
 }

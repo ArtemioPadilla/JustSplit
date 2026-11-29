@@ -26,7 +26,8 @@ afterAll(async () => {
   await done();
 });
 
-const lookup = (who: Actor, email = 'nobody@rls.test') => who.db.rpc('find_profile_by_email', { p_email: email });
+const lookup = (who: Actor, email = 'nobody@rls.test') =>
+  who.db.rpc('find_profile_by_email', { p_email: email });
 
 async function attempts(who: Actor): Promise<number> {
   const { count, error } = await admin
@@ -38,7 +39,9 @@ async function attempts(who: Actor): Promise<number> {
 }
 
 async function seedAttempts(who: Actor, n: number, at: string): Promise<void> {
-  const { error } = await admin.from('profile_lookup_attempts').insert(Array.from({ length: n }, () => ({ uid: who.id, at })));
+  const { error } = await admin
+    .from('profile_lookup_attempts')
+    .insert(Array.from({ length: n }, () => ({ uid: who.id, at })));
   expect(error).toBeNull();
 }
 
@@ -46,8 +49,14 @@ const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOSt
 
 describe('profile_lookup_attempts (catalog)', () => {
   it('has RLS enabled, no policy, and no grant to anon or authenticated', () => {
-    expect(sql(`select relrowsecurity::text from pg_class where oid = 'public.profile_lookup_attempts'::regclass`)).toEqual(['true']);
-    expect(sql(`select count(*) from pg_policies where tablename = 'profile_lookup_attempts'`)).toEqual(['0']);
+    expect(
+      sql(
+        `select relrowsecurity::text from pg_class where oid = 'public.profile_lookup_attempts'::regclass`,
+      ),
+    ).toEqual(['true']);
+    expect(
+      sql(`select count(*) from pg_policies where tablename = 'profile_lookup_attempts'`),
+    ).toEqual(['0']);
     expect(
       sql(`select grantee || ' ' || privilege_type from information_schema.role_table_grants
             where table_schema = 'public' and table_name = 'profile_lookup_attempts' and grantee in ('anon', 'authenticated')`),
@@ -56,7 +65,9 @@ describe('profile_lookup_attempts (catalog)', () => {
 
   it('is indexed on (uid, at)', () => {
     expect(
-      sql(`select indexdef from pg_indexes where tablename = 'profile_lookup_attempts' and indexdef ~ '\\(uid, at\\)'`),
+      sql(
+        `select indexdef from pg_indexes where tablename = 'profile_lookup_attempts' and indexdef ~ '\\(uid, at\\)'`,
+      ),
     ).toHaveLength(1);
   });
 
@@ -108,12 +119,15 @@ describe('find_profile_by_email rate limit', () => {
     const R = await createActor('R');
     await seedAttempts(R, LIMIT, ago(30));
     expect((await lookup(R)).error?.code).toBe('P0429');
-    const { error: age } = await admin.from('profile_lookup_attempts').update({ at: ago(61) }).eq('uid', R.id);
+    const { error: age } = await admin
+      .from('profile_lookup_attempts')
+      .update({ at: ago(61) })
+      .eq('uid', R.id);
     expect(age).toBeNull();
     expect((await lookup(R)).error).toBeNull();
   });
 
-  it('prunes the caller\'s attempts older than a day when it records a new one', async () => {
+  it("prunes the caller's attempts older than a day when it records a new one", async () => {
     const R = await createActor('R');
     await seedAttempts(R, 3, ago(60 * 25));
     await seedAttempts(R, 2, ago(90));

@@ -52,9 +52,24 @@ describe('acceptedFriendIds', () => {
 
 describe('partitionFriendships', () => {
   it('buckets accepted / received (pending, someone else requested) / sent (pending, I requested)', () => {
-    const accepted = friendship({ id: 'f1', users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u2' });
-    const received = friendship({ id: 'f2', users: ['u1', 'u3'], status: 'pending', requestedBy: 'u3' });
-    const sent = friendship({ id: 'f3', users: ['u1', 'u4'], status: 'pending', requestedBy: 'u1' });
+    const accepted = friendship({
+      id: 'f1',
+      users: ['u1', 'u2'],
+      status: 'accepted',
+      requestedBy: 'u2',
+    });
+    const received = friendship({
+      id: 'f2',
+      users: ['u1', 'u3'],
+      status: 'pending',
+      requestedBy: 'u3',
+    });
+    const sent = friendship({
+      id: 'f3',
+      users: ['u1', 'u4'],
+      status: 'pending',
+      requestedBy: 'u1',
+    });
     const result = partitionFriendships([accepted, received, sent], 'u1');
     expect(result.accepted.map((f) => f.id)).toEqual(['f1']);
     expect(result.received.map((f) => f.id)).toEqual(['f2']);
@@ -65,7 +80,12 @@ describe('partitionFriendships', () => {
   it('a rejected row lands in `declined` ONLY for the recipient (the one who declined it)', () => {
     // u1 received u2's request and declined it (guard_friendships: only the
     // recipient may change status) — u1 is not `requestedBy`.
-    const rejected = friendship({ id: 'f1', users: ['u1', 'u2'], status: 'rejected', requestedBy: 'u2' });
+    const rejected = friendship({
+      id: 'f1',
+      users: ['u1', 'u2'],
+      status: 'rejected',
+      requestedBy: 'u2',
+    });
     const result = partitionFriendships([rejected], 'u1');
     expect(result.declined.map((f) => f.id)).toEqual(['f1']);
     expect(result.accepted).toEqual([]);
@@ -75,7 +95,12 @@ describe('partitionFriendships', () => {
 
   it('a rejected row lands in NO bucket for the requester (recipient privacy: they see nothing)', () => {
     // u1 sent the request that u2 declined — u1 IS `requestedBy`.
-    const rejected = friendship({ id: 'f1', users: ['u1', 'u2'], status: 'rejected', requestedBy: 'u1' });
+    const rejected = friendship({
+      id: 'f1',
+      users: ['u1', 'u2'],
+      status: 'rejected',
+      requestedBy: 'u1',
+    });
     const result = partitionFriendships([rejected], 'u1');
     expect(result.declined).toEqual([]);
     expect(result.accepted).toEqual([]);

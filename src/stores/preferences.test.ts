@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 // Aliased: `useTestStorageEngine` is a `@nanostores/persistent` test helper,
 // not a React Hook — the `use*` name alone otherwise trips
 // react-hooks/rules-of-hooks when called at module top level.
-import { cleanTestStorage, useTestStorageEngine as enableTestPersistentStorage } from '@nanostores/persistent';
+import {
+  cleanTestStorage,
+  useTestStorageEngine as enableTestPersistentStorage,
+} from '@nanostores/persistent';
 import type { JustSplitProfile } from '@/schemas/profile';
 import { DEFAULT_CURRENCY } from '@/domain/currency';
 import { $profile } from './auth';
@@ -39,7 +42,9 @@ function profile(preferredCurrency: string): JustSplitProfile {
  */
 async function reimportPreferences(cacheBustId: string) {
   // @vite-ignore — a deliberate cache-busting dynamic specifier, not a glob.
-  return import(/* @vite-ignore */ `./preferences?${cacheBustId}`) as Promise<typeof import('./preferences')>;
+  return import(/* @vite-ignore */ `./preferences?${cacheBustId}`) as Promise<
+    typeof import('./preferences')
+  >;
 }
 
 beforeEach(() => {
@@ -101,7 +106,8 @@ describe('$rateCache', () => {
   });
 
   it('clearRateCache empties the cache and persists the empty state (plan B8b: "Refresh rates")', async () => {
-    const { $rateCache, setRateCacheEntry, clearRateCache } = await reimportPreferences('rate-cache-3');
+    const { $rateCache, setRateCacheEntry, clearRateCache } =
+      await reimportPreferences('rate-cache-3');
     setRateCacheEntry('USD', { rates: { EUR: 0.9 }, timestamp: 1000 });
     expect($rateCache.get().size).toBe(1);
 

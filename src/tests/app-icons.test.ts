@@ -89,25 +89,34 @@ describe('vector sources (B20b)', () => {
     expect(statSync(pub('favicon.svg')).size).toBeLessThan(2048);
   });
 
-  it.each(['icons/logo-source.svg', 'icons/logo-maskable.svg'])('%s is clean vector artwork in the logo colours', (path) => {
-    const svg = read(path).toString('utf8');
-    expect(svg).toMatch(/^<svg\b/); // no XML prolog, no comment before the root
-    expect(svg).toContain('viewBox="0 0 342 342"');
-    expect(svg).not.toMatch(/<image\b|base64|inkscape|sodipodi|<metadata|<!--/i);
-    for (const colour of [NAVY, '#409cff', '#48c27b']) expect(svg, colour).toContain(colour);
-    expect(statSync(pub(path)).size).toBeLessThan(2048);
-  });
+  it.each(['icons/logo-source.svg', 'icons/logo-maskable.svg'])(
+    '%s is clean vector artwork in the logo colours',
+    (path) => {
+      const svg = read(path).toString('utf8');
+      expect(svg).toMatch(/^<svg\b/); // no XML prolog, no comment before the root
+      expect(svg).toContain('viewBox="0 0 342 342"');
+      expect(svg).not.toMatch(/<image\b|base64|inkscape|sodipodi|<metadata|<!--/i);
+      for (const colour of [NAVY, '#409cff', '#48c27b']) expect(svg, colour).toContain(colour);
+      expect(statSync(pub(path)).size).toBeLessThan(2048);
+    },
+  );
 
   it('the favicon is the "any" icon, and the maskable source is the full-bleed variant', () => {
-    expect(read('favicon.svg').toString('utf8')).toBe(read('icons/logo-source.svg').toString('utf8'));
+    expect(read('favicon.svg').toString('utf8')).toBe(
+      read('icons/logo-source.svg').toString('utf8'),
+    );
     // Full bleed: the navy fills the whole canvas with no rounded corners (`rx`) on the outer rect.
-    expect(read('icons/logo-maskable.svg').toString('utf8')).toMatch(/<rect width="342" height="342" fill="#0f3769"\/>/);
+    expect(read('icons/logo-maskable.svg').toString('utf8')).toMatch(
+      /<rect width="342" height="342" fill="#0f3769"\/>/,
+    );
   });
 });
 
 describe('render script (B20b)', () => {
   it('is wired as `npm run icons`', () => {
-    const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
+    const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>;
+    };
     expect(pkg.scripts.icons).toBe('node scripts/render-icons.mjs');
     expect(existsSync(resolve(ROOT, 'scripts/render-icons.mjs'))).toBe(true);
   });
@@ -127,7 +136,12 @@ describe('manifest icons (B20b)', () => {
     expect(manifest.icons).toEqual([
       { src: '/icons/pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/icons/pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/icons/pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      {
+        src: '/icons/pwa-maskable-512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
+      },
       { src: '/icons/logo-source.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
     ]);
     // Every manifest icon is a real file under public/, and is precached.
@@ -138,7 +152,9 @@ describe('manifest icons (B20b)', () => {
   });
 
   it('does not name the old 342 px raster as the icon source', () => {
-    expect(readFileSync(resolve(ROOT, 'pwa-options.config.mjs'), 'utf8')).not.toMatch(/342px|logo-square\.png/);
+    expect(readFileSync(resolve(ROOT, 'pwa-options.config.mjs'), 'utf8')).not.toMatch(
+      /342px|logo-square\.png/,
+    );
   });
 });
 
@@ -160,6 +176,8 @@ describe('public/ ships only served assets (B20b)', () => {
   it('has no legacy public/images/: the README logo and the brand sources live in design/brand/', () => {
     expect(existsSync(pub('images'))).toBe(false);
     expect(existsSync(resolve(ROOT, 'design/brand/logo.png'))).toBe(true);
-    expect(readFileSync(resolve(ROOT, 'README.md'), 'utf8')).toMatch(/\]\(\.\/design\/brand\/logo\.png\)/);
+    expect(readFileSync(resolve(ROOT, 'README.md'), 'utf8')).toMatch(
+      /\]\(\.\/design\/brand\/logo\.png\)/,
+    );
   });
 });

@@ -7,7 +7,9 @@ import { describe, expect, it, vi } from 'vitest';
 const { reportIfSessionExpired } = vi.hoisted(() => ({ reportIfSessionExpired: vi.fn() }));
 vi.mock('@/lib/session-expiry', () => ({ reportIfSessionExpired }));
 
-const { callbacks } = vi.hoisted(() => ({ callbacks: [] as Array<(rows: unknown[], error?: unknown) => void> }));
+const { callbacks } = vi.hoisted(() => ({
+  callbacks: [] as Array<(rows: unknown[], error?: unknown) => void>,
+}));
 vi.mock('@/lib/data/adapter', () => ({
   storageAdapter: {
     subscribeToQuery: (_c: string, _f: unknown, cb: (rows: unknown[], error?: unknown) => void) => {
@@ -24,14 +26,30 @@ describe('expired-session reporting is central (plan B21b)', () => {
   it('a failed mutation is reported once, whichever form raised it', async () => {
     const client = createQueryClient();
     const error = new Error('createDocument failed: JWT expired');
-    await client.getMutationCache().build(client, { mutationFn: async () => { throw error; } }).execute(undefined).catch(() => {});
+    await client
+      .getMutationCache()
+      .build(client, {
+        mutationFn: async () => {
+          throw error;
+        },
+      })
+      .execute(undefined)
+      .catch(() => {});
     expect(reportIfSessionExpired).toHaveBeenCalledWith(error);
   });
 
   it('a failed query is reported', async () => {
     const client = createQueryClient();
     const error = new Error('JWT expired');
-    await client.fetchQuery({ queryKey: ['x'], queryFn: async () => { throw error; }, retry: false }).catch(() => {});
+    await client
+      .fetchQuery({
+        queryKey: ['x'],
+        queryFn: async () => {
+          throw error;
+        },
+        retry: false,
+      })
+      .catch(() => {});
     expect(reportIfSessionExpired).toHaveBeenCalledWith(error);
   });
 

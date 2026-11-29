@@ -12,8 +12,10 @@ import { cn } from '@/lib/utils';
  * specific — <DataTable>'s `onExport` prop renders one in its toolbar, but
  * it composes into any export/download flow.
  */
-export interface DownloadTriggerProps
-  extends Omit<ButtonProps, 'onClick' | 'children' | 'onError'> {
+export interface DownloadTriggerProps extends Omit<
+  ButtonProps,
+  'onClick' | 'children' | 'onError'
+> {
   /** Runs on click; must resolve with the file content as a Blob. */
   onExport: () => Promise<Blob>;
   /** Filename for the downloaded file. Defaults to 'export'. */
@@ -26,7 +28,15 @@ export interface DownloadTriggerProps
 
 const DownloadTrigger = React.forwardRef<HTMLButtonElement, DownloadTriggerProps>(
   (
-    { onExport, filename = 'export', label = 'Export', onError, className, variant = 'outline', ...props },
+    {
+      onExport,
+      filename = 'export',
+      label = 'Export',
+      onError,
+      className,
+      variant = 'outline',
+      ...props
+    },
     ref,
   ) => {
     const [isLoading, setIsLoading] = React.useState(false);

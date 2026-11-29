@@ -36,15 +36,19 @@ export const en = {
     loopCta1: 'Read the 60-second tour',
     loopCta2: 'See a real run',
     loopCta3: 'Full workflow doc',
-    loopFeedback: 'See a bug? Hit the chat bubble bottom-right — it files a GitHub issue with diagnostics pre-filled.',
+    loopFeedback:
+      'See a bug? Hit the chat bubble bottom-right — it files a GitHub issue with diagnostics pre-filled.',
     loopFeedbackHighlight: 'chat bubble',
     // Loop steps — plain strings only; inline code rendered in the template
     loopStep1Title: 'File the issue',
-    loopStep1Body: 'Use a template or run the new-issue command. Diagnostics pre-fill from the FeedbackFAB.',
+    loopStep1Body:
+      'Use a template or run the new-issue command. Diagnostics pre-fill from the FeedbackFAB.',
     loopStep2Title: 'Hand it to Claude Code',
-    loopStep2Body: 'prometeo plans, forja implements with a red→green test first, centinela validates the build, types, tests and ethics gate.',
+    loopStep2Body:
+      'prometeo plans, forja implements with a red→green test first, centinela validates the build, types, tests and ethics gate.',
     loopStep3Title: 'PR opens',
-    loopStep3Body: 'Carries the issue reference, sub-agent reports and the 8-item ethics checklist. CI re-validates on every push.',
+    loopStep3Body:
+      'Carries the issue reference, sub-agent reports and the 8-item ethics checklist. CI re-validates on every push.',
     loopStep4Title: 'Merge',
     loopStep4Body: 'The issue closes itself. Visual regression snapshots both /gallery and /demos.',
     // Kit section

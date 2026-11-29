@@ -26,7 +26,9 @@ describe('BalanceLine', () => {
   });
 
   it('points the fill bar right for a positive balance and left for a negative one', () => {
-    const { rerender } = render(<BalanceLine name="Alex" balance={50} maxAbsBalance={100} currency="USD" />);
+    const { rerender } = render(
+      <BalanceLine name="Alex" balance={50} maxAbsBalance={100} currency="USD" />,
+    );
     expect(screen.getByTestId('balance-line-fill')).toHaveAttribute('data-direction', 'right');
 
     rerender(<BalanceLine name="Alex" balance={-50} maxAbsBalance={100} currency="USD" />);

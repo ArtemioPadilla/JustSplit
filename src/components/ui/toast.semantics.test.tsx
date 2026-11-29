@@ -65,50 +65,67 @@ describe('a plain toast is a polite status', () => {
 
 describe('an error toast is an assertive alert', () => {
   it.each([
-    ['priority: high (notifyError)', { priority: 'high' as const, data: { variant: 'destructive' as const } }],
+    [
+      'priority: high (notifyError)',
+      { priority: 'high' as const, data: { variant: 'destructive' as const } },
+    ],
     ['the destructive variant alone', { data: { variant: 'destructive' as const } }],
-  ])('renders role="alert" aria-live="assertive" and no dialog role for %s', async (_name, extra) => {
-    render(<Toaster />);
-    act(() => {
-      toast({ title: 'Could not save', description: 'Try again.', timeout: 0, ...extra });
-    });
-    await screen.findAllByText('Could not save');
+  ])(
+    'renders role="alert" aria-live="assertive" and no dialog role for %s',
+    async (_name, extra) => {
+      render(<Toaster />);
+      act(() => {
+        toast({ title: 'Could not save', description: 'Try again.', timeout: 0, ...extra });
+      });
+      await screen.findAllByText('Could not save');
 
-    const [root] = toastRoots();
-    expect(root).toHaveAttribute('role', 'alert');
-    expect(root).toHaveAttribute('aria-live', 'assertive');
-    expect(root).not.toHaveAttribute('aria-modal');
-    expect(screen.queryAllByRole('dialog', { hidden: true })).toEqual([]);
-    expect(screen.queryAllByRole('alertdialog', { hidden: true })).toEqual([]);
-    expect(screen.queryAllByRole('status', { hidden: true })).toEqual([]);
-  });
+      const [root] = toastRoots();
+      expect(root).toHaveAttribute('role', 'alert');
+      expect(root).toHaveAttribute('aria-live', 'assertive');
+      expect(root).not.toHaveAttribute('aria-modal');
+      expect(screen.queryAllByRole('dialog', { hidden: true })).toEqual([]);
+      expect(screen.queryAllByRole('alertdialog', { hidden: true })).toEqual([]);
+      expect(screen.queryAllByRole('status', { hidden: true })).toEqual([]);
+    },
+  );
 });
 
 describe('focus behaviour is unchanged', () => {
   it.each([
     ['a status toast', { title: 'Saved' }],
-    ['an error toast', { title: 'Could not save', priority: 'high' as const, timeout: 0, data: { variant: 'destructive' as const } }],
-  ])('%s does not steal focus and stays keyboard reachable, named by its content', async (_name, options) => {
-    render(
-      <>
-        <button type="button">Save</button>
-        <Toaster />
-      </>,
-    );
-    const button = screen.getByRole('button', { name: 'Save' });
-    button.focus();
-    expect(button).toHaveFocus();
+    [
+      'an error toast',
+      {
+        title: 'Could not save',
+        priority: 'high' as const,
+        timeout: 0,
+        data: { variant: 'destructive' as const },
+      },
+    ],
+  ])(
+    '%s does not steal focus and stays keyboard reachable, named by its content',
+    async (_name, options) => {
+      render(
+        <>
+          <button type="button">Save</button>
+          <Toaster />
+        </>,
+      );
+      const button = screen.getByRole('button', { name: 'Save' });
+      button.focus();
+      expect(button).toHaveFocus();
 
-    act(() => {
-      toast(options);
-    });
-    await screen.findAllByText(options.title);
+      act(() => {
+        toast(options);
+      });
+      await screen.findAllByText(options.title);
 
-    expect(button).toHaveFocus();
-    const [root] = toastRoots();
-    expect(root).toHaveAttribute('tabindex', '0');
-    const labelledBy = root!.getAttribute('aria-labelledby');
-    expect(labelledBy).toBeTruthy();
-    expect(document.getElementById(labelledBy!)).toHaveTextContent(options.title);
-  });
+      expect(button).toHaveFocus();
+      const [root] = toastRoots();
+      expect(root).toHaveAttribute('tabindex', '0');
+      const labelledBy = root!.getAttribute('aria-labelledby');
+      expect(labelledBy).toBeTruthy();
+      expect(document.getElementById(labelledBy!)).toHaveTextContent(options.title);
+    },
+  );
 });

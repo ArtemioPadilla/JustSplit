@@ -89,7 +89,8 @@ function money(amount: number, currency: string, locale: string): string {
 
 /** A suggested payment: in the debt's own currency when it has one (ADR 0021), else the display currency. */
 function suggestionMoney(s: PairwiseSuggestion, currency: string, locale: string): string {
-  if (!s.native || s.native.currency.toUpperCase() === currency.toUpperCase()) return money(s.amount, currency, locale);
+  if (!s.native || s.native.currency.toUpperCase() === currency.toUpperCase())
+    return money(s.amount, currency, locale);
   return `${money(s.native.amount, s.native.currency, locale)} (about ${money(s.amount, currency, locale)})`;
 }
 
@@ -98,15 +99,21 @@ function toDate(value: DateInput): Date {
 }
 
 function dateLabel(asOf: DateInput, { locale, timeZone }: FormatOptions): string {
-  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone }).format(
-    toDate(asOf),
-  );
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone,
+  }).format(toDate(asOf));
 }
 
 function timeLabel(asOf: DateInput, { locale, timeZone }: FormatOptions): string {
-  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(
-    toDate(asOf),
-  );
+  return new Intl.DateTimeFormat(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone,
+  }).format(toDate(asOf));
 }
 
 export function buildScopeSummary(input: ScopeSummaryInput): string {
@@ -130,24 +137,37 @@ export function buildScopeSummary(input: ScopeSummaryInput): string {
     out.push('Suggested payments:');
     for (const s of input.suggestions) {
       if (s.amount < BALANCE_TOLERANCE) continue;
-      out.push(`• ${nameOf(s.fromUser)} → ${nameOf(s.toUser)}: ${suggestionMoney(s, currency, locale)}`);
+      out.push(
+        `• ${nameOf(s.fromUser)} → ${nameOf(s.toUser)}: ${suggestionMoney(s, currency, locale)}`,
+      );
     }
     out.push('');
     const parts = [
-      ...owed.map((e) => `${nameOf(e.userId)} +${money(e.amount, currency, locale).replace(` ${currency}`, '')}`),
-      ...owes.map((e) => `${nameOf(e.userId)} ${MINUS}${money(e.amount, currency, locale).replace(` ${currency}`, '')}`),
+      ...owed.map(
+        (e) =>
+          `${nameOf(e.userId)} +${money(e.amount, currency, locale).replace(` ${currency}`, '')}`,
+      ),
+      ...owes.map(
+        (e) =>
+          `${nameOf(e.userId)} ${MINUS}${money(e.amount, currency, locale).replace(` ${currency}`, '')}`,
+      ),
     ];
     out.push(`Balances: ${parts.join(' · ')}`);
-    out.push(`Amounts converted to ${currency} at the day's rates; settled payments already subtracted.`);
+    out.push(
+      `Amounts converted to ${currency} at the day's rates; settled payments already subtracted.`,
+    );
   }
 
   const expenses = input.includeExpenses ?? [];
   if (expenses.length > 0) {
     out.push('', 'Expenses:');
     for (const e of expenses.slice(0, MAX_EXPENSE_LINES)) {
-      out.push(`• ${e.description}: ${money(e.amount, e.currency, locale)}, paid by ${nameOf(e.paidBy)}`);
+      out.push(
+        `• ${e.description}: ${money(e.amount, e.currency, locale)}, paid by ${nameOf(e.paidBy)}`,
+      );
     }
-    if (expenses.length > MAX_EXPENSE_LINES) out.push(`…and ${expenses.length - MAX_EXPENSE_LINES} more`);
+    if (expenses.length > MAX_EXPENSE_LINES)
+      out.push(`…and ${expenses.length - MAX_EXPENSE_LINES} more`);
   }
 
   if (input.partial) out.push('', 'Based on the expenses shared with me.');

@@ -20,7 +20,12 @@ function RealDialog({ title, defaultOpen }: ImplProps) {
   const [open, setOpen] = React.useState(defaultOpen ?? false);
   return (
     <>
-      <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
         Open real
       </button>
       {open && (
@@ -70,7 +75,10 @@ describe('LazyDialog (B19b)', () => {
 
   it.each([
     ['hovering', (user: ReturnType<typeof userEvent.setup>, el: HTMLElement) => user.hover(el)],
-    ['focusing', (_user: ReturnType<typeof userEvent.setup>, el: HTMLElement) => act(() => el.focus())],
+    [
+      'focusing',
+      (_user: ReturnType<typeof userEvent.setup>, el: HTMLElement) => act(() => el.focus()),
+    ],
   ])('warms the chunk when %s the trigger, without opening anything', async (_name, act_) => {
     const { load } = setup();
     await act_(userEvent.setup(), screen.getByRole('button', { name: 'Do the thing to Beto' }));
@@ -97,7 +105,10 @@ describe('LazyDialog (B19b)', () => {
 
     await resolve();
     expect(await screen.findByRole('dialog', { name: 'Confirm it' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Open real' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Open real' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
   });
 
   it('a chunk that was already warm opens on the click with nothing to wait for', async () => {
@@ -125,7 +136,12 @@ describe('LazyDialog (B19b)', () => {
     const user = userEvent.setup();
     const load = vi.fn(() => Promise.resolve({ default: RealDialog }));
     render(
-      <LazyDialog impl={React.lazy(load)} load={load} implProps={{ title: 'x' }} triggerProps={{ disabled: true, 'aria-label': 'Nope' }}>
+      <LazyDialog
+        impl={React.lazy(load)}
+        load={load}
+        implProps={{ title: 'x' }}
+        triggerProps={{ disabled: true, 'aria-label': 'Nope' }}
+      >
         Nope
       </LazyDialog>,
     );
@@ -149,7 +165,11 @@ describe('LazyDialog — blocked trigger (B19c)', () => {
           impl={Impl}
           load={load}
           implProps={{ title: 'Confirm it' }}
-          triggerProps={{ 'aria-label': 'Do the thing', 'aria-disabled': true, 'aria-describedby': 'why' }}
+          triggerProps={{
+            'aria-label': 'Do the thing',
+            'aria-disabled': true,
+            'aria-describedby': 'why',
+          }}
         >
           Do it
         </LazyDialog>

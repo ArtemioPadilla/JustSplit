@@ -47,8 +47,5 @@ export function jsonLd(obj: unknown, space?: string | number): string {
   // JSON.stringify never produces undefined for a non-undefined obj, but we
   // guard anyway to keep the return type consistently string.
   if (raw === undefined) return 'null';
-  return raw
-    .replace(/</g, '\\u003c')
-    .replace(/>/g, '\\u003e')
-    .replace(/&/g, '\\u0026');
+  return raw.replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
 }

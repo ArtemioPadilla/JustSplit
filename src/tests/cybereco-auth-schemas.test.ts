@@ -23,7 +23,10 @@ import { astroVite } from './bundle';
 const MOD = pathToFileURL(resolve(__dirname, '../../build.config.mjs')).href;
 type Cfg = {
   annotateAuthSchemas: (code: string) => string;
-  pureCyberEcoAuthSchemas: () => { name: string; transform: (code: string, id: string) => { code: string } | null };
+  pureCyberEcoAuthSchemas: () => {
+    name: string;
+    transform: (code: string, id: string) => { code: string } | null;
+  };
 };
 const cfg = async () => (await import(/* @vite-ignore */ MOD)) as Cfg;
 
@@ -64,9 +67,15 @@ describe('annotateAuthSchemas', () => {
     const { pureCyberEcoAuthSchemas } = await cfg();
     const plugin = pureCyberEcoAuthSchemas();
     const src = readFileSync(PKG, 'utf8');
-    expect(plugin.transform(src, '/repo/node_modules/@cyber-eco/auth/dist/index.mjs')?.code).toContain('/* @__PURE__ */ z.');
-    expect(plugin.transform(src, '/repo/node_modules/@cyber-eco/auth/dist/index.mjs?v=1')?.code).toContain('/* @__PURE__ */ z.');
-    expect(plugin.transform(src, '/repo/node_modules/@cyber-eco/supabase/dist/index.mjs')).toBeNull();
+    expect(
+      plugin.transform(src, '/repo/node_modules/@cyber-eco/auth/dist/index.mjs')?.code,
+    ).toContain('/* @__PURE__ */ z.');
+    expect(
+      plugin.transform(src, '/repo/node_modules/@cyber-eco/auth/dist/index.mjs?v=1')?.code,
+    ).toContain('/* @__PURE__ */ z.');
+    expect(
+      plugin.transform(src, '/repo/node_modules/@cyber-eco/supabase/dist/index.mjs'),
+    ).toBeNull();
     expect(plugin.transform(src, '/repo/src/lib/auth-context.ts')).toBeNull();
   });
 });
@@ -86,7 +95,10 @@ describe('bundling @cyber-eco/auth (what every app page loads through AuthIsland
           name: 'entry',
           resolveId: (id) => (id === entry ? id : null),
           // The exact call src/lib/auth-context.ts makes.
-          load: (id) => (id === entry ? `import { createAuthContext } from '@cyber-eco/auth'; globalThis.__ctx = createAuthContext();` : null),
+          load: (id) =>
+            id === entry
+              ? `import { createAuthContext } from '@cyber-eco/auth'; globalThis.__ctx = createAuthContext();`
+              : null,
         },
         ...(withPlugin ? [pureCyberEcoAuthSchemas() as never] : []),
       ],

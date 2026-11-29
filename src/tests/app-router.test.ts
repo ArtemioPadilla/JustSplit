@@ -35,7 +35,14 @@ describe('404 app shell (spec D2)', () => {
   it('every dynamic route family is routed by the matcher', () => {
     const families = DYNAMIC_ROUTES.map((r) => `/${r.prefix.join('/')}/:id`).sort();
     expect(families).toEqual(
-      ['/events/:id', '/events/edit/:id', '/expenses/:id', '/expenses/edit/:id', '/friends/:id', '/groups/:id'].sort(),
+      [
+        '/events/:id',
+        '/events/edit/:id',
+        '/expenses/:id',
+        '/expenses/edit/:id',
+        '/friends/:id',
+        '/groups/:id',
+      ].sort(),
     );
   });
 
@@ -46,15 +53,18 @@ describe('404 app shell (spec D2)', () => {
 });
 
 describe('redirect pages', () => {
-  it.each(['expenses', 'events', 'groups'])('/%s redirects to its list page through withBase()', (family) => {
-    const page = `src/pages/${family}/index.astro`;
-    expect(existsSync(resolve(ROOT, page)), page).toBe(true);
-    const src = read(page);
-    expect(src).toMatch(new RegExp(`withBase\\(['"]/${family}/list/?['"]\\)`));
-    expect(src).toMatch(/http-equiv="refresh"/);
-    expect(src).toMatch(/location\.replace/);
-    expect(src).toMatch(/noindex/);
-  });
+  it.each(['expenses', 'events', 'groups'])(
+    '/%s redirects to its list page through withBase()',
+    (family) => {
+      const page = `src/pages/${family}/index.astro`;
+      expect(existsSync(resolve(ROOT, page)), page).toBe(true);
+      const src = read(page);
+      expect(src).toMatch(new RegExp(`withBase\\(['"]/${family}/list/?['"]\\)`));
+      expect(src).toMatch(/http-equiv="refresh"/);
+      expect(src).toMatch(/location\.replace/);
+      expect(src).toMatch(/noindex/);
+    },
+  );
 });
 
 describe('Supabase auth path', () => {

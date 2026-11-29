@@ -132,7 +132,7 @@ describe('ExpenseSplitter', () => {
     expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
   });
 
-  it('calls onSharesChange with the updated share when a participant\'s amount is edited', async () => {
+  it("calls onSharesChange with the updated share when a participant's amount is edited", async () => {
     const onSharesChange = vi.fn();
     const user = userEvent.setup();
     // A stateful wrapper — a real controlled <input> needs the parent to

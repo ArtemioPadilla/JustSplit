@@ -41,7 +41,11 @@ describe('ReceiptGallery', () => {
     await user.click(screen.getByRole('button', { name: /receipt 1/i }));
 
     await waitFor(() => expect(signedUrl).toHaveBeenCalledWith('expenses/e1/a.jpg'));
-    expect(openSpy).toHaveBeenCalledWith('https://signed.example/receipt.jpg', '_blank', 'noopener,noreferrer');
+    expect(openSpy).toHaveBeenCalledWith(
+      'https://signed.example/receipt.jpg',
+      '_blank',
+      'noopener,noreferrer',
+    );
   });
 
   it('shows a generic error toast (never a raw error) if the signed URL cannot be resolved', async () => {
