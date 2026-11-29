@@ -4,6 +4,8 @@
 // supplies only a validated handle, never a URL, so a "pay me" link can never be
 // turned into a phishing link. "other" is free text and is never linkified.
 
+import { decimalsFor, MAX_AMOUNT } from './currency';
+
 export type PaymentKind =
   'paypal' | 'revolut' | 'wise' | 'venmo' | 'monzo' | 'iban' | 'clabe' | 'pix' | 'upi' | 'other';
 
@@ -12,7 +14,7 @@ export type PaymentValidation = { ok: true; normalized: string } | { ok: false; 
 /** Link inputs are already normalized and validated by the time a builder runs. */
 type LinkInput = {
   readonly value: string;
-  /** Amount with exactly two decimals, e.g. "112.50". */
+  /** Amount in the currency's own decimals (ADR 0020), e.g. "112.50" or "1500" for JPY. */
   readonly amount: string;
   /** Upper-case ISO 4217 code. */
   readonly currency: string;
@@ -218,10 +220,13 @@ export function payLink(
   if (!entry.buildLink) return null;
   const checked = entry.validate(value);
   if (!checked.ok) return null;
-  if (!Number.isFinite(amount) || amount <= 0) return null;
+  if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_AMOUNT) return null;
   const cur = currency.trim().toUpperCase();
   if (!/^[A-Z]{3}$/.test(cur)) return null;
-  return entry.buildLink({ value: checked.normalized, amount: amount.toFixed(2), currency: cur });
+  // The currency's smallest unit (B21c): whole yen and won, cents elsewhere. Below one unit there is nothing to pay.
+  const text = amount.toFixed(decimalsFor(cur));
+  if (Number(text) <= 0) return null;
+  return entry.buildLink({ value: checked.normalized, amount: text, currency: cur });
 }
 
 export function formatForDisplay(kind: PaymentKind, value: string): string {
