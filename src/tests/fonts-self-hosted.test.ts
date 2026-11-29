@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fallbackFaces, readMetrics } from '../../scripts/font-fallbacks.mjs';
+import { assetsInlineLimit } from '../../build.config.mjs';
 
 /**
  * B21m (Inceptor #327): the layout loaded Fraunces, Hanken Grotesk and JetBrains Mono from
@@ -97,5 +98,22 @@ describe('self-hosted fonts: CSP, offline and privacy', () => {
   it('declares the three packages as dependencies', () => {
     const deps = JSON.parse(read('package.json')).dependencies;
     for (const pkg of PACKAGES) expect(deps[pkg], pkg).toBeTruthy();
+  });
+});
+
+describe('font files are never inlined as data: URIs', () => {
+  // Vite inlines assets under 4 kB as data: URIs, and some fontsource subsets are that small.
+  // The enforced CSP says font-src 'self', so a data: font is blocked and its glyphs fall back
+  // (caught by the live smoke in CI on PR #73). Fonts are always emitted as files instead.
+  it('assetsInlineLimit refuses every font format and leaves other assets to the default', () => {
+    for (const file of ['/x/fraunces-latin-wght-normal.woff2', 'a.woff', 'b.ttf', 'c.otf', 'd.eot']) {
+      expect(assetsInlineLimit(file), file).toBe(false);
+    }
+    for (const file of ['icon.svg', 'logo.png', 'chunk.js']) expect(assetsInlineLimit(file), file).toBeUndefined();
+  });
+
+  it('astro.config.mjs passes it to the Vite build', () => {
+    const config = read('astro.config.mjs');
+    expect(config).toMatch(/assetsInlineLimit/);
   });
 });

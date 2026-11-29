@@ -201,6 +201,14 @@ if (existsSync(headersPath)) {
   for (const path of ['/', '/sw.js', '/manifest.webmanifest']) {
     need(headersFor(rules, path)['cache-control'] === 'no-cache', `${headersPath}: ${path} is not no-cache`);
   }
+  // A data: font would be blocked unless font-src allows data: (B21m: Vite inlines small
+  // woff2 subsets unless build.config.mjs's assetsInlineLimit refuses them).
+  const fontSrc = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('font-src ')) ?? '';
+  if (!/\bdata:/.test(fontSrc)) {
+    const css = readdirSync('dist/_astro').filter((f) => f.endsWith('.css'));
+    const inlined = css.filter((f) => /url\(\s*["']?data:font\//.test(readFileSync(join('dist/_astro', f), 'utf8')));
+    need(inlined.length === 0, `${inlined.length} stylesheet(s) inline a data: font that font-src blocks: ${inlined.join(', ')}`);
+  }
   const project = supabaseOrigins(process.env.PUBLIC_SUPABASE_URL);
   if (project) need(csp.includes(project.http) && csp.includes(project.ws), `${headersPath}: connect-src does not name the configured Supabase project`);
 }
