@@ -32,15 +32,19 @@ Order matters where a step says so; otherwise they can run in parallel.
 
 ### P0 [A] The in-flight audit fixes are merged
 
-The B21 audit packages that touch `src/`, `db/` and `package.json` are merged into `inceptor`. Nothing in this
-runbook changes application code.
-**Check:** no open PR targets `inceptor` except the cleanup PR (P6):
-`gh api "repos/ArtemioPadilla/JustSplit/pulls?state=open&base=inceptor" --jq '.[].number'`.
+The B21a–B21l audit packages that touch `src/`, `db/` and `package.json` are merged into `inceptor`. Nothing in
+this runbook changes application code. **Done 2026-11-29:** they were squash-merged as #72 (`180bc67`), with
+ADRs 0017–0022 and migration `20260928000018_db_integrity`, which P3 must apply (see P1).
+**Check:** no open PR into `inceptor` changes `src/`, `db/` or `package.json` for the launch, except the cleanup
+PR (P6). Track F drafts (specs, proposed ADRs, pure domain modules) may stay open: they are post-cutover work and
+nothing in the cutover depends on them, but none is merged during C0–C8:
+`gh api "repos/ArtemioPadilla/JustSplit/pulls?state=open&base=inceptor" --jq '.[] | "\(.number) \(.head.ref)"'`.
 
 ### P1 [A] `inceptor` is green
 
 **Check:** the preflight rows `github.ci.inceptor.Build & Check` and `…RLS & contract (supabase start)` are PASS.
-If an audit package added migrations, run P3's `db-migrate` again.
+B21a added `db/migrations/20260928000018_db_integrity.sql`: if P3 already ran before #72 merged, run its
+`db-migrate` again (and `db:audit`) so the hosted project has it.
 
 ### P2 [O] Cloudflare, GitHub secrets and variables, DNS (SETUP.md §4 "B20a")
 
