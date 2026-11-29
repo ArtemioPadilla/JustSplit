@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useStore } from '@nanostores/react';
 import { RouteGuard } from '@/lib/route-guard';
 import { withBase } from '@/lib/href';
-import { JUSTSPLIT_QUERY_IDB_KEY } from '@/lib/queryClient';
+import { queryCacheKeyForUser } from '@/lib/query-cache-key';
 import { $authReady, $profile, $user, toGuardUser } from '@/stores/auth';
 import { Skeleton } from '@/components/ui/skeleton';
 import QueryProvider from './QueryProvider';
@@ -54,7 +54,7 @@ export default function AuthGate({ allow = ['user'], fallback = null, children }
 
   return (
     <RouteGuard user={toGuardUser(user, profile)} allow={allow} fallback={fallback}>
-      <QueryProvider idbKey={JUSTSPLIT_QUERY_IDB_KEY}>{children}</QueryProvider>
+      <QueryProvider idbKey={queryCacheKeyForUser(user.uid)}>{children}</QueryProvider>
     </RouteGuard>
   );
 }

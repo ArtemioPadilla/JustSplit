@@ -5,7 +5,7 @@ import { authAdapter, profileStore } from '@/lib/data/adapter';
 import { SupabaseDisabledError, signInWithOAuthRedirect, waitForSession } from '@/lib/data/client';
 import { safeNext, withBase } from '@/lib/href';
 import { assertOnline } from '@/lib/offline-write';
-import { clearPersistedQueryCache } from '@/lib/query-cache-key';
+import { clearAuthLogTraces, clearPersistedQueryCache, clearSupabaseSessionTokens } from '@/lib/query-cache-key';
 
 /**
  * Cross-island session state (plan B4, spec D3: Nano Stores, never React
@@ -50,16 +50,27 @@ export async function signUp(email: string, password: string, displayName: strin
 }
 
 /**
- * Signs out, then clears the persisted Query cache (ADR 0004: the idb-stored
- * cache is a copy of this user's groups/expenses/settlements — it must not
- * linger for the next person to use this device).
+ * Signs out and clears this device's copy of the user's data (ADR 0004: the
+ * idb-stored cache is a copy of their groups/expenses/settlements — it must
+ * not linger for the next person to use this device). The wipe runs whether or
+ * not the network sign-out succeeds (plan B21b): offline, the server call
+ * throws, and without this the previous user's cache would stay on the device.
+ * When it fails, the local tokens are removed instead, so this browser is
+ * signed out either way; the server-side session simply expires on its own.
  */
 export async function signOut(): Promise<void> {
-  await requireAuthAdapter().signOut();
-  // The wipe comes from the tiny key module (idb-keyval only), never the Query
-  // client chunk: that chunk is lazy on /auth/* and could fail to load AFTER the
-  // session is gone, leaving the signed-out user's cache on the device (plan B19).
-  await clearPersistedQueryCache();
+  try {
+    await requireAuthAdapter().signOut();
+  } catch (error) {
+    if (error instanceof SupabaseDisabledError) throw error;
+    clearSupabaseSessionTokens();
+  } finally {
+    clearAuthLogTraces();
+    // The wipe comes from the tiny key module (idb-keyval only), never the Query
+    // client chunk: that chunk is lazy on /auth/* and could fail to load AFTER the
+    // session is gone, leaving the signed-out user's cache on the device (plan B19).
+    await clearPersistedQueryCache();
+  }
 }
 
 export async function resetPassword(email: string): Promise<void> {
