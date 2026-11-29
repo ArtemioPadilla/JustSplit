@@ -3225,6 +3225,21 @@ sharp, esbuild) that no 5.x release fixes. Read the Astro 6 and 7 upgrade guides
       layout script), far under their 40 kB budget.
 - [x] Acceptance: `npm run check`, `check:a11y`, `check:offline`, `test:rls`, `test:contract:live` and `test:live` pass.
 
+### B21p. Enforce Prettier across the repo (`tdd-tier:strict`; formatting and gate, `Tdd-Red-Verified: inline`)
+Audit finding #44: `prettier --check .` flagged ~490 files and `format:check` was in neither `npm run check` nor CI.
+- [x] **Ignore list** (`.prettierignore`): generated output (`dist*/`, `coverage/`, `.astro/`, `reports/`), `package-lock.json`,
+      `vendor/` tarballs, `public/` (SVG icons stay byte-identical for `render-icons` and `app-icons` tests), `design/`,
+      `docs/design/sketches/`, `db/migrations/` and `supabase/migrations/` (SQL, no parser), `docs/superpowers/`
+      (plan and spec are read by tests and agents), and `SiteHeader.astro` (prettier-plugin-astro cannot parse a
+      `<script is:inline>` nested in a JSX expression; the script is CSP-hashed, so it stays hand-formatted).
+- [x] **Style unchanged**: `.prettierrc.json` untouched (markdown keeps `proseWrap: "preserve"`). 550 files formatted in one
+      mechanical commit, listed in `.git-blame-ignore-revs` (`git config blame.ignoreRevsFile .git-blame-ignore-revs`).
+      Two spots were not idempotent (a comment between `?:` branches in `data-table.tsx` migrated on each pass) and were
+      fixed by hand.
+- [x] **Gate**: `format:check` joined the parallel group of `npm run check` next to `lint`, so `ci.yml`, `ship.sh` and
+      centinela enforce it; `src/tests/format-check-gate.test.ts` pins it.
+- [x] Acceptance: `npm run check`, `check:a11y` and `check:offline` pass after formatting; `npm run icons` leaves the tree clean.
+
 ### B20. Cutover PR `inceptor → main` and Firebase deletion (`risk:high`)
 Amended 2026-10-03 by the owner decisions recorded in B20a / [ADR 0016](../../decisions/0016-cloudflare-pages-at-split-cybere-co.md):
 production is Cloudflare Pages at `https://split.cybere.co`; the Firebase project is **deleted with no
