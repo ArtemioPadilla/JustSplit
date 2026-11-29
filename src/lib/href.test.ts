@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { safeNext } from './href';
+import { safeNext, signInHrefFor } from './href';
 
 /**
  * `safeNext` guards the auth `?next=` redirect target (plan B4). With
@@ -41,4 +41,17 @@ describe('safeNext (plan B4, spec D2)', () => {
       expect(safeNext(`/${family}/123`)).toBe(`/${family}/123`);
     },
   );
+});
+
+describe('signInHrefFor (plan B21b: a deep link survives the sign-in redirect)', () => {
+  it('carries a validated destination through ?next=', () => {
+    expect(signInHrefFor('/groups/seed-group-casa/', '')).toBe('/auth/signin/?next=%2Fgroups%2Fseed-group-casa%2F');
+    expect(signInHrefFor('/expenses/new/', '?group=g1')).toBe('/auth/signin/?next=%2Fexpenses%2Fnew%2F%3Fgroup%3Dg1');
+  });
+
+  it('drops a destination safeNext would reject, and the bare root', () => {
+    expect(signInHrefFor('/', '')).toBe('/auth/signin/');
+    expect(signInHrefFor('/admin/', '')).toBe('/auth/signin/');
+    expect(signInHrefFor('/groups/a b/', '')).toBe('/auth/signin/');
+  });
 });

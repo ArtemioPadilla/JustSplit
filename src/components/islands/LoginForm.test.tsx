@@ -78,6 +78,21 @@ describe('LoginForm — happy path', () => {
   });
 });
 
+describe('LoginForm — expired session notice (plan B21b)', () => {
+  it('tells the person why they are here, once, when their session expired', () => {
+    sessionStorage.setItem('justsplit:auth:expired', '1');
+    render(<LoginForm />);
+    expect(screen.getByRole('status')).toHaveTextContent(/session expired/i);
+    expect(sessionStorage.getItem('justsplit:auth:expired')).toBeNull();
+  });
+
+  it('shows no notice on an ordinary visit', () => {
+    sessionStorage.clear();
+    render(<LoginForm />);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+});
+
 describe('LoginForm — honest failures (plan B21b)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
