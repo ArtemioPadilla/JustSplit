@@ -1,4 +1,4 @@
-# 0021 — Session hygiene: the cache belongs to one user, and a dead session sends you back to sign in
+# 0019 — Session hygiene: the cache belongs to one user, and a dead session sends you back to sign in
 
 ## Status
 
