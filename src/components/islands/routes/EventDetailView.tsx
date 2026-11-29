@@ -96,7 +96,7 @@ function EventDetailContent({ id }: { id: string }) {
   }
 
   if (!eventQuery.data) {
-    return <NotFoundView />;
+    return <NotFoundView resource="event" />;
   }
 
   return <EventDetailLoaded event={eventQuery.data} />;

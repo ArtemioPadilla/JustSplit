@@ -1,7 +1,7 @@
 // @vitest-environment node
 import type { RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { admin, cast, createActor, eventRow, expenseRow, groupRow, seed, uuid, type Actor } from './fixtures';
+import { admin, cast, createActor, eventRow, expenseRow, groupRow, membersFor, seed, uuid, type Actor } from './fixtures';
 
 /**
  * Plan B2d migration C (ADR 0013): Realtime delivers INSERT/UPDATE per
@@ -92,7 +92,7 @@ beforeAll(async () => {
   }
 
   // D leaves the group: a later group expense must not reach them.
-  const removed = await admin.from('expense_groups').update({ member_ids: [A.id] }).eq('id', group.id);
+  const removed = await admin.from('expense_groups').update({ member_ids: [A.id], members: membersFor(A) }).eq('id', group.id);
   if (removed.error) throw removed.error;
   const later = await admin.from('expenses').insert(rows.afterRemoval!);
   if (later.error) throw later.error;

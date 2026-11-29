@@ -4,7 +4,7 @@ import react from '@astrojs/react';
 import AstroPWA from '@vite-pwa/astro';
 import sitemap from '@astrojs/sitemap';
 // Single-sourced canonical origin — see site.config.mjs for the rationale.
-import { SITE_ORIGIN } from './site.config.mjs';
+import { SITE_ORIGIN, sitemapFilter } from './site.config.mjs';
 import { manualChunks, pureCyberEcoAuthSchemas } from './build.config.mjs';
 import { pwaOptions } from './pwa.config.mjs';
 import { pagesHeaders } from './pages-headers.config.mjs';
@@ -28,9 +28,8 @@ export default defineConfig({
   // /expenses/list and /expenses/list/ (Pages redirects /x to /x/ itself).
   trailingSlash: 'ignore',
   integrations: [
-    sitemap({
-      filter: (page) => !page.includes('/_') && !page.includes('/404') && !page.endsWith('.json'),
-    }),
+    // Marketing pages only (site.config.mjs): the rest is noindex or sits behind sign-in.
+    sitemap({ filter: sitemapFilter }),
     react(),
     // Manifest, offline shell and Workbox rules: pwa.config.mjs (plan B19).
     AstroPWA(pwaOptions(BASE)),

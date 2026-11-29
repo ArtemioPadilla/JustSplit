@@ -6,6 +6,8 @@ export interface UpdateExpenseVars {
   id: string;
   /** A partial patch (spec D9 overflow-merge contract, `repos.expenses.update`'s own doc comment). */
   patch: Partial<Expense>;
+  /** The `updatedAt` the caller loaded; a newer row is refused with `ExpenseConflictError` (plan B21f). */
+  expectedUpdatedAt?: string;
 }
 
 /**
@@ -18,7 +20,8 @@ export interface UpdateExpenseVars {
 export function useUpdateExpense() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, patch }: UpdateExpenseVars) => expensesRepo.update(id, patch),
+    mutationFn: ({ id, patch, expectedUpdatedAt }: UpdateExpenseVars) =>
+      expensesRepo.update(id, patch, expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['expenses'] });
     },

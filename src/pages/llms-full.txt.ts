@@ -1,29 +1,37 @@
 import type { APIRoute } from 'astro';
-import { SITE, REPO_URL } from '@/lib/site-meta';
+import { SITE, SITE_ORIGIN } from '@/lib/site-meta';
+import { withBase } from '@/lib/href';
+import { helpCategories } from '@/lib/help-content';
 
 /**
- * /llms-full.txt — the repo's key documents, listed for one-request ingestion.
- * JustSplit has no docs content collection (Inceptor's version concatenates
- * one); this static list points at the canonical files on GitHub instead.
+ * /llms-full.txt: the product documentation as one file, generated from the
+ * same arrays /help renders (src/lib/help-content.ts), so it cannot drift.
  */
-const DOCS = [
-  ['CLAUDE.md', 'Agent guardrails, stack rules, workflow'],
-  ['SETUP.md', 'Checkout, secrets, workflows, owner-actions log'],
-  ['ROADMAP.md', 'Tracks, milestones, status'],
-  ['docs/INDEX.md', 'Where everything lives'],
-  ['docs/superpowers/specs/2026-09-18-inceptor-migration-design.md', 'Design spec (decisions D1–D10)'],
-  ['docs/superpowers/plans/2026-09-18-inceptor-migration.md', 'Execution plan (one issue per section)'],
-  ['docs/decisions/', 'Architecture decision records'],
-] as const;
-
 export const GET: APIRoute = () => {
-  const body = `# ${SITE.name} — full documentation
+  const url = (path: string) => `${SITE_ORIGIN}${withBase(path)}`;
+  const faq = helpCategories()
+    .map((c) => `### ${c.name}\n\n${c.faqs.map((f) => `**${f.question}**\n${f.answer}`).join('\n\n')}`)
+    .join('\n\n');
+  const body = `# ${SITE.name}: full documentation
 
 > ${SITE.description}
 
-Source: ${REPO_URL} (${SITE.license}).
+## What it does
 
-${DOCS.map(([path, what]) => `- [${path}](${REPO_URL}/blob/main/${path}) — ${what}`).join('\n')}
+- Record shared expenses in any currency; split equally, by percentage or by exact amounts.
+- Organise them in groups (roommates, households) and events (trips, one-off dinners).
+- See who owes whom, simplified to the fewest payments, and record settlements made outside the app (${SITE.name} does not move money).
+- Export expenses to CSV. Works as an installable app and shows your data offline; changes need a connection.
+- Free, with no paid plan. Closed source: all rights reserved.
+
+## Frequently asked questions
+
+${faq}
+
+## Policies
+
+- [Privacy](${url('/privacy')})
+- [Terms](${url('/terms')})
 `;
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 };

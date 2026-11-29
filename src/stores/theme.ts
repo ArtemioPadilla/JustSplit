@@ -17,6 +17,22 @@ export type Theme = 'light' | 'dark';
  */
 export const $theme = atom<Theme>('light');
 
+/** Browser-chrome colours (<meta name="theme-color">): the JustSplit navy, and the
+ *  dark page background. Keep in step with BaseLayout.astro. */
+const THEME_COLOR: Record<Theme, string> = { light: '#124d8c', dark: '#171717' };
+
+/**
+ * An explicit theme choice overrides the OS scheme, so the two media-conditional
+ * theme-color metas BaseLayout emits would disagree with the page. Drop their
+ * `media` and pin the colour of the theme the user picked (B21j).
+ */
+function syncThemeColor(theme: Theme): void {
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+    meta.removeAttribute('media');
+    meta.setAttribute('content', THEME_COLOR[theme]);
+  });
+}
+
 if (typeof document !== 'undefined') {
   onMount($theme, () => {
     // Initialize from the .dark class the inline head script already applied,
@@ -28,6 +44,7 @@ if (typeof document !== 'undefined') {
       const root = document.documentElement;
       if (next === 'dark') root.classList.add('dark');
       else root.classList.remove('dark');
+      syncThemeColor(next);
       try {
         localStorage.setItem('theme', next);
       } catch (_) {

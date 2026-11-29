@@ -12,7 +12,9 @@ import * as groupsRepo from '../repos/groups';
 export function useCreateGroup() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateExpenseGroupInput) => groupsRepo.create(input),
+    // `id` lets a retry after a lost response be the same group (plan B21f).
+    mutationFn: ({ id, ...input }: CreateExpenseGroupInput & { id?: string }) =>
+      groupsRepo.create(input, id ? { id } : {}),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['groups'] });
     },

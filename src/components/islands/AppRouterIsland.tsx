@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { matchRoute, type RouteMatch, type RouteName } from '@/lib/app-routes';
 import { createDisposer } from '@/lib/disposer';
+import { routeTitle } from '@/lib/document-title';
 import { Skeleton } from '@/components/ui/skeleton';
 import ErrorBoundary from './ErrorBoundary';
 import NotFoundView from './routes/NotFoundView';
@@ -31,6 +32,8 @@ const EventEditView = React.lazy(() => import('./routes/EventEditView'));
 function current(): RouteMatch {
   return matchRoute(window.location.pathname, import.meta.env.BASE_URL);
 }
+
+const SessionBridge = React.lazy(() => import('./AuthIsland'));
 
 function RouteFallback() {
   return (
@@ -95,7 +98,24 @@ export default function AppRouterIsland() {
     return d.dispose;
   }, []);
 
-  if (match.name === 'not-found' || !match.id) return <NotFoundView standalone />;
+  // The shell's prerendered title is generic; each route names itself (WCAG 2.4.2).
+  React.useEffect(() => {
+    document.title = routeTitle(match.name);
+  }, [match.name]);
+
+  if (match.name === 'not-found' || !match.id) {
+    // The session loads lazily, after the page: AuthIsland pulls in supabase-js, which a public page must not
+    // load up front (check-auth-bundle). It only feeds the session stores, so the header's account menu shows
+    // who is signed in instead of "Sign in" beside the app nav; it gates nothing and mounts no data provider.
+    return (
+      <>
+        <NotFoundView standalone />
+        <React.Suspense fallback={null}>
+          <SessionBridge whenUnconfigured="children">{null}</SessionBridge>
+        </React.Suspense>
+      </>
+    );
+  }
   const { name, id } = match;
 
   return (

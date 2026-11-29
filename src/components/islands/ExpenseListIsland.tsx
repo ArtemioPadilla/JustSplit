@@ -1,3 +1,5 @@
+import SlowLoadHint from './SlowLoadHint';
+import StaleDataNotice from './StaleDataNotice';
 import * as React from 'react';
 import { PlusIcon } from 'lucide-react';
 import { useStore } from '@nanostores/react';
@@ -26,6 +28,7 @@ import { $user } from '@/stores/auth';
 import AuthGate from './AuthGate';
 import AuthIsland from './AuthIsland';
 import ErrorBoundary from './ErrorBoundary';
+import { PageContainer } from '@/components/ui/page-container';
 
 /** Plan B10: linked from the list's header row, present in every content state (empty, loaded, filtered). */
 function AddExpenseLink() {
@@ -51,7 +54,7 @@ export default function ExpenseListIsland() {
   // Fetch the currency combobox chunk in idle time; the selector below renders after auth and data (B19b).
   useWarmCurrencyCombobox();
   return (
-    <>
+    <PageContainer>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Expenses</h1>
         <AddExpenseLink />
@@ -63,7 +66,7 @@ export default function ExpenseListIsland() {
           </AuthGate>
         </AuthIsland>
       </ErrorBoundary>
-    </>
+    </PageContainer>
   );
 }
 
@@ -96,7 +99,10 @@ function ExpenseListContent() {
   const profilesQuery = useProfiles(participantIds);
   const userNames = React.useMemo(() => names(profilesQuery.data), [profilesQuery.data]);
 
-  const isError = Boolean(expensesQuery.isError || eventsQuery.isError || profilesQuery.isError);
+  // Names are a nicety: a failed profile lookup must not hide rows we already have (B21e), so it
+  // only feeds the stale notice. `isError` from the live hooks already means "failed AND nothing cached".
+  const isError = Boolean(expensesQuery.isError || eventsQuery.isError);
+  const isStale = Boolean(expensesQuery.isStale || eventsQuery.isStale || profilesQuery.isError);
   const isRetrying = Boolean(expensesQuery.isRetrying || eventsQuery.isRetrying || profilesQuery.isFetching);
   function handleRetry() {
     expensesQuery.refetch();
@@ -150,6 +156,7 @@ function ExpenseListContent() {
       <div className="flex flex-col gap-4" aria-busy="true">
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-64 w-full" />
+        <SlowLoadHint />
       </div>
     );
   }
@@ -160,6 +167,7 @@ function ExpenseListContent() {
 
   return (
     <div className="flex flex-col gap-4">
+      {isStale && <StaleDataNotice />}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-wrap items-end gap-4">
           <CurrencySelector value={displayCurrency} onChange={setDisplayCurrency} label="Display currency" id="expense-list-currency" />
@@ -214,7 +222,7 @@ function buildColumns({ names: userNames, events, convert, displayCurrency, show
       accessorKey: 'description',
       header: 'Description',
       cell: ({ row }) => (
-        <a href={withBase(`/expenses/${row.original.id}`)} className="underline underline-offset-2">
+        <a href={withBase(`/expenses/${row.original.id}`)} className="underline underline-offset-2 wrap-anywhere">
           {row.original.description}
         </a>
       ),

@@ -22,6 +22,7 @@ import { notifyError, notifySuccess } from '@/stores/notifications';
 import AuthGate from './AuthGate';
 import AuthIsland from './AuthIsland';
 import ErrorBoundary from './ErrorBoundary';
+import { PageContainer } from '@/components/ui/page-container';
 
 type PersonRow = { id: string; name: string | null; avatarUrl: string | null };
 
@@ -39,7 +40,7 @@ function byId(rows: PersonRow[] | undefined): Record<string, PersonRow> {
  */
 export default function FriendsIsland() {
   return (
-    <>
+    <PageContainer>
       <h1 className="mb-6 font-display text-2xl font-semibold tracking-tight text-foreground">Friends</h1>
       <ErrorBoundary name="FriendsIsland">
         <AuthIsland>
@@ -48,7 +49,7 @@ export default function FriendsIsland() {
           </AuthGate>
         </AuthIsland>
       </ErrorBoundary>
-    </>
+    </PageContainer>
   );
 }
 
@@ -246,7 +247,7 @@ function FriendRow({ friendship, person, otherId, write }: RowProps) {
   const name = person?.name ?? 'Unknown';
   return (
     <li className="flex items-center justify-between gap-4 rounded-md border border-border px-4 py-3">
-      <a href={withBase(`/friends/${otherId}`)} className="flex items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={name}>
+      <a href={withBase(`/friends/${otherId}`)} className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring" aria-label={name}>
         <PersonBadge person={person ?? { id: otherId, name: null, avatarUrl: null }} />
       </a>
       <RemoveFriendDialog friendshipId={friendship.id} name={name} write={write} />

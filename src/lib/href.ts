@@ -55,3 +55,18 @@ export function safeNext(next: string | null | undefined): string {
   if (!firstSegment || !NEXT_ROUTE_FAMILIES.has(firstSegment)) return '/';
   return next;
 }
+
+/**
+ * Where a signed-out visitor on `pathname + search` should go to sign in, with
+ * that page carried as a validated `?next=` so the link a friend sent still
+ * works after signing in (plan B21b). Works from the real location: the base
+ * path is stripped first, because `safeNext` and the sign-in forms speak in
+ * app paths (the forms add `withBase()` back).
+ */
+export function signInHrefFor(pathname: string, search: string): string {
+  const base = withBase('').replace(/\/$/, '');
+  const appPath = base && pathname.startsWith(base) ? pathname.slice(base.length) || '/' : pathname;
+  const next = safeNext(`${appPath}${search}`);
+  const signIn = withBase('/auth/signin/');
+  return next === '/' ? signIn : `${signIn}?next=${encodeURIComponent(next)}`;
+}

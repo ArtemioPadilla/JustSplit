@@ -20,7 +20,22 @@ export function ExpenseDistribution({ data, currency }: ExpenseDistributionProps
     return <EmptyState title="No expense data available" description="Categorized spending will show up here." />;
   }
 
-  const donutData: DonutDatum[] = data.map((slice) => ({ name: slice.category, value: slice.total }));
+  const label = (category: string) => category.charAt(0).toUpperCase() + category.slice(1);
+
+  // One slice is a full ring that says nothing a sentence does not.
+  if (data.length === 1) {
+    const only = data[0];
+    return (
+      <div className="flex flex-col gap-3">
+        <h2 className="text-base font-semibold text-foreground">Expense distribution</h2>
+        <p className="text-sm text-muted-foreground">
+          All your spending is in {label(only.category)}: {formatCurrency(only.total, currency)}.
+        </p>
+      </div>
+    );
+  }
+
+  const donutData: DonutDatum[] = data.map((slice) => ({ name: label(slice.category), value: slice.total }));
 
   return (
     <div className="flex flex-col gap-3">
@@ -39,7 +54,7 @@ export function ExpenseDistribution({ data, currency }: ExpenseDistributionProps
         <tbody>
           {data.map((slice) => (
             <tr key={slice.category}>
-              <td>{slice.category}</td>
+              <td>{label(slice.category)}</td>
               <td>{formatCurrency(slice.total, currency)}</td>
               <td>{formatPercentage(slice.percentage)}</td>
             </tr>
