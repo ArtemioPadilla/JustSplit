@@ -458,7 +458,7 @@ describe('runPreflight', () => {
     expect(byId(rows, 'github.ci.inceptor.Deploy / Cloudflare Pages')?.detail).toMatch(/SKIPPED/);
     expect(statusOf(rows, 'dns.split.cybere.co')).toBe('FAIL');
     expect(statusOf(rows, 'dns.justsplit.cybere.co')).toBe('FAIL');
-    expect(byId(rows, 'http.preview')?.detail).toBe('ENOTFOUND');
+    expect(byId(rows, 'http.preview')).toMatchObject({ detail: 'ENOTFOUND', step: 'P4' });
     expect(statusOf(rows, 'github.main.protection')).toBe('WARN');
     expect(statusOf(rows, 'github.tag')).toBe('WARN');
     expect(byId(rows, 'github.open-prs')?.detail).toContain('#1, #50');
