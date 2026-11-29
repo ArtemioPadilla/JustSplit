@@ -208,10 +208,7 @@ describe('dueItems', () => {
       { templateId: 'other', period: '2026-12' },
       { period: '2026-10' },
     ];
-    expect(dueItems([tpl()], expenses, today).map((d) => d.period)).toEqual([
-      '2026-10',
-      '2026-12',
-    ]);
+    expect(dueItems([tpl()], expenses, today).map((d) => d.period)).toEqual(['2026-10', '2026-12']);
   });
 
   it('does not dump old debt after a long pause', () => {
