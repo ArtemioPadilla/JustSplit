@@ -7,6 +7,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { decimalsFor } from '@/domain/currency';
 import { formatCalendarDate } from '@/domain/dates';
 import { round2 } from '@/domain/ledger';
 import { exceedsOwed } from '@/domain/settlements';
@@ -48,7 +49,12 @@ export default function RecordPaymentForm({ suggestion, displayCurrency, viewerI
   const form = useForm<RecordPaymentFormValues>({
     resolver: zodResolver(RecordPaymentFormSchema),
     // Today, as the user's own calendar date (never `toISOString()`, which is UTC).
-    defaultValues: { amount: (native?.amount ?? owed).toFixed(2), currency: native?.currency ?? displayCurrency, date: formatCalendarDate(new Date()) },
+    // Written in the currency's own unit (B21c): whole yen/won for JPY/KRW, so the pre-fill saves without editing.
+    defaultValues: {
+      amount: (native?.amount ?? owed).toFixed(decimalsFor(native?.currency ?? displayCurrency)),
+      currency: native?.currency ?? displayCurrency,
+      date: formatCalendarDate(new Date()),
+    },
   });
 
   const amountText = useWatch({ control: form.control, name: 'amount' });
