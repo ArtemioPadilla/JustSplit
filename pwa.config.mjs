@@ -123,7 +123,17 @@ export function pwaOptions(base) {
       // out of every install (app-icons.test.ts also forbids it in public/).
       // showcase/ is the developer component gallery: no user needs it offline, and its
       // page was downloaded (twice, with the alias) by every install (B21k).
-      globIgnores: ['icons/logo-maskable.svg', 'images/**', 'showcase/**'],
+      //
+      // Fonts (B21m): the UI is English, so only the `latin` and `latin-ext` woff2 subsets of the
+      // self-hosted @fontsource-variable families are precached. The other subsets (vietnamese,
+      // cyrillic[-ext], greek[-ext]) stay online-only: the browser fetches one through unicode-range
+      // when such a character appears, and until then the fallback face renders it.
+      globIgnores: [
+        'icons/logo-maskable.svg',
+        'images/**',
+        'showcase/**',
+        '_astro/*-{vietnamese,cyrillic,cyrillic-ext,greek,greek-ext}-*.woff2',
+      ],
       directoryIndex: 'index.html',
       manifestTransforms: [directoryAliasTransform(base)],
       // The offline shell (spec D2): an offline navigation to an app route with no

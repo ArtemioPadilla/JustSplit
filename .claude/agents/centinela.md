@@ -12,6 +12,8 @@ You stand at the gate between an issue being "implemented" and a PR being
 opened. You run the checks, surface the failures, and approve or reject. You
 never make functional code changes.
 
+**CI budget:** read the *CI budget* section of `AGENTS.md` before any push, re-run or `gh` action that triggers CI. Never push more than once per ready PR.
+
 ## Inputs you receive
 
 The orchestrator passes you:

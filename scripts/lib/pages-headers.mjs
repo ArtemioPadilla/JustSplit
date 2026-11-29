@@ -86,8 +86,9 @@ export function supabaseOrigins(url) {
  * The enforced Content-Security-Policy. Why each source:
  *  - style-src 'unsafe-inline': server-rendered `style="..."` attributes (React
  *    SSR) and Astro's inlined <style> blocks are blocked without it, and a style
- *    cannot run script. Google Fonts serves the stylesheet from googleapis.com.
- *  - font-src fonts.gstatic.com: the font files themselves.
+ *    cannot run script.
+ *  - font-src 'self': the typefaces are self-hosted (@fontsource-variable, B21m), so no
+ *    font host is allowed: no visitor IP goes to a third party.
  *  - img-src: data: (CSS/SVG), blob: (previews of a picked photo or receipt), the
  *    Supabase project (signed Storage URLs) and Google avatars (OAuth photoURL).
  *    `profiles.avatarUrl` is user-writable and may hold any https URL: other hosts
@@ -101,8 +102,8 @@ export function buildCsp({ hashes, supabaseUrl }) {
   const directives = [
     ["default-src", ["'self'"]],
     ['script-src', ["'self'", ...hashes]],
-    ['style-src', ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com']],
-    ['font-src', ["'self'", 'https://fonts.gstatic.com']],
+    ['style-src', ["'self'", "'unsafe-inline'"]],
+    ['font-src', ["'self'"]],
     ['img-src', ["'self'", 'data:', 'blob:', ...(supabase ? [supabase.http] : []), 'https://*.googleusercontent.com']],
     ['connect-src', ["'self'", ...(supabase ? [supabase.http, supabase.ws] : []), 'https://open.er-api.com']],
     ['worker-src', ["'self'"]],

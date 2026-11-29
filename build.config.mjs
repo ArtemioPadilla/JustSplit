@@ -89,3 +89,14 @@ export function pureCyberEcoAuthSchemas() {
     },
   };
 }
+
+/**
+ * Vite `build.assetsInlineLimit` (plan B21m): font files are never inlined.
+ * Vite turns assets under 4 kB into data: URIs, and some fontsource subsets
+ * are that small; the enforced CSP (`font-src 'self'`, ADR 0016) blocks a
+ * data: font, so its glyphs would silently fall back. Returning `undefined`
+ * keeps Vite's default for every other asset.
+ */
+export function assetsInlineLimit(filePath) {
+  return /\.(woff2?|ttf|otf|eot)$/i.test(filePath) ? false : undefined;
+}

@@ -97,8 +97,8 @@ as the subpath fallback. Nothing about it was deployed under that name yet: the 
     before setting its own (verified with `wrangler pages dev`, which runs Pages' own asset handler).
   - **CSP, enforced** (never report-only):
     ```
-    default-src 'self'; script-src 'self' 'sha256-…'×N; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-    font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: <supabase https> https://*.googleusercontent.com;
+    default-src 'self'; script-src 'self' 'sha256-…'×N; style-src 'self' 'unsafe-inline';
+    font-src 'self'; img-src 'self' data: blob: <supabase https> https://*.googleusercontent.com;
     connect-src 'self' <supabase https> <supabase wss> https://open.er-api.com; worker-src 'self'; manifest-src 'self';
     base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'
     ```
@@ -113,7 +113,8 @@ as the subpath fallback. Nothing about it was deployed under that name yet: the 
       2000-character line limit; a test pins that and the 100-rule limit).
     - **`style-src 'unsafe-inline'`** is kept on purpose: React SSR writes `style="…"` attributes and Astro
       inlines small stylesheets as `<style>`, both blocked without it, and a style cannot run script.
-      Google Fonts serves its stylesheet from `fonts.googleapis.com` and the files from `fonts.gstatic.com`.
+      The typefaces are self-hosted (`@fontsource-variable/*`, B21m), so neither `style-src` nor `font-src`
+      names a font host (they named `fonts.googleapis.com` and `fonts.gstatic.com` until then).
     - **`img-src`**: `blob:` for the photo and receipt previews, the Supabase origin for signed Storage URLs,
       `*.googleusercontent.com` for OAuth avatars. `profiles.avatarUrl` is user-writable and may hold any
       `https:` URL; other hosts no longer load (the initials fallback shows), which also closes a tracking

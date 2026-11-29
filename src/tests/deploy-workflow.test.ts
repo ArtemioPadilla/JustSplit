@@ -92,8 +92,14 @@ describe('one Cloudflare Pages deploy (plan B20a, ADR 0016)', () => {
     // push, never pull_request: a PR (and every fork PR) cannot reach a secret
     expect(job!.if).toMatch(/github\.event_name\s*==\s*'push'/);
     expect(job!.if).not.toMatch(/pull_request/);
-    // no `always()` / `!cancelled()`: a skipped or failed dependency must skip the deploy
-    expect(job!.if).not.toMatch(/always\(\)|cancelled\(\)|failure\(\)/);
+    // A failed or skipped Build & Check / RLS & contract must skip the deploy, so both
+    // results are checked explicitly. The implicit success() is NOT enough since B21m:
+    // the PR-only `changes` gate is skipped on a push, and success() is false when any
+    // upstream job was skipped, so a plain `if` silently skipped every deploy.
+    expect(job!.if).toMatch(/needs\.build\.result\s*==\s*'success'/);
+    expect(job!.if).toMatch(/needs\.rls\.result\s*==\s*'success'/);
+    expect(job!.if).toMatch(/^\s*(\$\{\{\s*)?!cancelled\(\)\s*&&/);
+    expect(job!.if).not.toMatch(/always\(\)|failure\(\)/);
   });
 
   it('hands over the two Cloudflare secrets by name (never `secrets: inherit`)', () => {

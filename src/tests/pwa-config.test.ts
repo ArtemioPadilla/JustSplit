@@ -125,6 +125,12 @@ async function buildFor(base: string): Promise<ParsedSw> {
   }
   put('_astro/app.AbC123.js', 'export{}');
   put('_astro/site.AbC123.css', 'a{}');
+  // Real @fontsource-variable file names (B21m): one file per unicode-range subset.
+  for (const family of ['fraunces', 'hanken-grotesk', 'jetbrains-mono']) {
+    for (const subset of ['latin', 'latin-ext', 'vietnamese', 'cyrillic', 'cyrillic-ext', 'greek', 'greek-ext']) {
+      put(`_astro/${family}-${subset}-wght-normal.Ab12Cd34.woff2`, 'woff2');
+    }
+  }
   put('favicon.svg', '<svg/>');
   put('icons/pwa-192.png', 'png');
   put('icons/logo-maskable.svg', '<svg/>');
@@ -210,6 +216,18 @@ describe.each(['/JustSplit', '/'])('service worker for base %s', (base) => {
     expect(sw.shell).toBe(p('/404.html'));
     const precached = new Set(sw.manifest.map((entry) => new URL(entry.url, swUrl).pathname));
     expect(precached.has(sw.shell!)).toBe(true);
+  });
+
+  it('precaches only the latin and latin-ext font subsets (B21m): the UI is English, other subsets load on demand through unicode-range', async () => {
+    const sw = await buildFor(base);
+    const fonts = sw.manifest.map((entry) => entry.url).filter((url) => url.endsWith('.woff2'));
+    const subsets = fonts.map((url) => /-(latin-ext|latin|vietnamese|cyrillic-ext|cyrillic|greek-ext|greek)-wght/.exec(url)?.[1]);
+    expect(fonts).toHaveLength(6);
+    expect(new Set(subsets)).toEqual(new Set(['latin', 'latin-ext']));
+    for (const family of ['fraunces', 'hanken-grotesk', 'jetbrains-mono']) {
+      expect(fonts.some((u) => u.includes(`${family}-latin-wght`))).toBe(true);
+      expect(fonts.some((u) => u.includes(`${family}-latin-ext-wght`))).toBe(true);
+    }
   });
 
   it('answers /expenses/abc offline with the app shell (spec D2)', async () => {

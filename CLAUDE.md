@@ -7,6 +7,14 @@ for couples, friends, households, trips and projects. Every change ships as:
 GitHub issue → Claude triages → PR → merge → deploy (Issue-Driven Development,
 adopted from **Inceptor**).
 
+## CI budget (read `AGENTS.md`)
+
+Actions minutes are money. Read the **CI budget** section of `AGENTS.md`
+before pushing: validate locally (`npm run check`), push once per ready PR,
+do not "update branch" without a conflict, and ask before anything that
+triggers more than ~10 CI runs. Docs-only PRs skip the heavy steps through the
+`Changes gate`; runbook: `docs/runbooks/ci-cost.md`.
+
 ## Active migration — read this first
 
 This repo is mid-migration (ADR 0001). The canonical documents are:
