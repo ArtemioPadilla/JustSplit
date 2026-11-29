@@ -8,9 +8,13 @@
  *
  * Amounts use `Intl.NumberFormat` with the passed locale followed by the
  * ISO code ("1,240.00 EUR"), as the spec templates show; the symbol-based
- * `formatCurrency` has no locale parameter.
+ * `formatCurrency` has no locale parameter. The decimals follow the currency
+ * (`decimalsFor`, ADR 0020: "124,000 JPY"), and a suggestion whose debt is in
+ * one currency (`native`, ADR 0021) is stated in that currency, the amount the
+ * payment dialog records.
  */
-import { BALANCE_TOLERANCE, round2 } from './ledger';
+import { decimalsFor } from './currency';
+import { BALANCE_TOLERANCE } from './ledger';
 import { splitBalances, type PairwiseSuggestion } from './settlements';
 
 const UNKNOWN_NAME = 'Someone';
@@ -73,10 +77,20 @@ export interface OwedNoteInput extends FormatOptions {
 }
 
 function money(amount: number, currency: string, locale: string): string {
-  const formatted = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
-    round2(amount),
-  );
+  const decimals = decimalsFor(currency);
+  const scale = 10 ** decimals;
+  const rounded = Math.round(amount * scale) / scale + 0;
+  const formatted = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(rounded);
   return `${formatted} ${currency}`;
+}
+
+/** A suggested payment: in the debt's own currency when it has one (ADR 0021), else the display currency. */
+function suggestionMoney(s: PairwiseSuggestion, currency: string, locale: string): string {
+  if (!s.native || s.native.currency.toUpperCase() === currency.toUpperCase()) return money(s.amount, currency, locale);
+  return `${money(s.native.amount, s.native.currency, locale)} (about ${money(s.amount, currency, locale)})`;
 }
 
 function toDate(value: DateInput): Date {
@@ -116,7 +130,7 @@ export function buildScopeSummary(input: ScopeSummaryInput): string {
     out.push('Suggested payments:');
     for (const s of input.suggestions) {
       if (s.amount < BALANCE_TOLERANCE) continue;
-      out.push(`• ${nameOf(s.fromUser)} → ${nameOf(s.toUser)}: ${money(s.amount, currency, locale)}`);
+      out.push(`• ${nameOf(s.fromUser)} → ${nameOf(s.toUser)}: ${suggestionMoney(s, currency, locale)}`);
     }
     out.push('');
     const parts = [
