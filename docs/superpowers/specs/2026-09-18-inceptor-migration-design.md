@@ -474,6 +474,10 @@ after cutover" (plan B20, ADR 0009); the old build stays as-deployed for the
 whole 14-day window — a "we moved" page, if any, replaces it only when the
 window closes. Data needs no rollback because nothing is migrated; the
 Supabase project is production from its first migration.
+**Superseded 2026-11-29 by [ADR 0009](../../decisions/0009-cutover-and-firebase-retirement.md)** (owner
+decisions of 2026-10-03, ADR 0016): Firebase is deleted before the cutover with no window, export or stub;
+the cutover PR is merged with a merge commit after tagging `next-final`; rollback is fixing forward or a
+Cloudflare deployment rollback; the procedure is `docs/runbooks/cutover.md`.
 Staging and production share the one Supabase project `justsplit` (there are
 no production users before cutover; a second project is created only if a
 post-cutover need appears); smoke tests on staging run as a dedicated test
@@ -1064,7 +1068,7 @@ supabase/config.toml          local CLI only ([db.migrations] and [db.seed] disa
 | Feature parity silently drops something (e.g. CSV export, exchange ticker) | Feature-parity checklist (§6) is the cutover gate; each row maps to an issue |
 | Full-page navigations re-fetch collections | Query cache persisted to IndexedDB (D3); plan B18 measures time-to-data on a warm navigation ≤ 300 ms on the staging site |
 | Track D fields (`kind`, `settings`, `concepts`, `conceptId`) are read by builds that predate them (staging and production share one Supabase project) | B3 declares them as opaque optional `z.string()` / `z.record` / `z.array(z.unknown())` top-level fields (never enums, no `.default()`), every read schema is `.passthrough()`, `repos.*.update` is a partial `updateDocument` whose overflow keys merge into `extra`, and a write-input overflow key-set test pins the migration's unmapped keys (D9) |
-| Firebase is retired before the new site is proven | The Firebase project stays alive for 14 days after cutover (D5, plan B20); rollback = re-point the domain; `main` is never redeployed to Firebase |
+| Firebase is retired before the new site is proven | ~~The Firebase project stays alive for 14 days after cutover~~ Superseded by ADR 0009: nobody used the Firebase app and it holds no data, so it is deleted with no window; the new site is proven on the `inceptor` preview (B18) before the cutover, and `scripts/cutover/preflight.mjs` gates the merge |
 
 ## 6. Feature-parity checklist (cutover gate)
 

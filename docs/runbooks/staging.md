@@ -16,6 +16,10 @@ to a branch `ci.yml` builds is a preview.
 | Supabase config | repository variables `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY` |
 | Google sign-in | off; `PUBLIC_AUTH_GOOGLE` unset |
 
+**After the cutover** (plan B20, [`cutover.md`](./cutover.md)) the `inceptor` branch and its preview are deleted in
+B22 (owner decision, [ADR 0009](../decisions/0009-cutover-and-firebase-retirement.md)); every other branch keeps getting
+a preview, and production is the only long-lived site.
+
 A preview and production share the Supabase project and the public config, so a preview is a real client of the
 real database: use the dedicated test account (B18), never real data you cannot lose.
 
