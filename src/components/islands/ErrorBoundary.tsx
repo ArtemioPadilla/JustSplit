@@ -91,7 +91,7 @@ export default class ErrorBoundary extends React.Component<
       // (it is in the report link's body instead); the link appears once reportUrl resolves.
       const chunkFailed = isChunkLoadError(error);
       const buttonClass =
-        'mt-3 inline-flex items-center rounded-md border border-destructive/40 bg-destructive/20 px-3 py-1 text-xs font-medium text-destructive hover:bg-destructive/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+        'mt-3 inline-flex items-center rounded-md border border-destructive/40 bg-destructive/20 px-3 py-1 text-xs font-medium text-destructive hover:bg-destructive/30 focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring';
       return (
         <div
           role="alert"
