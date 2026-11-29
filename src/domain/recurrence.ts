@@ -7,6 +7,7 @@
  * with the local helpers in `./dates` (never `toISOString`), so results do not
  * depend on the viewer's time zone.
  */
+import { decimalsFor } from './currency';
 import { formatCalendarDate, parseCalendarDate } from './dates';
 
 export type Recurrence = {
@@ -306,7 +307,7 @@ export function toICS(template: TemplateLike, opts: { now: Date }): string {
   const amount =
     template.amount === null
       ? 'Amount varies'
-      : `Amount: ${template.amount.toFixed(2)} ${template.currency}`;
+      : `Amount: ${template.amount.toFixed(decimalsFor(template.currency))} ${template.currency}`;
   const description = `Add ${template.description} in JustSplit\n${amount}`;
   const uid = hashHex(
     JSON.stringify([template.description, template.amount, template.currency, rec]),
