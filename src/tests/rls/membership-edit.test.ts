@@ -12,8 +12,7 @@ import {
   seed,
   truth,
   uuid,
-  type Actor,
-} from './fixtures';
+  type Actor, membersFor } from './fixtures';
 
 /**
  * Plan B2d migration D (ADR 0013): edits check only what changed.
@@ -93,7 +92,7 @@ describe('removing a member does not lock old rows', () => {
   it('after the admin removes a member, another member can still edit an expense that still lists them', async () => {
     const g = await seed('expense_groups', groupRow(A, [C, D]));
     const e = await seed('expenses', expenseRow(A, [C, D], { group_id: g.id }));
-    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id, C.id] }).eq('id', g.id));
+    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id, C.id], members: membersFor(A, C) }).eq('id', g.id));
 
     allowed(await C.db.from('expenses').update({ description: 'Still editable' }).eq('id', e.id));
     allowed(await A.db.from('expenses').update({ description: 'Still editable by A' }).eq('id', e.id));
@@ -105,7 +104,7 @@ describe('removing a member does not lock old rows', () => {
   it('the same holds for an event that belongs to the group', async () => {
     const g = await seed('expense_groups', groupRow(A, [C, D]));
     const ev = await seed('events', eventRow(A, [C, D], { group_id: g.id }));
-    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id, C.id] }).eq('id', g.id));
+    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id, C.id], members: membersFor(A, C) }).eq('id', g.id));
     allowed(await A.db.from('events').update({ location: 'Oaxaca' }).eq('id', ev.id));
     allowed(await C.db.from('events').update({ location: 'Puebla' }).eq('id', ev.id));
     expect((await truth('events', ev.id as string))!.location).toBe('Puebla');
@@ -220,7 +219,7 @@ describe('events · the guard checks added members only', () => {
   it('an existing member who left the group does not block an edit of the event', async () => {
     const g = await seed('expense_groups', groupRow(A, [C, D]));
     const ev = await seed('events', eventRow(A, [C, D], { group_id: g.id }));
-    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id, C.id] }).eq('id', g.id));
+    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id, C.id], members: membersFor(A, C) }).eq('id', g.id));
     allowed(await D.db.from('events').update({ location: 'Edited by the removed member' }).eq('id', ev.id));
   });
 

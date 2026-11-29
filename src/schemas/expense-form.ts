@@ -14,7 +14,8 @@ import { SplitTypeSchema } from './expense';
  * it once validated.
  */
 export const ExpenseFormValuesSchema = z.object({
-  description: z.string().min(1, 'Description is required.'),
+  // Bounds mirror migration 018 (expenses_text_bounds), said in plain words before the write.
+  description: z.string().min(1, 'Description is required.').max(200, 'Keep the description to 200 characters or fewer.'),
   amount: z
     .string()
     .min(1, 'Amount is required.')
@@ -27,7 +28,7 @@ export const ExpenseFormValuesSchema = z.object({
   participantIds: z.array(z.string()).min(1, 'Select at least one participant.'),
   splitType: SplitTypeSchema,
   shares: z.record(z.string(), z.number()),
-  notes: z.string().optional(),
+  notes: z.string().max(2000, 'Keep the notes to 2000 characters or fewer.').optional(),
 });
 
 export type ExpenseFormValues = z.infer<typeof ExpenseFormValuesSchema>;

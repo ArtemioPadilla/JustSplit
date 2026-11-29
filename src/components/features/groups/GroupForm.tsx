@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { acceptedFriendIds } from '@/domain/friends';
-import { MAX_GROUP_MEMBERS, buildCreateGroupInput } from '@/domain/groups';
+import { MAX_GROUP_DESCRIPTION_LENGTH, MAX_GROUP_MEMBERS, MAX_GROUP_NAME_LENGTH, buildCreateGroupInput } from '@/domain/groups';
 import { useCreateGroup } from '@/lib/data/hooks/useCreateGroup';
 import { useFriends } from '@/lib/data/hooks/useFriends';
 import { useProfiles } from '@/lib/data/hooks/useProfiles';
@@ -68,6 +68,15 @@ export function GroupForm() {
     const trimmedName = name.trim();
     if (!trimmedName) {
       setFormError('Please enter a group name.');
+      return;
+    }
+    // Mirrors expense_groups_text_bounds (migration 018): said plainly here, not as a constraint error.
+    if (trimmedName.length > MAX_GROUP_NAME_LENGTH) {
+      setFormError(`Keep the group name to ${MAX_GROUP_NAME_LENGTH} characters or fewer.`);
+      return;
+    }
+    if (description.trim().length > MAX_GROUP_DESCRIPTION_LENGTH) {
+      setFormError(`Keep the description to ${MAX_GROUP_DESCRIPTION_LENGTH} characters or fewer.`);
       return;
     }
     // Enforced client-side (plan B12: "enforce maxMembers in the form") —
