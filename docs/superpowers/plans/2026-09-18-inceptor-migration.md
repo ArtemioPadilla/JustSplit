@@ -3086,6 +3086,101 @@ at the top middle; explicitly not a redesign), so every icon is now a render of 
 - [x] **Cleanup.** `public/images/logo-square.png` (the 342 px raster the icons were derived from; the placeholder
       comment named it as such) is deleted. Nothing in `src/` or the docs referenced it.
 
+### B21a–B21l. Pre-launch audit fixes (`risk:high` for a, b, c, d, f; `tdd-tier:strict`)
+Sequencing: after B20b, before B20. Naming note: these twelve packages took the ids B21a–B21l before anyone noticed
+that "B21" is already the plan's post-cutover monitoring issue below. They are unrelated to it, and the ids stay
+because they appear in the commits.
+
+**The audit.** Eight auditors ran against a production build served with its real `_headers` and against the
+seeded local stack: UX flows, keyboard and manual a11y, money logic, data security, resilience, performance,
+content/SEO/PWA and code health. A skeptic per dimension then tried to refute each finding: 80 were confirmed
+(3 high, 30 medium, 47 low) and 7 refuted. They were grouped into twelve packages. Each package was implemented
+with TDD in its own worktree, validated by centinela, and the twelve were integrated and re-validated together:
+`check`, `check:a11y`, `check:offline`, `test:rls` and `test:live` all pass. No budget was raised.
+- [x] **B21a database integrity** (migration `20260928000018_db_integrity`, ADR 0018):
+  - group settings and `members[]` are admin-only, and `members[]` must match `member_ids`;
+  - a group's currency is frozen once it has rows;
+  - amounts must be positive and splits must sum to the amount;
+  - text and array bounds;
+  - profile `isAdmin`/`permissions` cannot be self-asserted;
+  - receipts are raster images only, at most 10 per expense;
+  - avatars are visible only to people who share a context with the owner.
+- [x] **B21b session hygiene** (ADR 0019):
+  - the persisted cache is scoped to one user and wiped on sign-out, even offline;
+  - auth logs are cleared;
+  - an expired session returns to sign-in;
+  - sign-in errors name the real cause;
+  - no extra serial profile round trip before data.
+- [x] **B21c money shares** (ADR 0020):
+  - no negative or sub-unit shares;
+  - currency decimals are respected (JPY/KRW whole units);
+  - amount bounds;
+  - currency-aware formatting with thousands separators;
+  - a complete CSV.
+- [x] **B21d multi-currency ledger** (ADR 0021):
+  - a payment is settled in the debt's currency;
+  - zero-sum cent rounding, so an event can reach "Settled up";
+  - an honest notice when no exchange rate exists (no silent 1:1).
+- [x] **B21e offline boot** (ADR 0017):
+  - an offline reload shows the persisted data, with no #418;
+  - a failed chunk load offers a retry;
+  - an update reloads only the tab that asked;
+  - request timeouts with a slow-load hint.
+- [x] **B21f data freshness** (ADR 0022):
+  - realtime gaps are recovered on reconnect, focus and online;
+  - a stale full-form patch is refused instead of silently overwriting a newer edit;
+  - an edit to a row deleted elsewhere says so;
+  - recording a settlement is idempotent;
+  - the expense form explains a failed context load.
+- [x] **B21g layout and navigation**:
+  - one page container on every list;
+  - a mobile nav that fits;
+  - no footer jump;
+  - a session-aware 404 header;
+  - resource-specific not-found copy.
+- [x] **B21h dashboard and forms**:
+  - the net balance comes first;
+  - a "Adding to <group>" context;
+  - aligned form controls.
+- [x] **B21i a11y polish**:
+  - focus visible in forced-colors mode;
+  - 3:1 field borders;
+  - currency search by name;
+  - Editable semantics;
+  - chart semantics;
+  - date-picker focus;
+  - a theme-toggle pattern;
+  - an h1 and required markers on reset-password.
+- [x] **B21j content/SEO/PWA**:
+  - `/privacy` and `/terms` (drafts, to be reviewed by the owner before launch);
+  - help that only documents real features;
+  - Open Graph/Twitter cards;
+  - per-route titles;
+  - a clean sitemap;
+  - theme-color for light and dark;
+  - llms.txt rewritten;
+  - landing copy;
+  - closed source: no "open source" claims, and a root `LICENSE` reading "All rights reserved".
+- [x] **B21k performance**:
+  - the chart chunk is preloaded;
+  - a leaner precache;
+  - lazy, async-decoded receipt thumbnails;
+  - deduped profile lookups.
+- [x] **B21l dependencies**:
+  - production advisories are patched where a 5.x fix exists;
+  - unused `uuid` removed;
+  - `tsconfig.tsbuildinfo` untracked;
+  - stray screenshots ignored.
+- [ ] **Deferred, with reasons in each package's PR notes:**
+  - astro 7 (the only fix for the remaining astro, vite and sharp advisories; build-time exposure only);
+  - Prettier across the repo (489 files, after the packages);
+  - email confirmation and custom SMTP on the hosted project (owner, before launch);
+  - a contact mailbox for deletion requests;
+  - per-entity document titles;
+  - group per-balance view and "add existing expense" picker;
+  - receipt image transforms (depends on the Supabase plan);
+  - server-side optimistic concurrency inside `batch_write`.
+
 ### B20. Cutover PR `inceptor → main` and Firebase deletion (`risk:high`)
 Amended 2026-10-03 by the owner decisions recorded in B20a / [ADR 0016](../../decisions/0016-cloudflare-pages-at-split-cybere-co.md):
 production is Cloudflare Pages at `https://split.cybere.co`; the Firebase project is **deleted with no

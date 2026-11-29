@@ -97,7 +97,7 @@ function FriendDetailContent({ friendId }: { friendId: string }) {
   }
 
   const friendshipRow = friendsQuery.data.find((f: Friendship) => f.status === 'accepted' && otherUser(f, uid) === friendId);
-  if (!friendshipRow) return <NotFoundView />;
+  if (!friendshipRow) return <NotFoundView resource="friend" />;
 
   // ADR 0013: the query returns every row the viewer can see; "shared with this
   // friend" and the balance are about the rows that name the viewer. The friend

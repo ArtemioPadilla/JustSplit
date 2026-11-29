@@ -24,6 +24,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { RegisterSchema, type RegisterValues } from '@/schemas/register';
+import { signUpErrorMessage, withAuthTimeout } from '@/lib/auth-errors';
 import { safeNext, withBase } from '@/lib/href';
 import { signUp } from '@/stores/auth';
 import ErrorBoundary from './ErrorBoundary';
@@ -63,15 +64,15 @@ function SignUpFormInner({ heading = 'Create your account', signInHref }: SignUp
     setErrorMsg(null);
     setStatus('submitting');
     try {
-      await signUp(values.email, values.password, values.displayName);
+      await withAuthTimeout(signUp(values.email, values.password, values.displayName));
       setStatus('success');
       // location.assign() (a method call), not `location.href = …` (a direct
       // property mutation the react-hooks/immutability rule flags).
       location.assign(withBase(currentNext()));
-    } catch {
+    } catch (error) {
       setStatus('error');
       // Never enumerate whether the address is already registered.
-      setErrorMsg('Could not create your account. The email may already be in use.');
+      setErrorMsg(signUpErrorMessage(error));
     }
   }
 

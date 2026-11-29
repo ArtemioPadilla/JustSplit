@@ -8,13 +8,14 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { acceptedFriendIds } from '@/domain/friends';
-import { MAX_GROUP_MEMBERS, buildCreateGroupInput } from '@/domain/groups';
+import { MAX_GROUP_DESCRIPTION_LENGTH, MAX_GROUP_MEMBERS, MAX_GROUP_NAME_LENGTH, buildCreateGroupInput } from '@/domain/groups';
 import { useCreateGroup } from '@/lib/data/hooks/useCreateGroup';
 import { useFriends } from '@/lib/data/hooks/useFriends';
 import { useProfiles } from '@/lib/data/hooks/useProfiles';
 import { OfflineWriteNotice } from '@/components/features/OfflineWriteNotice';
 import { withBase } from '@/lib/href';
 import { refuseIfOffline, writeErrorMessage } from '@/lib/offline-write';
+import { newRowId } from '@/lib/new-id';
 import { useCanWrite } from '@/lib/use-can-write';
 import { $preferredCurrency } from '@/stores/preferences';
 import { $profile, $user } from '@/stores/auth';
@@ -55,6 +56,8 @@ export function GroupForm() {
   // Plan B19c (ADR 0015): with no connection Create is blocked and explained; what was typed stays put.
   const write = useCanWrite();
   const createGroup = useCreateGroup();
+  // One id for this form's life: a retry after a lost response is the same group, not a second one (plan B21f).
+  const [groupId] = React.useState(newRowId);
 
   function toggle(id: string, checked: boolean) {
     setSelectedIds((prev) => (checked ? [...prev, id] : prev.filter((existing) => existing !== id)));
@@ -68,6 +71,15 @@ export function GroupForm() {
     const trimmedName = name.trim();
     if (!trimmedName) {
       setFormError('Please enter a group name.');
+      return;
+    }
+    // Mirrors expense_groups_text_bounds (migration 018): said plainly here, not as a constraint error.
+    if (trimmedName.length > MAX_GROUP_NAME_LENGTH) {
+      setFormError(`Keep the group name to ${MAX_GROUP_NAME_LENGTH} characters or fewer.`);
+      return;
+    }
+    if (description.trim().length > MAX_GROUP_DESCRIPTION_LENGTH) {
+      setFormError(`Keep the description to ${MAX_GROUP_DESCRIPTION_LENGTH} characters or fewer.`);
       return;
     }
     // Enforced client-side (plan B12: "enforce maxMembers in the form") —
@@ -88,7 +100,7 @@ export function GroupForm() {
     });
 
     try {
-      const created = await createGroup.mutateAsync(input);
+      const created = await createGroup.mutateAsync({ ...input, id: groupId });
       // afterNavigation: true — location.assign() below is a full page
       // load in this static MPA that would otherwise discard this toast
       // before it renders (plan B17b amendment, ADR 0008).

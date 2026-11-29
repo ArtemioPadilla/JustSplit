@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Expense } from '../schemas/expense';
 import type { Settlement } from '../schemas/settlement';
+import { isSettledUp, netBalances, round2 } from './ledger';
 import { calculateSettlements, calculateSettlementsWithConversion, materializeSplits, type ConvertCurrency } from './expenseCalculator';
 
 /**
@@ -266,6 +267,50 @@ describe('calculateSettlementsWithConversion', () => {
       const result = await calculateSettlementsWithConversion(expenses, settlements, ['ana', 'beto'], 'USD', doubleEur, 'ev1');
       expect(result).toEqual([expect.objectContaining({ fromUser: 'beto', toUser: 'ana', amount: 30, eventId: 'ev1' })]);
     });
+  });
+});
+
+describe('multi-currency settle-up reaches zero (plan B21d)', () => {
+  // Display EUR; USD and MXN converted at awkward rates so per-person cents do not add up.
+  const RATE: Record<string, number> = { USD: 0.93, MXN: 0.93 / 17.05, EUR: 1 };
+  const convertSync = (amount: number, currency: string) => amount * RATE[currency]!;
+  const convert: ConvertCurrency = async (amount, from) => ({ convertedAmount: convertSync(amount, from), isFallback: false });
+  const pay = (suggestions: { fromUser: string; toUser: string; amount: number }[]) =>
+    suggestions.map((s) => makeSettlement({ fromUserId: s.fromUser, toUserId: s.toUser, amount: s.amount, currency: 'EUR' }));
+
+  it('USD 1.37 by a and MXN 34.21 by b among three: paying every suggestion leaves nobody owing a cent', async () => {
+    const ppl = ['a', 'b', 'c'];
+    const expenses = [
+      makeExpense({ amount: 1.37, currency: 'USD', paidBy: 'a', participantIds: ppl }),
+      makeExpense({ amount: 34.21, currency: 'MXN', paidBy: 'b', participantIds: ppl }),
+    ];
+    const suggestions = await calculateSettlementsWithConversion(expenses, [], ppl, 'EUR', convert);
+    for (const s of suggestions) expect(s.amount).toBe(round2(s.amount));
+
+    expect(isSettledUp(netBalances(expenses, pay(suggestions), convertSync))).toBe(true);
+    expect(await calculateSettlementsWithConversion(expenses, pay(suggestions), ppl, 'EUR', convert)).toEqual([]);
+  });
+
+  it('a seeded fuzz of 2 to 4 people over USD, MXN and EUR expenses always settles up after paying the suggestions', async () => {
+    let seed = 12345;
+    const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const currencies = ['USD', 'MXN', 'EUR'];
+    let failures = 0;
+    for (let i = 0; i < 300; i += 1) {
+      const n = 2 + Math.floor(rand() * 3);
+      const ppl = Array.from({ length: n }, (_, k) => `p${k}`);
+      const expenses = Array.from({ length: 1 + Math.floor(rand() * 3) }, () =>
+        makeExpense({
+          amount: Math.round((1 + rand() * 300) * 100) / 100,
+          currency: currencies[Math.floor(rand() * 3)]!,
+          paidBy: ppl[Math.floor(rand() * n)]!,
+          participantIds: ppl,
+        }),
+      );
+      const suggestions = await calculateSettlementsWithConversion(expenses, [], ppl, 'EUR', convert);
+      if (!isSettledUp(netBalances(expenses, pay(suggestions), convertSync))) failures += 1;
+    }
+    expect(failures).toBe(0);
   });
 });
 

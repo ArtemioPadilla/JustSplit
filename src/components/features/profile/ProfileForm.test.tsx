@@ -235,4 +235,13 @@ describe('ProfileForm — offline (plan B19c)', () => {
     await user.selectOptions(screen.getByLabelText(/preferred currency/i), 'EUR');
     await waitFor(() => expect(notifyError).toHaveBeenCalledWith(OFFLINE_SENTENCE));
   });
+
+  // B21h behaviour contract: Save changes is the last control, so nothing below it looks unsaved.
+  it('puts the preferred currency above the Save changes button', () => {
+    $profile.set(baseProfile());
+    render(<ProfileForm />);
+    const currency = screen.getByLabelText(/preferred currency/i);
+    const save = screen.getByRole('button', { name: /save changes/i });
+    expect(currency.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

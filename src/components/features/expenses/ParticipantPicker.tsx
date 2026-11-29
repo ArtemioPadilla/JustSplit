@@ -53,7 +53,7 @@ export function ParticipantPicker({
           id="expense-form-paid-by"
           value={paidBy}
           onChange={(e) => onPaidByChange(e.target.value)}
-          className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
         >
           {!paidBy && <option value="">Choose who paid…</option>}
           {candidates.map((candidate) => (

@@ -90,10 +90,32 @@ export async function create(input: CreateExpenseInput): Promise<Expense> {
  * `settledAt`) merges into `extra` without erasing another overflow key
  * already on the row (e.g. `eventId`) — never a full-row replace.
  */
-export async function update(id: string, patch: Partial<Expense>): Promise<Expense | null> {
+export async function update(id: string, patch: Partial<Expense>, options: UpdateOptions = {}): Promise<Expense | null> {
   assertOnline();
-  await requireStorageAdapter().updateDocument('expenses', id, patch);
+  if (options.expectedUpdatedAt !== undefined) {
+    // Plan B21f: refuse to overwrite a change the caller has not seen. A fresh read, so this narrows the window
+    // for a lost update to one round-trip; it does not close it (that needs a server-side version check).
+    const current = await get(id);
+    if (!current) throw new ExpenseNotFoundError(id);
+    if (current.updatedAt !== options.expectedUpdatedAt) throw new ExpenseConflictError(id);
+  }
+  const result = await requireStorageAdapter().updateDocument('expenses', id, patch);
+  // `updateDocument` reports a row that is gone (or hidden) as `success: false`, not as an exception.
+  if (!result.success) throw new ExpenseNotFoundError(id);
   return get(id);
+}
+
+/** What a stale-copy-safe write carries (plan B21f): the `updatedAt` of the row as the caller loaded it. */
+export interface UpdateOptions {
+  expectedUpdatedAt?: string;
+}
+
+/** Thrown by `update()` when the row changed after the caller loaded it (its `updatedAt` moved). */
+export class ExpenseConflictError extends Error {
+  constructor(id: string) {
+    super(`repos.expenses: expense "${id}" changed since it was loaded`);
+    this.name = 'ExpenseConflictError';
+  }
 }
 
 /**

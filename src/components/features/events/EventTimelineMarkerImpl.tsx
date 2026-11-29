@@ -71,7 +71,7 @@ export function EventTimelineMarkerImpl({ markerProps, card, defaultOpen = false
                   tabIndex={-1}
                   onClick={() => onNavigate(expense.id)}
                   aria-label={expenseAriaLabel(expense, convert, currency, showSettlementStatus)}
-                  className="flex w-full flex-col gap-0.5 rounded-md p-2 text-left text-xs hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+                  className="flex w-full flex-col gap-0.5 rounded-md p-2 text-left text-xs hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:outline-transparent"
                 >
                   <span className="flex items-center justify-between gap-2 font-medium text-popover-foreground">
                     <span>{expense.description}</span>

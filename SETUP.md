@@ -180,7 +180,7 @@ Cutover-time owner steps (tag `next-final`, protect `main` with a PR plus `Build
 | B19c | Run `gh workflow run db-migrate.yml --ref inceptor -f command=migrate` for migration `…017` (a member labelled `owner`/`admin` in `expense_groups.members[]` must be in `admin_ids`: demotes any forged label to `member` without touching `admin_ids`, then adds and validates the constraint; ADR 0002 and ADR 0015); then `npm run -s db:audit -- "$SUPABASE_DB_URL"` equals the local dump. The app is safe to deploy before or after it | ☐ |
 | H1/H2 (hub) | Deploy the Hub (gate C1) so relational mode can be built upstream | ☐ |
 | B20 | Delete the Firebase project (B20a step 8; no window, no export) | ☐ |
-| A6 | Choose and add a `LICENSE` (the README claims open source; none exists; the hub uses open-core Apache-2.0 / proprietary) | ☐ |
+| A6 | `LICENSE` added (B21j): closed source, all rights reserved, no grant (owner decision, 2026-11-29) | ☑ |
 
 ## 5. Where things are
 

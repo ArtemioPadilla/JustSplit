@@ -7,6 +7,7 @@
  * re-implements its cent-rounding.
  */
 import type { ExpenseSplit, SplitType } from '../schemas/expense';
+import { DEFAULT_CURRENCY, decimalsFor } from './currency';
 import { materializeSplits } from './expenseCalculator';
 
 /** Amounts (`exact`) or percentages (`percentage`), keyed by participant id. Ignored for `equal`. */
@@ -33,7 +34,13 @@ function sumShares(participantIds: string[], shares: Shares): number {
  * from `shares` counts as a zero share, never a crash — the caller (the
  * form) is expected to still surface "N left to assign" for it.
  */
-export function validateSplit(splitType: SplitType, amount: number, participantIds: string[], shares: Shares): SplitValidation {
+export function validateSplit(
+  splitType: SplitType,
+  amount: number,
+  participantIds: string[],
+  shares: Shares,
+  currency: string = DEFAULT_CURRENCY,
+): SplitValidation {
   if (participantIds.length === 0) {
     return { valid: false, remaining: splitType === 'percentage' ? 100 : amount, message: 'Select at least one participant.' };
   }
@@ -43,19 +50,39 @@ export function validateSplit(splitType: SplitType, amount: number, participantI
   }
 
   const target = splitType === 'percentage' ? 100 : amount;
-  const sum = sumShares(participantIds, shares);
-  const remaining = Math.round((target - sum) * 100) / 100;
-  const valid = Math.abs(remaining) < EPSILON;
+  const decimals = decimalsFor(currency);
+  const scale = 10 ** decimals;
+  const remainingOf = (): number => Math.round((target - sumShares(participantIds, shares)) * 100) / 100;
 
+  // A negative share turns its owner into a creditor and silently inverts who
+  // owes whom, so it is refused even when the total still balances (B21c).
+  const values = participantIds.map((id) => shares[id] ?? 0);
+  if (values.some((v) => !Number.isFinite(v))) {
+    return { valid: false, remaining: Number.isFinite(remainingOf()) ? remainingOf() : target, message: 'Enter a number for every share.' };
+  }
+  if (values.some((v) => v < 0)) {
+    return { valid: false, remaining: remainingOf(), message: 'Shares cannot be negative.' };
+  }
+  // Exact shares are stored literally, so a share the currency cannot pay (a
+  // third of a cent, half a yen) is refused here; percentages are rounded by
+  // `materializeSplits` and need no such check.
+  if (splitType === 'exact' && values.some((v) => Math.abs(v * scale - Math.round(v * scale)) > 1e-6)) {
+    return {
+      valid: false,
+      remaining: remainingOf(),
+      message: decimals === 0 ? 'Shares must be whole yen.' : 'Shares must be whole cents.',
+    };
+  }
+
+  const remaining = remainingOf();
+  const valid = Math.abs(remaining) < EPSILON;
   if (valid) return { valid: true, remaining: 0 };
 
-  const unit = splitType === 'percentage' ? '%' : '';
-  const prefix = splitType === 'percentage' ? '' : '$';
-  if (remaining > 0) {
-    return { valid: false, remaining, message: `${prefix}${remaining.toFixed(splitType === 'percentage' ? 1 : 2)}${unit} left to assign` };
-  }
-  const over = Math.abs(remaining);
-  return { valid: false, remaining, message: `${prefix}${over.toFixed(splitType === 'percentage' ? 1 : 2)}${unit} over the total` };
+  // Two decimals for percentages: one decimal showed "0.0% left" for a real 0.01 gap.
+  const text = (n: number): string => (splitType === 'percentage' ? `${n.toFixed(2)}%` : `${currency} ${n.toFixed(decimals)}`);
+  return remaining > 0
+    ? { valid: false, remaining, message: `${text(remaining)} left to assign` }
+    : { valid: false, remaining, message: `${text(Math.abs(remaining))} over the total` };
 }
 
 /** Shares restricted to `participantIds` (drops a stale entry for someone no longer selected). */
@@ -78,12 +105,13 @@ export function buildSplits(
   participantIds: string[],
   payerId: string,
   shares: Shares,
+  currency: string = DEFAULT_CURRENCY,
 ): ExpenseSplit[] {
   if (splitType === 'equal') {
-    return materializeSplits(amount, { splitType: 'equal', participantIds, payerId });
+    return materializeSplits(amount, { splitType: 'equal', participantIds, payerId }, currency);
   }
   if (splitType === 'exact') {
-    return materializeSplits(amount, { splitType: 'exact', shares: pick(shares, participantIds) });
+    return materializeSplits(amount, { splitType: 'exact', shares: pick(shares, participantIds) }, currency);
   }
-  return materializeSplits(amount, { splitType: 'percentage', shares: pick(shares, participantIds), payerId });
+  return materializeSplits(amount, { splitType: 'percentage', shares: pick(shares, participantIds), payerId }, currency);
 }

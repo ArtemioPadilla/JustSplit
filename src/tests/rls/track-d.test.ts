@@ -51,7 +51,9 @@ describe('Track D overflow keys (no migration needed)', () => {
     expect(read.data!.extra).toEqual(row.extra);
 
     const merged = { ...(row.extra as object), ...patch };
-    const upd = await C.db.from(table).update({ extra: merged }).eq('id', row.id).select('extra').single();
+    // Group-level overflow keys are admin-only since B21a (guard_expense_groups); A is the group's admin.
+    const writer = table === 'expense_groups' ? A : C;
+    const upd = await writer.db.from(table).update({ extra: merged }).eq('id', row.id).select('extra').single();
     expect(upd.error).toBeNull();
     expect(upd.data!.extra).toEqual(merged);
 

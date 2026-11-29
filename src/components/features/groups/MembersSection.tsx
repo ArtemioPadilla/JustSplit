@@ -16,6 +16,7 @@ import {
 import { ROLE_LABELS, displayedRole, isLastAdmin, withAddedMembers, withRemovedMember } from '@/domain/groups';
 import { useUpdateGroup } from '@/lib/data/hooks/useUpdateGroup';
 import { refuseIfOffline, writeErrorMessage } from '@/lib/offline-write';
+import { GroupConflictError, GroupNotFoundError } from '@/lib/data/repos/groups';
 import { useCanWrite, useSharedWrite, type WriteState } from '@/lib/use-can-write';
 import { notifyError, notifySuccess } from '@/stores/notifications';
 import { cn } from '@/lib/utils';
@@ -87,6 +88,16 @@ interface RemoveMemberDialogProps {
   write: WriteState;
 }
 
+/**
+ * The sentence for a failed member change. A group that changed or vanished since this page loaded is its own
+ * message (plan B21f): the member list is rewritten whole, so saving over someone else's change would undo it.
+ */
+function groupWriteErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof GroupConflictError) return 'This group changed since you opened it. Reload the page to see the latest members, then try again.';
+  if (error instanceof GroupNotFoundError) return 'This group no longer exists.';
+  return writeErrorMessage(error, fallback);
+}
+
 /** Same compound-component shape as `RemoveFriendDialog`/`DeleteExpenseDialog`; the trigger's visible text stays plain "Remove" with an `aria-label` distinguishing WHICH member for a screen-reader user (several rows share the same visible label). */
 function RemoveMemberDialog({ group, memberId, name, write }: RemoveMemberDialogProps) {
   const [open, setOpen] = React.useState(false);
@@ -98,11 +109,11 @@ function RemoveMemberDialog({ group, memberId, name, write }: RemoveMemberDialog
     if (refuseIfOffline()) return;
     const patch = withRemovedMember(group, memberId);
     try {
-      await updateGroup.mutateAsync({ id: group.id, patch: patch as Partial<ExpenseGroup> });
+      await updateGroup.mutateAsync({ id: group.id, patch: patch as Partial<ExpenseGroup>, ...(group.updatedAt ? { expectedUpdatedAt: group.updatedAt } : {}) });
       notifySuccess('Member removed');
       setOpen(false);
     } catch (error) {
-      notifyError(writeErrorMessage(error, 'Could not remove this member'));
+      notifyError(groupWriteErrorMessage(error, 'Could not remove this member'));
     }
   }
 
@@ -165,12 +176,12 @@ function AddMembersDialog({ group, candidates, write }: AddMembersDialogProps) {
     const invitees = candidates.filter((c) => selectedIds.includes(c.id)).map((c) => ({ userId: c.id, displayName: c.name }));
     const patch = withAddedMembers(group, invitees, group.adminIds[0] ?? group.createdBy, new Date().toISOString());
     try {
-      await updateGroup.mutateAsync({ id: group.id, patch: patch as Partial<ExpenseGroup> });
+      await updateGroup.mutateAsync({ id: group.id, patch: patch as Partial<ExpenseGroup>, ...(group.updatedAt ? { expectedUpdatedAt: group.updatedAt } : {}) });
       notifySuccess('Members added');
       setOpen(false);
       setSelectedIds([]);
     } catch (error) {
-      notifyError(writeErrorMessage(error, 'Could not add these members'));
+      notifyError(groupWriteErrorMessage(error, 'Could not add these members'));
     }
   }
 

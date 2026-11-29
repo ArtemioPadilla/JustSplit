@@ -41,3 +41,9 @@ Thumbs.db
 
 # Jest-era HTML reports
 reports/
+
+# Generated incremental TypeScript cache
+*.tsbuildinfo
+
+# Stray debugging screenshots in the repo root (icons live in subfolders)
+/*.png

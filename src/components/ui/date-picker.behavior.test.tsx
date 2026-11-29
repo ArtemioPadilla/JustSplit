@@ -213,3 +213,13 @@ describe('DatePicker (calendar loaded on open)', () => {
     );
   });
 });
+
+describe('DatePicker keyboard focus (B21i)', () => {
+  it('opens with focus on the selected day so arrow keys work at once', async () => {
+    const user = userEvent.setup();
+    render(<DatePicker value={the(15)} onValueChange={vi.fn()} triggerProps={{ 'aria-label': 'Expense date' }} />);
+    await user.click(screen.getByRole('button', { name: 'Expense date' }));
+    await screen.findByRole('grid', {}, WAIT);
+    await waitFor(() => expect(document.activeElement).toHaveTextContent(/^15$/), WAIT);
+  }, TEST_TIMEOUT);
+});

@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { withBase } from '@/lib/href';
 import { SITE } from '@/lib/site-meta';
+import { faqJsonLd, landingFaqs } from '@/lib/help-content';
 
 // Marketing home page (plan B7, spec D3): ported from the legacy Next tree's
 // src/app/landing/page.tsx. No route island, no @supabase/supabase-js /
@@ -24,30 +25,25 @@ const features: { emoji: string; title: string; body: string }[] = [
 const steps: { title: string; body: string }[] = [
   { title: 'Create a group or event', body: 'Start by creating a group for your roommates, a trip, or even a one-time dinner. Add friends to your expense group.' },
   { title: 'Add expenses as they happen', body: 'Log expenses with details like amount, category, and who paid. Choose how to split costs — equally or by custom amounts.' },
-  { title: 'See who owes who', body: 'JustSplit automatically calculates balances and optimizes who pays whom to minimize the number of transactions needed.' },
+  { title: 'See who owes whom', body: 'JustSplit automatically calculates balances and optimizes who pays whom to minimize the number of transactions needed.' },
 ];
 
-const faqs: { question: string; answer: string }[] = [
-  { question: 'Is JustSplit free to use?', answer: 'Yes. JustSplit is free to use, and there is no paid plan.' },
-  { question: 'Can I split expenses unequally?', answer: 'Absolutely — split equally, by percentage or by exact amounts, and you can exclude people from a specific expense.' },
-  { question: 'Does JustSplit support multiple currencies?', answer: 'Yes. Add expenses in any currency and JustSplit converts them to your preferred currency using up-to-date exchange rates.' },
-  { question: 'How does settlement work?', answer: 'JustSplit calculates the optimal way for people to settle debts with the fewest transactions, then you mark them settled after the real-world payment happens.' },
-  { question: 'Can I export my expense data?', answer: 'Yes — export to CSV for use in a spreadsheet or another financial tool.' },
-];
+const faqs = landingFaqs();
 ---
 
 <BaseLayout
-  title={`${SITE.name} — Split expenses with friends and family`}
+  title={`${SITE.name} · Split expenses with friends and family`}
   description={SITE.description}
   marketing
+  jsonLd={[faqJsonLd(faqs)]}
 >
   <main id="main-content">
     {/* Hero */}
     <section class="mx-auto grid max-w-6xl gap-10 px-5 py-20 motion-preset-fade motion-duration-500 sm:py-28 lg:grid-cols-2 lg:items-center">
       <div>
-        <h1 class="font-display text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">{SITE.name}</h1>
+        <h1 class="font-display text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">Split expenses fairly, without the awkward maths</h1>
         <p class="mt-4 text-lg text-muted-foreground">
-          Split expenses with friends and family. Track who owes who and settle up easily.
+          {SITE.name} helps friends and family split expenses. Track who owes whom and settle up easily.
         </p>
         <div class="mt-8 flex flex-wrap gap-3">
           <a
@@ -70,22 +66,23 @@ const faqs: { question: string; answer: string }[] = [
             heading here would skip straight from h1 to h3 (axe
             heading-order). */}
         <p class="font-display text-base font-semibold text-foreground">Weekend Trip Expenses</p>
+        <p class="mt-1 text-xs text-muted-foreground">You, Andy and Sarah split everything three ways.</p>
         <ul class="mt-4 space-y-3">
           <li class="flex items-center justify-between text-sm">
-            <span class="flex items-center gap-2 text-foreground"><span aria-hidden="true">🏨</span> Hotel stay</span>
-            <span class="font-medium text-foreground">$350</span>
+            <span class="flex items-center gap-2 text-foreground"><span aria-hidden="true">🏨</span> Hotel stay <span class="text-muted-foreground">(you paid)</span></span>
+            <span class="font-medium text-foreground">$360</span>
           </li>
           <li class="flex items-center justify-between text-sm">
-            <span class="flex items-center gap-2 text-foreground"><span aria-hidden="true">🍽️</span> Dinner</span>
-            <span class="font-medium text-foreground">$125</span>
+            <span class="flex items-center gap-2 text-foreground"><span aria-hidden="true">🍽️</span> Dinner <span class="text-muted-foreground">(Andy paid)</span></span>
+            <span class="font-medium text-foreground">$120</span>
           </li>
           <li class="flex items-center justify-between text-sm">
-            <span class="flex items-center gap-2 text-foreground"><span aria-hidden="true">⛽</span> Gas</span>
+            <span class="flex items-center gap-2 text-foreground"><span aria-hidden="true">⛽</span> Gas <span class="text-muted-foreground">(Sarah paid)</span></span>
             <span class="font-medium text-foreground">$60</span>
           </li>
         </ul>
         <p class="mt-4 border-t border-border pt-4 text-sm text-muted-foreground">
-          Andy owes you: $178.33<br />You owe Sarah: $54.16
+          Total $540, $180 each.<br />Andy owes you $60. Sarah owes you $120.
         </p>
       </div>
     </section>
