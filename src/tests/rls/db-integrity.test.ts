@@ -9,7 +9,7 @@ import {
 } from './fixtures';
 
 /**
- * B21a (risk:high) / migration 021: database integrity.
+ * B21a (risk:high) / migration 018: database integrity.
  *
  * Behaviour contracts:
  *  1. A non-admin member cannot change a group's name, description, type, currency, settings,
@@ -23,7 +23,7 @@ import {
  *  5. receipts bucket: raster images only (no SVG), a per-expense object cap, and avatars are
  *     readable only by people the reader already shares context with.
  */
-const MIGRATION = resolve(__dirname, '../../../db/migrations/20260928000021_db_integrity.sql');
+const MIGRATION = resolve(__dirname, '../../../db/migrations/20260928000018_db_integrity.sql');
 const CHECK_VIOLATION = '23514';
 const GUARD = '42501';
 
@@ -287,7 +287,7 @@ describe('receipts bucket', () => {
   });
 });
 
-describe('migration 021 down path', () => {
+describe('migration 018 down path', () => {
   const sections = () => {
     const [head, tail] = readFileSync(MIGRATION, 'utf8').split(/^-- migrate:down\s*$/m);
     return { up: head!.replace(/^-- migrate:up\s*$/m, ''), down: tail ?? '' };

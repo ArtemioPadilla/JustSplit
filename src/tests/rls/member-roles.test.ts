@@ -54,7 +54,7 @@ describe('expense_groups.members[].role · insert', () => {
     allowed(await A.db.from('expense_groups').insert(groupWithRole(role)));
   });
 
-  it('a group with no members[] entries at all is now refused: members[] must name member_ids (B21a, migration 021)', async () => {
+  it('a group with no members[] entries at all is now refused: members[] must name member_ids (B21a, migration 018)', async () => {
     denied(await A.db.from('expense_groups').insert(groupRow(A, [], { members: [], admin_ids: [A.id] })), CHECK_VIOLATION);
   });
 

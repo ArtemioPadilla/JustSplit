@@ -17,7 +17,7 @@ import type { Event } from '@/schemas/event';
 
 export const MAX_GROUP_MEMBERS = 50;
 
-/** Mirror `expense_groups_text_bounds` (migration 021, B21a): the form says so before the write. */
+/** Mirror `expense_groups_text_bounds` (migration 018, B21a): the form says so before the write. */
 export const MAX_GROUP_NAME_LENGTH = 100;
 export const MAX_GROUP_DESCRIPTION_LENGTH = 500;
 

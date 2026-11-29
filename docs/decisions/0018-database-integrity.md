@@ -1,8 +1,8 @@
-# 0021 — Database integrity: admin-only group settings, constrained amounts, bounded profiles, hardened storage
+# 0018 — Database integrity: admin-only group settings, constrained amounts, bounded profiles, hardened storage
 
 ## Status
 
-`Accepted` — `risk:high` (plan B21a, migration `20260928000021_db_integrity.sql`).
+`Accepted` — `risk:high` (plan B21a, migration `20260928000018_db_integrity.sql`).
 Amends [0002](./0002-canonical-schema-and-rls.md) (guards and constraints),
 [0005](./0005-supabase-storage-images.md) (bucket types, avatar visibility) and
 [0006](./0006-registered-participants.md) (the "no directory" promise now holds for avatars).
@@ -96,6 +96,6 @@ None.
 
 ## References
 
-- Migration `db/migrations/20260928000021_db_integrity.sql`; tests `src/tests/rls/db-integrity.test.ts`
+- Migration `db/migrations/20260928000018_db_integrity.sql`; tests `src/tests/rls/db-integrity.test.ts`
 - [0002](./0002-canonical-schema-and-rls.md), [0005](./0005-supabase-storage-images.md),
   [0006](./0006-registered-participants.md), [0013](./0013-membership-lifecycle.md)

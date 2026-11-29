@@ -14,7 +14,7 @@ import { SplitTypeSchema } from './expense';
  * it once validated.
  */
 export const ExpenseFormValuesSchema = z.object({
-  // Bounds mirror migration 021 (expenses_text_bounds), said in plain words before the write.
+  // Bounds mirror migration 018 (expenses_text_bounds), said in plain words before the write.
   description: z.string().min(1, 'Description is required.').max(200, 'Keep the description to 200 characters or fewer.'),
   amount: z
     .string()

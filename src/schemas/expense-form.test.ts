@@ -3,7 +3,7 @@ import { ExpenseFormValuesSchema } from './expense-form';
 
 /**
  * B21a: the database now bounds expenses.description (1..200) and notes (<= 2000)
- * (migration 021). The form says so in plain words before the write, instead of
+ * (migration 018). The form says so in plain words before the write, instead of
  * surfacing a constraint error.
  */
 const valid = {

@@ -197,7 +197,7 @@ describe('migration 017 down path and rollout', () => {
       { userId: 'u5', displayName: 'Five', role: 'admin', joinedAt: 'x' }, // in admin_ids: kept
       { displayName: 'Six', role: 'admin', joinedAt: 'x' }, // no userId: demoted
     ]);
-    // Rows written before migration 021 may name more or fewer people in members[] than in
+    // Rows written before migration 018 may name more or fewer people in members[] than in
     // member_ids; its constraint is dropped inside this rolled-back transaction to replay them.
     const out = psql(`begin;
 alter table public.expense_groups drop constraint expense_groups_members_match_ids;

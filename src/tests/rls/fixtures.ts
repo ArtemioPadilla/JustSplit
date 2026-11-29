@@ -146,7 +146,7 @@ export function groupRow(creator: Actor, members: Actor[], over: Record<string, 
   };
 }
 
-/** A members[] list that agrees with member_ids (migration 021): `actors[0]` is the admin, the rest plain members. */
+/** A members[] list that agrees with member_ids (migration 018): `actors[0]` is the admin, the rest plain members. */
 export function membersFor(...actors: Actor[]): unknown[] {
   return actors.map((m, i) => ({
     userId: m.id,

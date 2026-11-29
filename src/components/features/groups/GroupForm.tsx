@@ -70,7 +70,7 @@ export function GroupForm() {
       setFormError('Please enter a group name.');
       return;
     }
-    // Mirrors expense_groups_text_bounds (migration 021): said plainly here, not as a constraint error.
+    // Mirrors expense_groups_text_bounds (migration 018): said plainly here, not as a constraint error.
     if (trimmedName.length > MAX_GROUP_NAME_LENGTH) {
       setFormError(`Keep the group name to ${MAX_GROUP_NAME_LENGTH} characters or fewer.`);
       return;
