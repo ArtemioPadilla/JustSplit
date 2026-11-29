@@ -9,6 +9,7 @@ import type { AuthUser } from '@cyber-eco/types';
 import type { Expense } from '@/schemas/expense';
 import type { Event } from '@/schemas/event';
 import { $authReady, $profile, $user } from '@/stores/session';
+import { stubRatesFetch } from '@/tests/island-env';
 import { OfflineWriteError } from '@/lib/offline-write';
 import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
 
@@ -80,6 +81,12 @@ vi.mock('@/components/features/dashboard/preload-charts', async (orig) => {
   return { ...m, preloadDashboardCharts: () => { preload(); return m.preloadDashboardCharts(); } };
 });
 
+// jsdom has no IndexedDB; see src/tests/island-env.ts.
+vi.mock('idb-keyval', async () => (await import('@/tests/island-env')).createIdbKeyvalStub());
+// The real chunk pulls in Recharts: it loads on a later tick (after the test may have ended) and, once warm,
+// makes the same text appear twice (tile + chart), so a test's outcome depended on test order and load.
+vi.mock('@/components/features/dashboard/DashboardCharts.lazy', () => ({ default: () => null }));
+
 const { default: DashboardIsland } = await import('./DashboardIsland');
 
 const USER: AuthUser = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
@@ -115,6 +122,7 @@ function makeEvent(overrides: Partial<Event> & Pick<Event, 'id' | 'name'>): Even
 const replace = vi.fn();
 
 beforeEach(() => {
+  stubRatesFetch();
   adapterState.listeners = [];
   adapterState.profile = { id: 'u1', apps: ['justsplit'], permissions: [], preferences: { preferredCurrency: 'USD' } };
   $user.set(null);
