@@ -77,6 +77,13 @@ A pre-step in the UI, **not in `stores/auth.ts`**, so sign-out stays available o
 depends on drafts (ADR 0015 §4): with drafts present, a dialog offers *Keep them for next time*,
 *Delete drafts* or *Cancel* (Cancel is the default focus). The default is question 4.
 
+ADR 0019 (B21b) adds a sign-out with no UI: `session-expiry.ts` signs the device out when a token is
+expired or revoked, and every sign-out wipes the per-user Query cache even offline. ADR 0019 names "an
+unsaved form draft is not restored" as a known limit, which this ADR removes, so drafts survive that
+automatic path, encrypted under the uid until the same person signs in. ADR 0019's principle that one
+person's data does not outlive them on a shared device weighs toward *Delete* as the default for an
+explicit sign-out (question 4).
+
 ## Alternatives considered
 
 1. **A background-sync queue or IndexedDB outbox replayed on reconnect.** Rejected for the reasons in

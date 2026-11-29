@@ -62,7 +62,9 @@ choice is the user's control instead, and the Profile copy states the scope in p
 
 Pay links are built from a fixed, code-reviewed provider table (`src/domain/paymentMethods.ts`). A
 user never supplies a URL and `other` is never linkified, so a member cannot turn "Pay me" into a
-phishing link. External links open with `rel="noopener noreferrer"`.
+phishing link. External links open with `rel="noopener noreferrer"`. A link's amount is the debt's own
+(ADR 0021) in its currency's decimals (ADR 0020: `1500JPY`, never `1500.00JPY`); none is built above
+`MAX_AMOUNT` or below one unit.
 
 ### 4. Recording stays a separate act
 

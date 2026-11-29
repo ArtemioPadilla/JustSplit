@@ -101,6 +101,13 @@ ADR amends D10 to add these three functions to that list**, on these grounds:
 - The only business mutation is one an admin could perform directly. It bypasses exactly one rule,
   "a new member must be an accepted friend of the acting admin", and replaces it with "a new member
   holds an admin-minted, unexpired, unrevoked, not-used-up token".
+- **Passing `guard_expense_groups` (ADR 0018, migration 018).** The guard sees the caller's JWT inside a
+  definer function and refuses a non-admin change to `members[]`, `member_ids` or `admin_ids`, and the friend
+  rule applies to every added id. The functions need a narrow guard exception (for example a
+  transaction-local flag set only inside them) that admits exactly one change: the caller appended to
+  `member_ids` with one matching `members[]` entry (`role: 'member'`), nothing else on the row. Both are
+  written in one statement because `members[]` must equal `member_ids` (ADR 0018's CHECK); a full group
+  (`MAX_GROUP_MEMBERS`) is refused. The guard change is part of this ADR's migration and RLS tests.
 - They create **no friendship** (co-members are not friends; ungrouped expenses between them still
   require one, ADR 0006), write **no** expense, settlement or event, grant **no** admin role, and
   share **no** past rows.
@@ -114,8 +121,8 @@ invite. Placeholder members stay out (open question 3).
 
 ### 7. Downstream facts (unchanged policies, re-verified by the RLS suite)
 
-After a direct join the joiner passes `uid = any(member_ids)` on the group (member-wide
-`expense_groups_update` plus the guard, as for any member); group expenses and events use the
+After a direct join the joiner passes `uid = any(member_ids)` on the group and, like every plain member
+since ADR 0018, can read it but not change its name, currency, settings or member list; group expenses and events use the
 membership mirror (`member_ids <@ g.member_ids`), so the joiner can at once add a group expense with
 any member; `find_profiles_by_ids` already resolves co-members. Per spec D9 the joiner sees **no**
 existing group expense until an admin re-shares (the D5 re-share `batchWrite`, which adds the uid to

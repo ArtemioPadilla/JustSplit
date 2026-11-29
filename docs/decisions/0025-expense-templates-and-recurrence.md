@@ -43,7 +43,11 @@ Columns: `id`, `group_id` (not null, cascade with the group), `description` (1�
 `paid_by`, `split_type` (`equal` | `percentage` | `exact`), `splits` (jsonb array), `recurrence`
 (jsonb object: `freq` weekly/monthly/yearly, `interval` 1–12, optional `byMonthDay` 1–31 or −1,
 optional `byWeekday` 0–6, `start`, optional `until` or `count` 1–120), `paused`, `skipped text[]`
-(period keys), `created_by`, `extra`, timestamps. Indexed on `group_id`.
+(period keys), `created_by`, `extra`, timestamps. Indexed on `group_id`. The template carries the
+`expenses` constraints of ADR 0018 that an expense written from it must meet: `splits` at most 200
+numbers `>= 0` and, when `amount` is set, `expense_splits_valid(splits, amount)`; the amount is at most
+`MAX_AMOUNT` and in the currency's unit (ADR 0020). Member-wide edits differ from ADR 0018's admin-only
+group settings; open question 3 decides whether templates follow.
 
 **No `member_ids` column.** A template is group-owned configuration, not money, so visibility
 follows the group's **current** membership (a new member sees the group's recurring items at once),

@@ -42,7 +42,8 @@ design must make pressure structurally hard.
 ### 1. `reminders` table (one migration under `db/migrations/`)
 
 Columns: `id`, `from_user_id`, `to_user_id`, `group_id` (nullable, cascade with the group),
-`event_id` (nullable, cascade with the event), `amount numeric(14,2) > 0`, `currency char(3)`,
+`event_id` (nullable, cascade with the event), `amount numeric(14,2) > 0` (the debt's own amount and
+currency when it has one, ADR 0021, in that currency's decimals, ADR 0020), `currency char(3)`,
 `message` (≤ 500 characters), `member_ids`, `dismissed_at`, `created_by`, `extra`, timestamps.
 Constraints: `from_user_id <> to_user_id`; `member_ids = array[from_user_id, to_user_id]`.
 

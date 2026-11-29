@@ -41,7 +41,8 @@ alter table public.expenses
 - `payers = []` means a single payer, `paid_by`: every existing row, **no backfill**.
 - When non-empty: `[{ userId, amount }]`, at least 2 entries, distinct `userId`s, each amount > 0,
   summing to `amount`, enforced by a `check` through an immutable SQL function
-  `payers_ok(payers, amount)`.
+  `payers_ok(payers, amount)`, written like ADR 0018's `expense_splits_valid()` (numbers, at most 200
+  entries, sum within 0.01); the form keeps each amount in the currency's unit (ADR 0020).
 - `paid_by` must equal the payer with the largest amount (ties broken by the lowest `userId`), so
   every existing reader of `paid_by` (the delete policy, CSV `paid_by`, display) keeps a meaningful
   value (question 3).
@@ -66,9 +67,10 @@ delete; a non-member payer id written through `batch_write` is rejected; and a c
 ADR 0014 §1: each split whose user is not the payer credits the payer and debits that user by the
 same converted amount. **With payers**, each split's amount `s` is credited to the payers in
 proportion to what each paid: payer `j` with `p_j` of total `A` is credited `s × p_j / A`, and the
-split's user is debited the same, skipping `j` = the split's user. Computed in cents with
-largest-remainder rounding per split, so each split's credits sum exactly to `s` and the balances of
-a scope still sum to 0 by construction (ADR 0014's invariant). With a single payer this reduces
+split's user is debited the same, skipping `j` = the split's user. Computed in the currency's smallest
+unit with largest-remainder rounding per split, so each split's credits sum exactly to `s` and the
+balances of a scope still sum to 0 by construction (ADR 0014's invariant); converted balances still go
+through ADR 0021's zero-sum rounding, and a pair's debt in one currency still settles in it. With a single payer this reduces
 exactly to today's formula; a byte-for-byte fixture test pins it. Everything else in ADR 0014
 (settlements, scopes, suggestions, the trust statement, rounding tolerance) is unchanged.
 
