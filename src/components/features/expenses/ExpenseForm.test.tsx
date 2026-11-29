@@ -182,7 +182,7 @@ describe('ExpenseForm — query-param defaults', () => {
       isSuccess: true,
     });
     render(<ExpenseForm mode="create" />);
-    expect(await screen.findByText('Adding to Casa')).toBeInTheDocument();
+    expect(await screen.findByText((_, el) => el?.tagName === 'P' && el.textContent === 'Adding to Casa')).toBeInTheDocument();
   });
 
   it('?group= pre-selects the group members and currency', async () => {

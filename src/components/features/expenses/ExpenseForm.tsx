@@ -194,6 +194,9 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
     [resolved.candidateIds, names],
   );
 
+  // `?group=` and a group-backed `?event=` both end in a group; name it so the person knows where this lands.
+  const contextGroupName = resolved.groupId ? (resolved.groupId === groupQuery.data?.id ? groupQuery.data : eventGroupQuery.data)?.name : undefined;
+
   const defaultCurrency = expense?.currency ?? resolved.currency ?? preferredCurrency;
 
   const form = useForm<ExpenseFormValues>({
@@ -450,6 +453,12 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
             `Editable` heading), so axe's `page-has-heading-one` passes in every auth state, not just this one. */}
         <p className="font-display text-2xl font-semibold text-foreground">{mode === 'create' ? 'New expense' : 'Edit expense'}</p>
 
+        {mode === 'create' && contextGroupName && (
+          <p className="text-sm text-muted-foreground">
+            Adding to <span className="font-medium text-foreground">{contextGroupName}</span>
+          </p>
+        )}
+
         {resolved.ignored && (
           <p role="status" className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-muted-foreground">
             We couldn&apos;t find that {resolved.ignored} — showing your friends instead.
@@ -529,7 +538,7 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
                     id="expense-form-category"
                     value={field.value}
                     onChange={field.onChange}
-                    className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   >
                     {LEGACY_CATEGORY_KEYS.map((key) => (
                       <option key={key} value={key}>
