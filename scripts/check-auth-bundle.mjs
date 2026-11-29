@@ -71,7 +71,7 @@ function chunkGraph(entryFiles) {
     if (!existsSync(path)) continue;
     seen.add(name);
     const src = readFileSync(path, 'utf8');
-    for (const m of src.matchAll(/from"\.\/([A-Za-z0-9._-]+\.js)"|import\("\.\/([A-Za-z0-9._-]+\.js)"\)/g)) {
+    for (const m of src.matchAll(/from"\.\/([A-Za-z0-9._-]+\.js)"|import\(["`]\.\/([A-Za-z0-9._-]+\.js)["`]\)/g)) {
       const dep = m[1] ?? m[2];
       if (dep && !seen.has(dep)) queue.push(dep);
     }
