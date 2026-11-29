@@ -80,10 +80,13 @@ describe('files that tests or the build read are never docs-only', () => {
         const p = join(d, n);
         return statSync(p).isDirectory() ? walk(p) : [p];
       });
-    // Tests and the scripts `npm run check` runs; scripts/plan-issues.mjs reads the plan by hand only.
+    // Tests and the scripts `npm run check` runs; the three hand-run planning tools (plan-issues.mjs, create-issues.sh, monday.sh) read the plan, and
+    // no CI step runs them.
     const corpus = [
       ...walk(resolve(root, 'src/tests')).filter((f) => !f.endsWith('ci-changes.test.ts')),
-      ...walk(resolve(root, 'scripts')).filter((f) => !f.endsWith('plan-issues.mjs')),
+      ...walk(resolve(root, 'scripts')).filter(
+        (f) => !/(plan-issues\.mjs|create-issues\.sh|monday\.sh)$/.test(f),
+      ),
     ]
       .map((f) => readFileSync(f, 'utf8'))
       .join('\n');

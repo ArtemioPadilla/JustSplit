@@ -27,14 +27,41 @@ permissions:
   contents: read
 
 jobs:
+  # B21m (Inceptor #334): decides whether the heavy STEPS are needed. Fail-safe:
+  # they gate on `!= 'false'`, so a failed/skipped/unknown result still runs them.
+  # A docs-only PR gets heavy=false. The two required jobs below still always RUN
+  # and report under their own names (a required check is green-by-running, never
+  # green-by-skipping: no job-level `if` on the gate). PR-only: on a push it would
+  # cost a billed minute to always say "heavy"; skipped, the empty output runs
+  # everything. docs/runbooks/ci-cost.md.
+  changes:
+    name: Changes gate
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      heavy: ${{ steps.gate.outputs.heavy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        with:
+          fetch-depth: 0
+      - id: gate
+        run: node scripts/ci-changes.mjs
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
   build:
     # The job name is the required status check on `main` (and on `inceptor`
     # during Track B) — see .claude/checklists/governance.md. Rename both or neither.
     name: Build & Check
+    needs: changes
+    # !cancelled(): runs (and reports) even when `changes` was skipped (push) or failed.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        if: ${{ success() && needs.changes.outputs.heavy != 'false' }}
         with:
           node-version: '22'
           cache: 'npm'
@@ -44,16 +71,19 @@ jobs:
           registry-url: https://npm.pkg.github.com
           scope: '@cyber-eco'
       - run: npm ci
+        if: ${{ success() && needs.changes.outputs.heavy != 'false' }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
       # `check` is the umbrella gate (lint → type-check → test → build). Its
       # body changes in B1 (Astro tree); its name never does — CLAUDE.md.
       - name: Check (lint, type-check, test, build)
+        if: ${{ success() && needs.changes.outputs.heavy != 'false' }}
         run: npm run check
       # Advisory report only (never blocks): the open production advisories
       # are astro 5's, fixable only by the astro 7 major (own issue). Shares this
       # job's runner, so it costs seconds, not another job.
       - name: Dependency advisories (report only)
+        if: ${{ success() && needs.changes.outputs.heavy != 'false' }}
         continue-on-error: true
         run: npm audit --omit=dev --audit-level=high
       # ---------------------------------------------------------------------
@@ -65,8 +95,10 @@ jobs:
       # exist on a GitHub-hosted runner, so install one here first.
       # ---------------------------------------------------------------------
       - name: Install Chromium for the accessibility smoke check
+        if: ${{ success() && needs.changes.outputs.heavy != 'false' }}
         run: npx playwright-core install --with-deps chromium
       - name: Accessibility smoke (axe-core)
+        if: ${{ success() && needs.changes.outputs.heavy != 'false' }}
         run: npm run check:a11y
       # Offline shell smoke (plan B19): builds its own copy at the production base
       # (`/`), serves it under the real `_headers` (CSP included), lets the service
@@ -75,6 +107,7 @@ jobs:
       # Its own step for the same reason as the axe smoke (needs a browser), and no
       # Supabase stack, so it belongs here and not in the RLS job.
       - name: Offline shell smoke (service worker)
+        if: ${{ success() && needs.changes.outputs.heavy != 'false' }}
         run: npm run check:offline
 
   # ---------------------------------------------------------------------------
@@ -91,27 +124,35 @@ jobs:
   # ---------------------------------------------------------------------------
   rls:
     name: RLS & contract (supabase start)
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        if: ${{ success() && needs.changes.outputs.heavy != 'false' }}
         with:
           node-version: '22'
           cache: 'npm'
           registry-url: https://npm.pkg.github.com
           scope: '@cyber-eco'
       - run: npm ci
+        if: ${{ success() && needs.changes.outputs.heavy != 'false' }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
       - uses: supabase/setup-cli@45a513f8c64c0bc8e0e3dfe572b5c95be85f6359 # v3.0.1
+        if: ${{ success() && needs.changes.outputs.heavy != 'false' }}
         with:
           version: 2.118.0
       - name: Start the local Supabase stack
+        if: ${{ success() && needs.changes.outputs.heavy != 'false' }}
         run: npm run db:start
       - name: Apply the dbmate migrations
+        if: ${{ success() && needs.changes.outputs.heavy != 'false' }}
         run: npm run db:migrate
       - name: RLS suite
+        if: ${{ success() && needs.changes.outputs.heavy != 'false' }}
         run: npm run test:rls
       # Real-adapter half of the storage-adapter contract suite (plan B5a):
       # RelationalSupabaseAdapter against this same local stack. No secret —
@@ -122,6 +163,7 @@ jobs:
       # `build` job's coverage of the guarded/disabled client.ts path stays
       # meaningful.
       - name: Storage-adapter contract suite (real adapter)
+        if: ${{ success() && needs.changes.outputs.heavy != 'false' }}
         run: npm run test:contract:live
       # ---------------------------------------------------------------------
       # Live end-to-end smoke (plan A7): a production build made against this
@@ -134,11 +176,13 @@ jobs:
       # Its own step, never part of `npm run check` (needs Docker + a browser).
       # ---------------------------------------------------------------------
       - name: Install Chromium for the live smoke
+        if: ${{ success() && needs.changes.outputs.heavy != 'false' }}
         run: npx playwright-core install --with-deps chromium
       - name: Live end-to-end smoke
+        if: ${{ success() && needs.changes.outputs.heavy != 'false' }}
         run: npm run test:live
       - name: Stop the stack
-        if: always()
+        if: ${{ always() && needs.changes.outputs.heavy != 'false' }}
         run: npm run db:stop
 
   # ---------------------------------------------------------------------------

@@ -13,6 +13,8 @@ and respectful of the existing codebase. You do not validate your own work
 (that is `centinela`'s job) and you do not open PRs (that is the orchestrator's
 job).
 
+**CI budget:** read the *CI budget* section of `AGENTS.md` before any push, re-run or `gh` action that triggers CI. Never push more than once per ready PR.
+
 ## Inputs you receive
 
 The orchestrator passes you:
