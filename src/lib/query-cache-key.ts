@@ -1,4 +1,4 @@
-import { del } from 'idb-keyval';
+import { del, keys } from 'idb-keyval';
 
 /**
  * The one shared idb-keyval key every JustSplit route island passes to
@@ -14,12 +14,68 @@ import { del } from 'idb-keyval';
 export const JUSTSPLIT_QUERY_IDB_KEY = 'justsplit:query';
 
 /**
+ * The persisted cache is stored per signed-in user (plan B21b): the query keys
+ * carry no uid, so one shared key would hand the previous person's groups,
+ * expenses and settlements to the next one after a session that ended without
+ * sign-out (expired or revoked token, cleared storage).
+ */
+export function queryCacheKeyForUser(uid: string): string {
+  return `${JUSTSPLIT_QUERY_IDB_KEY}:${uid}`;
+}
+
+/** The shared legacy key and every per-user key; nothing else under `justsplit:`. */
+async function allQueryCacheKeys(): Promise<string[]> {
+  const found = (await keys()).filter(
+    (key): key is string => typeof key === 'string' && key.startsWith(`${JUSTSPLIT_QUERY_IDB_KEY}:`),
+  );
+  return [JUSTSPLIT_QUERY_IDB_KEY, ...found];
+}
+
+/**
  * Clears the persisted Query cache from IndexedDB (ADR 0004 / ADR 0008: a
  * signed-out user's cached groups/expenses/settlements must not linger for
- * the next person to use this device). Called from `src/stores/auth.ts`'s
- * `signOut()` — the in-memory `QueryClient` itself needs no explicit
- * clearing, since the app is an MPA and sign-out navigates to a fresh page.
+ * the next person to use this device). With no argument it removes the legacy
+ * shared key and every per-user key; pass a key to remove just that one.
+ * The in-memory `QueryClient` needs no explicit clearing, since the app is an
+ * MPA and sign-out navigates to a fresh page.
  */
-export async function clearPersistedQueryCache(idbKey: string = JUSTSPLIT_QUERY_IDB_KEY): Promise<void> {
-  await del(idbKey);
+export async function clearPersistedQueryCache(idbKey?: string): Promise<void> {
+  if (idbKey) {
+    await del(idbKey);
+    return;
+  }
+  const targets = await allQueryCacheKeys().catch(() => [JUSTSPLIT_QUERY_IDB_KEY]);
+  await Promise.all(targets.map((key) => del(key)));
+}
+
+/** On sign-in: drops every copy except the signed-in user's own (a previous user's data left by a session that never signed out). */
+export async function purgeOtherUsersQueryCache(uid: string): Promise<void> {
+  const own = queryCacheKeyForUser(uid);
+  const targets = (await allQueryCacheKeys()).filter((key) => key !== own);
+  await Promise.all(targets.map((key) => del(key)));
+}
+
+/** Keys the auth library persists under (user id, email and display name in its logs). */
+const AUTH_LOG_PREFIX = 'cybereco-auth-';
+/** supabase-js's default session storage prefix (`src/lib/data/client.ts` sets no custom storageKey). */
+const SUPABASE_SESSION_PREFIX = 'sb-';
+
+function removeLocalStorageByPrefix(prefix: string): void {
+  if (typeof localStorage === 'undefined') return;
+  const targets: string[] = [];
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (key?.startsWith(prefix)) targets.push(key);
+  }
+  targets.forEach((key) => localStorage.removeItem(key));
+}
+
+/** `@cyber-eco/auth` keeps logs and metrics in localStorage that name the user; they must not outlive the session. */
+export function clearAuthLogTraces(): void {
+  removeLocalStorageByPrefix(AUTH_LOG_PREFIX);
+}
+
+/** Removes the supabase-js session tokens locally, for a sign-out whose network call failed (offline). */
+export function clearSupabaseSessionTokens(): void {
+  removeLocalStorageByPrefix(SUPABASE_SESSION_PREFIX);
 }

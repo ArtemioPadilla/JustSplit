@@ -49,6 +49,21 @@ describe('AuthGate (plan B4 tests 3-5)', () => {
     expect(replace).toHaveBeenCalledWith('/landing/');
   });
 
+  it('sends a signed-out visitor on a deep link to sign-in with that page as ?next= (plan B21b)', () => {
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...window.location, pathname: '/groups/seed-group-casa/', search: '', replace },
+    });
+    $authReady.set(true);
+    $user.set(null);
+    render(
+      <AuthGate>
+        <p>secret</p>
+      </AuthGate>,
+    );
+    expect(replace).toHaveBeenCalledWith('/auth/signin/?next=%2Fgroups%2Fseed-group-casa%2F');
+  });
+
   it('test 5: denies (renders no children) for a signed-in user with an unknown role', () => {
     // toGuardUser only ever grants 'user' — allow={['admin']} must deny even
     // though $user is set (RouteGuard, not AuthGate, makes this call).

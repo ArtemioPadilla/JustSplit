@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import type { QueryFilter } from '@cyber-eco/types';
+import { reportIfSessionExpired } from '@/lib/session-expiry';
 import { createDisposer } from '@/lib/disposer';
 import type { LiveQueryCallback } from '../relational-adapter';
 import { requireStorageAdapter } from '../require-adapter';
@@ -96,6 +97,7 @@ export function useLiveQuery<T>(
         setIsRetrying(false);
       }
       if (error) {
+        reportIfSessionExpired(error);
         setQueryError(error instanceof Error ? error : new Error('Failed to load data.'));
         return;
       }
