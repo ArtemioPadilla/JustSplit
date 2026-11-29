@@ -14,12 +14,12 @@ echo
 # Node version
 if command -v node >/dev/null 2>&1; then
   node_version="$(node --version)"
-  node_major="${node_version#v}"
-  node_major="${node_major%%.*}"
-  if [ "$node_major" -ge 22 ]; then
-    ok "node $node_version (>= 22)"
+  # Astro 7 and @astrojs/react 7 require node >= 22.23.4 (their `engines`), not just any 22.
+  node_min="22.23.4"
+  if [ "$(printf '%s\n%s\n' "$node_min" "${node_version#v}" | sort -V | head -n1)" = "$node_min" ]; then
+    ok "node $node_version (>= $node_min)"
   else
-    fail "node $node_version is too old; need >= 22 (use nvm or fnm to upgrade)"
+    fail "node $node_version is too old; need >= $node_min (use nvm or fnm to upgrade)"
   fi
 else
   fail "node not found on PATH"

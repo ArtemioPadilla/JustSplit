@@ -64,7 +64,7 @@ Target (spec §4): `src/pages/` (Astro shells, one route island each),
 | `npm run check:offline` | offline shell smoke: builds at the production base `/` into `dist-offline/` (`OFFLINE_SMOKE_BASE=/JustSplit` for a subpath), lets the service worker install in Chromium, goes offline and asserts `/expenses/abc` gets the 404 shell, `/settlements/?event=x` and `/auth/callback/?code=x` their own pages, Supabase paths untouched (own CI step after `check:a11y`; never part of `check` — needs a real browser, see `scripts/offline-smoke.mjs`) |
 | `npm run perf` | Lighthouse CI against the live staging URLs (`lhci collect && lhci assert`, `.lighthouserc.json`; by hand for B18, never in CI) |
 | `npm run test:live` | live end-to-end smoke: builds the site against `supabase start`, signs in through the real form, walks the critical flows (asserting DB state) and runs axe + the 375px overflow check + the accessibility-tree invariants on every signed-in page state, with every flow's live-region announcements asserted and double announcements failing the run (B19d; own CI step in the `RLS & contract` job, after the suites that need the same stack; never part of `check` — needs Docker, the stack and a real browser, see `scripts/live-smoke.mjs`) |
-| `npm run doctor` | preflight: node ≥ 22, gh auth, clean tree, branch naming, config present |
+| `npm run doctor` | preflight: node ≥ 22.23.4, gh auth, clean tree, branch naming, config present |
 | `npm run monday` | open PRs, recent merges, top issues, local branches |
 | `npm run ship` | `check` → push → open PR (refuses from `main` or a dirty tree) |
 

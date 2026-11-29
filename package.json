@@ -5,7 +5,7 @@
   "private": true,
   "description": "Fair expense splitting, made simple.",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.23.4"
   },
   "scripts": {
     "dev": "astro dev",

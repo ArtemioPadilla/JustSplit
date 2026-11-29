@@ -8,7 +8,7 @@ file as the Astro tree lands.
 
 | Tool | Version | Why |
 |---|---|---|
-| Node.js | 22 (`.nvmrc`) | build, tests, scripts |
+| Node.js | 22.23.4+ (`.nvmrc`; Astro 7 requires it) | build, tests, scripts |
 | npm | 10+ | comes with Node 22 |
 | GitHub CLI `gh` | any recent | `npm run ship`, `npm run monday`, `scripts/create-issues.sh` |
 | Docker | optional | `db-migrate.yml` runs dbmate in a container; local Supabase (`supabase start`, from B2a) |
