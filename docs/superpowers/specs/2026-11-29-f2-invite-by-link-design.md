@@ -3,7 +3,7 @@
 **Status:** proposed (2026-11-29) · **Owner:** @ArtemioPadilla · **Roadmap:** `docs/planning/2026-12-feature-roadmap.md` (rank **2 of 9**) · **Track:** F (issue ids `F2a`…) · **Sketches:** `docs/design/sketches/f2-invite-by-link/` · **Requires:** a new ADR (proposed `0017`), because it amends spec D10's "nothing that creates or mutates business rows" and refines ADR 0006
 
 > Design only; no application code changed. This is the largest and highest-risk feature in the
-> roadmap, and the only one that **must** add server-side code (two `security definer` functions).
+> roadmap, and the only one that **must** add server-side code (three `security definer` functions).
 > Read §4 and §11 first.
 
 ## 1. Problem and evidence
