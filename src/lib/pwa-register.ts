@@ -1,4 +1,5 @@
 import { registerSW } from 'virtual:pwa-register';
+import { installChunkRecovery } from '@/lib/chunk-recovery';
 import { markNeedsRefresh, setUpdateActivator } from '@/stores/install';
 
 /**
@@ -16,6 +17,8 @@ import { markNeedsRefresh, setUpdateActivator } from '@/stores/install';
  *   and reload the page in one step.
  */
 export function initPwaRegister(): void {
+  // On every page, like the worker: a stale chunk after a deploy recovers with one reload (B21e).
+  installChunkRecovery();
   const updateSW = registerSW({
     onNeedRefresh() {
       markNeedsRefresh();

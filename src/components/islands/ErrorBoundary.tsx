@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { isChunkLoadError, reloadForChunkError } from '@/lib/chunk-recovery';
 import { buildIssueUrl, buildErrorReportBody } from '@/lib/report-issue';
 
 interface ErrorBoundaryProps {
@@ -58,6 +59,8 @@ export default class ErrorBoundary extends React.Component<
     // Build a report URL eagerly so the fallback can offer it once ready.
     // We derive a "component path" from the boundary name and the first line of
     // the React component stack (which React 19 produces in development).
+    // A stale or dropped chunk is fixed by a fresh load: try once before showing anything.
+    if (isChunkLoadError(error)) reloadForChunkError();
     const stackFirstLine = info.componentStack?.split('\n')[1]?.trim() ?? '';
     const componentPath = [this.props.name, stackFirstLine]
       .filter(Boolean)
@@ -84,29 +87,43 @@ export default class ErrorBoundary extends React.Component<
         return this.props.fallback(error, reportUrl);
       }
 
-      // Default fallback: accessible alert that upgrades to include the
-      // "Report on GitHub" link once reportUrl resolves.
+      // Default fallback: plain copy with a way out. The raw error stays out of the UI
+      // (it is in the report link's body instead); the link appears once reportUrl resolves.
+      const chunkFailed = isChunkLoadError(error);
+      const buttonClass =
+        'mt-3 inline-flex items-center rounded-md border border-destructive/40 bg-destructive/20 px-3 py-1 text-xs font-medium text-destructive hover:bg-destructive/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
       return (
         <div
           role="alert"
           className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive"
         >
-          <p className="font-medium">Something went wrong in this island.</p>
-          <p className="mt-1 text-xs">
-            <code>
-              {error.name}: {error.message}
-            </code>
-          </p>
-          {reportUrl && (
-            <a
-              href={reportUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center rounded-md border border-destructive/40 bg-destructive/20 px-3 py-1 text-xs font-medium text-destructive hover:bg-destructive/30"
-            >
-              Report on GitHub &rarr;
-            </a>
+          {chunkFailed ? (
+            <>
+              <p className="font-medium">The app was updated or the connection dropped.</p>
+              <p className="mt-1 text-xs">Reload to load the latest version. Your saved data is not affected.</p>
+            </>
+          ) : (
+            <>
+              <p className="font-medium">Something went wrong here.</p>
+              <p className="mt-1 text-xs">You can try again, or report it so we can fix it.</p>
+            </>
           )}
+          <div className="flex flex-wrap gap-2">
+            {chunkFailed ? (
+              <button type="button" className={buttonClass} onClick={() => window.location.reload()}>
+                Reload
+              </button>
+            ) : (
+              <button type="button" className={buttonClass} onClick={() => this.setState({ error: null, reportUrl: null })}>
+                Try again
+              </button>
+            )}
+            {reportUrl && (
+              <a href={reportUrl} target="_blank" rel="noopener noreferrer" className={buttonClass}>
+                Report on GitHub &rarr;
+              </a>
+            )}
+          </div>
         </div>
       );
     }
