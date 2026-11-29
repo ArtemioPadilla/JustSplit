@@ -1,3 +1,4 @@
+import SlowLoadHint from './SlowLoadHint';
 import StaleDataNotice from './StaleDataNotice';
 import * as React from 'react';
 import { PlusIcon } from 'lucide-react';
@@ -154,6 +155,7 @@ function ExpenseListContent() {
       <div className="flex flex-col gap-4" aria-busy="true">
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-64 w-full" />
+        <SlowLoadHint />
       </div>
     );
   }

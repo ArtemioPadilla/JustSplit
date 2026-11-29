@@ -1,3 +1,4 @@
+import SlowLoadHint from './SlowLoadHint';
 import StaleDataNotice from './StaleDataNotice';
 import * as React from 'react';
 import { useStore } from '@nanostores/react';
@@ -269,6 +270,7 @@ function DashboardLoadingSkeleton() {
       <Skeleton className="h-10 w-full" />
       <Skeleton className="h-24 w-full" />
       <Skeleton className="h-48 w-full" />
+      <SlowLoadHint />
     </div>
   );
 }
