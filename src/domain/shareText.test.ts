@@ -193,3 +193,44 @@ describe('no URLs in any output', () => {
     expect(out).not.toMatch(url);
   });
 });
+
+describe('B21 money rules (ADR 0020 currency units, ADR 0021 settle in the debt currency)', () => {
+  it('writes a zero-decimal currency in whole units (JPY/KRW have no minor unit)', () => {
+    const text = buildScopeSummary({
+      ...base,
+      title: 'Tokyo trip',
+      total: 124000,
+      expenseCount: 4,
+      currency: 'JPY',
+      suggestions: [{ fromUser: 'b', toUser: 'a', amount: 11250 }],
+      balances: { a: 11250, b: -11250 },
+      names,
+      includeExpenses: [{ description: 'Ramen', amount: 3200, currency: 'JPY', paidBy: 'a' }],
+    });
+    expect(text).toContain('Total spent: 124,000 JPY across 4 expenses');
+    expect(text).toContain('• Beto → Ana: 11,250 JPY');
+    expect(text).toContain('Balances: Ana +11,250 · Beto −11,250');
+    expect(text).toContain('• Ramen: 3,200 JPY, paid by Ana');
+    expect(text).not.toContain('.00');
+  });
+
+  it('writes a reminder and an owed note in whole yen', () => {
+    const yen = { ...pair, amount: 2000, currency: 'JPY' };
+    expect(buildReminder({ ...yen, tone: 'neutral' })).toBe(
+      'Lisbon trip: 2,000 JPY from Beto to Ana (as of 29 Nov 2026), per JustSplit.',
+    );
+    expect(buildOwedNote(yen)).toBe('Lisbon trip: I owe you 2,000 JPY (as of 29 Nov 2026). Sending it soon.');
+  });
+
+  it('states a suggestion with a native debt in that currency, which is what the payment records', () => {
+    const text = buildScopeSummary({
+      ...trip,
+      currency: 'USD',
+      total: 26.8,
+      suggestions: [{ fromUser: 'b', toUser: 'a', amount: 13.4, native: { amount: 2000, currency: 'JPY' } }],
+      balances: { a: 13.4, b: -13.4 },
+    });
+    expect(text).toContain('• Beto → Ana: 2,000 JPY (about 13.40 USD)');
+    expect(text).toContain('Balances: Ana +13.40 · Beto −13.40');
+  });
+});
