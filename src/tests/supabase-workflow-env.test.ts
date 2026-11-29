@@ -94,7 +94,8 @@ describe('ci.yml live smoke (plan A7)', () => {
   it('still stops the stack last, even when the smoke fails', () => {
     const last = rls.steps[rls.steps.length - 1]!;
     expect(last.run).toBe('npm run db:stop');
-    expect(last.if).toBe('always()');
+    // B21m: still always() (runs after a failed smoke), but only when the changes gate let the stack start.
+    expect(last.if).toBe("${{ always() && needs.changes.outputs.heavy != 'false' }}");
   });
 
   it('is its own npm script and is never part of `npm run check`', () => {
