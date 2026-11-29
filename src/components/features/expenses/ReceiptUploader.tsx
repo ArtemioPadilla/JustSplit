@@ -118,7 +118,6 @@ function usePreviewUrls(files: File[]): string[] {
     return () => {
       next.forEach((url) => URL.revokeObjectURL(url));
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the file list identity, not individual File objects
   }, [files]);
   return urls;
 }

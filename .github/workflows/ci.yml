@@ -50,6 +50,12 @@ jobs:
       # body changes in B1 (Astro tree); its name never does — CLAUDE.md.
       - name: Check (lint, type-check, test, build)
         run: npm run check
+      # Advisory report only (never blocks): the open production advisories
+      # are astro 5's, fixable only by the astro 7 major (own issue). Shares this
+      # job's runner, so it costs seconds, not another job.
+      - name: Dependency advisories (report only)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
       # ---------------------------------------------------------------------
       # Accessibility smoke (plan B6): deliberately its own step, not part of
       # `npm run check` above — see scripts/axe-smoke.mjs's header comment
