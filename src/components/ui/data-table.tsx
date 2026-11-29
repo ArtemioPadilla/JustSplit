@@ -837,10 +837,10 @@ export function DataTable<TData, TValue>({
                           data-pinned={pinnedSide || undefined}
                         >
                           <div className="flex items-center justify-between gap-1">
-                            {header.isPlaceholder ? null : // Sortable headers use a real <button> for keyboard accessibility.
-                            // The button is visually unstyled (appearance:none) so it looks
-                            // identical to a plain div; focus ring added.
-                            header.column.getCanSort() ? (
+                            {/* Sortable headers use a real <button> for keyboard accessibility. The
+                                button is visually unstyled (appearance:none) so it looks identical to
+                                a plain div; focus ring added. */}
+                            {header.isPlaceholder ? null : header.column.getCanSort() ? (
                               <button
                                 type="button"
                                 className={cn(

@@ -147,15 +147,13 @@ export async function seed(admin, created = []) {
   const eventId = randomUUID();
   throwIf(
     (
-      await admin
-        .from('events')
-        .insert({
-          id: eventId,
-          name: 'Seed trip',
-          kind: 'event',
-          member_ids: [ana.id, beto.id],
-          created_by: ana.id,
-        })
+      await admin.from('events').insert({
+        id: eventId,
+        name: 'Seed trip',
+        kind: 'event',
+        member_ids: [ana.id, beto.id],
+        created_by: ana.id,
+      })
     ).error,
   );
 
