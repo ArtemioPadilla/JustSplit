@@ -9,6 +9,7 @@ import type { AuthUser } from '@cyber-eco/types';
 import type { Expense } from '@/schemas/expense';
 import type { Event } from '@/schemas/event';
 import { $authReady, $profile, $user } from '@/stores/session';
+import { $preferredCurrency, $rateCache } from '@/stores/preferences';
 import { stubRatesFetch } from '@/tests/island-env';
 import { OfflineWriteError } from '@/lib/offline-write';
 import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
@@ -156,6 +157,14 @@ describe('test isolation (B21n)', () => {
 
   it('never reaches a real IndexedDB: the persister backend is a stub', () => {
     expect(vi.isMockFunction(idb.get)).toBe(true);
+  });
+
+  // A persistentAtom whose last subscriber leaves schedules its cleanup 1s later (nanostores
+  // STORE_UNMOUNT_DELAY); if that falls after jsdom teardown it throws "window is not defined".
+  it('keeps the persisted stores mounted, so no unmount timer can outlive jsdom', () => {
+    // `lc` is nanostores' listener count (public on every store, used by its own lifecycle code).
+    expect(($preferredCurrency as unknown as { lc: number }).lc).toBeGreaterThan(0);
+    expect(($rateCache as unknown as { lc: number }).lc).toBeGreaterThan(0);
   });
 
   it('is independent of whether the charts chunk is already loaded (test order)', async () => {
