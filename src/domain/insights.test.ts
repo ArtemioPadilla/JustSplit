@@ -245,3 +245,27 @@ describe('module surface', () => {
     expect(Object.keys(insights).filter((name) => banned.test(name))).toEqual([]);
   });
 });
+
+describe('fromDisplayConversion (B21d, ADR 0021: no silent 1:1)', () => {
+  // useDisplayConversion's convert hands back the RAW amount for a currency with no rate and lists it in
+  // `unavailable`; summing that raw amount would be the fabricated 1:1 rate ADR 0021 removed.
+  const conversion = {
+    convert: (amount: number, currency: string) => (currency === 'USD' ? amount * 0.5 : amount),
+    unavailable: ['GBP'],
+  };
+
+  it('turns an unavailable currency into "no rate", so it lands in missingRate', () => {
+    const gbp = expense({ id: 'g', currency: 'GBP', category: 'food' });
+    const usd = expense({ id: 'u', currency: 'USD', category: 'food', splits: [{ userId: 'me', amount: 40 }] });
+    const result = shareByCategory([gbp, usd], 'me', insights.fromDisplayConversion(conversion));
+    expect(result.missingRate).toEqual([gbp]);
+    expect(result.total).toBe(20);
+  });
+
+  it('matches the currency case-insensitively and passes converted amounts through', () => {
+    const convert = insights.fromDisplayConversion({ convert: conversion.convert, unavailable: ['gbp'] });
+    expect(convert(10, 'GBP')).toBeNull();
+    expect(convert(10, 'USD')).toBe(5);
+    expect(convert(10, 'EUR')).toBe(10);
+  });
+});
