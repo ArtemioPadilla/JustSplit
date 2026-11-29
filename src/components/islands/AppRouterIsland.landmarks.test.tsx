@@ -54,9 +54,9 @@ describe('AppRouterIsland landmarks (plan A7)', () => {
 });
 
 describe('AppRouterIsland not-found shell (plan B21g)', () => {
-  it('mounts the auth bridge so the header resolves the session', () => {
+  it('mounts the auth bridge so the header resolves the session', async () => {
     window.history.replaceState(null, '', '/definitely/not/a/route');
     render(<AppRouterIsland />);
-    expect(screen.getByTestId('auth-island')).toBeInTheDocument();
+    expect(await screen.findByTestId('auth-island')).toBeInTheDocument();
   });
 });

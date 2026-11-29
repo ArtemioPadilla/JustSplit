@@ -25,7 +25,8 @@ describe('list islands use the shared PageContainer', () => {
 describe('footer does not jump while the route island loads', () => {
   it('body is a min-h-dvh flex column and the footer is pinned with mt-auto', () => {
     const layout = read('src/layouts/BaseLayout.astro');
-    expect(layout).toMatch(/<body class="[^"]*\bflex\b[^"]*\bflex-col\b[^"]*\bmin-h-dvh\b/);
+    const body = /<body class="([^"]*)"/.exec(layout)?.[1].split(/\s+/) ?? [];
+    expect(body).toEqual(expect.arrayContaining(['flex', 'flex-col', 'min-h-dvh']));
     expect(read('src/components/common/SiteFooter.astro')).toMatch(/<footer class="[^"]*\bmt-auto\b/);
   });
 

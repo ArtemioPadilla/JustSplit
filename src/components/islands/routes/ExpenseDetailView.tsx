@@ -96,7 +96,7 @@ function ExpenseDetailContent({ id }: { id: string }) {
   }
 
   if (!expenseQuery.data) {
-    return <NotFoundView />;
+    return <NotFoundView resource="expense" />;
   }
 
   return <ExpenseDetailLoaded expense={expenseQuery.data} />;

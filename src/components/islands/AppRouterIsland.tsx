@@ -32,6 +32,8 @@ function current(): RouteMatch {
   return matchRoute(window.location.pathname, import.meta.env.BASE_URL);
 }
 
+const SessionBridge = React.lazy(() => import('./AuthIsland'));
+
 function RouteFallback() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-24" aria-busy="true">
@@ -95,7 +97,19 @@ export default function AppRouterIsland() {
     return d.dispose;
   }, []);
 
-  if (match.name === 'not-found' || !match.id) return <NotFoundView standalone />;
+  if (match.name === 'not-found' || !match.id) {
+    // The session loads lazily, after the page: AuthIsland pulls in supabase-js, which a public page must not
+    // load up front (check-auth-bundle). It only feeds the session stores, so the header's account menu shows
+    // who is signed in instead of "Sign in" beside the app nav; it gates nothing and mounts no data provider.
+    return (
+      <>
+        <NotFoundView standalone />
+        <React.Suspense fallback={null}>
+          <SessionBridge whenUnconfigured="children">{null}</SessionBridge>
+        </React.Suspense>
+      </>
+    );
+  }
   const { name, id } = match;
 
   return (

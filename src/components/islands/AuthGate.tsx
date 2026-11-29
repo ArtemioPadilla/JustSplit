@@ -48,7 +48,7 @@ export default function AuthGate({ allow = ['user'], fallback = null, children }
     }
   }, [authReady, user]);
 
-  if (!authReady) return <Skeleton className="h-40 w-full" aria-label="Loading" />;
+  if (!authReady) return <Skeleton className="h-64 w-full" aria-label="Loading" />;
   // The effect above is navigating away; render nothing in the meantime.
   if (!user) return null;
 
