@@ -92,7 +92,7 @@ describe('self-hosted fonts: CSP, offline and privacy', () => {
   });
 
   it('the service worker precaches woff2 files, so the typefaces exist offline', () => {
-    expect(read('pwa.config.mjs')).toMatch(/globPatterns:\s*\[[^\]]*woff2/);
+    expect(read('pwa-options.config.mjs')).toMatch(/globPatterns:\s*\[[^\]]*woff2/);
   });
 
   it('declares the three packages as dependencies', () => {

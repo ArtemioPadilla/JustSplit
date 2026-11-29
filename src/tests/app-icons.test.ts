@@ -115,13 +115,15 @@ describe('render script (B20b)', () => {
 
 describe('manifest icons (B20b)', () => {
   it('lists the 192/512 any icons, the maskable 512 and the vector source as `any`', async () => {
-    const mod = (await import(pathToFileURL(resolve(ROOT, 'pwa.config.mjs')).href)) as {
+    const mod = (await import(pathToFileURL(resolve(ROOT, 'pwa-options.config.mjs')).href)) as {
       pwaOptions: (base: string) => {
-        includeAssets: string[];
+        generateSW: { globPatterns: string[] };
         manifest: { icons: { src: string; sizes: string; type: string; purpose?: string }[] };
       };
     };
-    const { manifest, includeAssets } = mod.pwaOptions('/');
+    const { manifest, generateSW } = mod.pwaOptions('/');
+    // The worker precaches by file extension (no includeAssets list: it would duplicate the glob's entries).
+    const globbed = /\{([^}]+)\}/.exec(generateSW.globPatterns[0] ?? '')?.[1].split(',') ?? [];
     expect(manifest.icons).toEqual([
       { src: '/icons/pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/icons/pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -131,12 +133,12 @@ describe('manifest icons (B20b)', () => {
     // Every manifest icon is a real file under public/, and is precached.
     for (const icon of manifest.icons) {
       expect(existsSync(pub(icon.src.slice(1))), icon.src).toBe(true);
-      expect(includeAssets, icon.src).toContain(icon.src.slice(1));
+      expect(globbed, icon.src).toContain(icon.src.split('.').pop());
     }
   });
 
   it('does not name the old 342 px raster as the icon source', () => {
-    expect(readFileSync(resolve(ROOT, 'pwa.config.mjs'), 'utf8')).not.toMatch(/342px|logo-square\.png/);
+    expect(readFileSync(resolve(ROOT, 'pwa-options.config.mjs'), 'utf8')).not.toMatch(/342px|logo-square\.png/);
   });
 });
 

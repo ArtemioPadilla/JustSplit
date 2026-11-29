@@ -99,6 +99,8 @@
     "@typescript-eslint/eslint-plugin": "^8.67.0",
     "@typescript-eslint/parser": "^8.66.0",
     "@vite-pwa/astro": "^2.0.5",
+    "@vite-pwa/workbox-build": "^8.0.15",
+    "@vite-pwa/workbox-swkit": "^8.0.15",
     "dbmate": "^2.36.0",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
