@@ -507,14 +507,18 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
           </p>
         )}
 
+        <p className="text-xs text-muted-foreground">Fields marked * are required.</p>
+
         <FormField
           control={form.control}
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel htmlFor="expense-form-description">Description</FormLabel>
+              <FormLabel htmlFor="expense-form-description">
+                Description <span aria-hidden="true">*</span>
+              </FormLabel>
               <FormControl>
-                <Input id="expense-form-description" placeholder="e.g., Dinner at restaurant" {...field} />
+                <Input id="expense-form-description" aria-required="true" placeholder="e.g., Dinner at restaurant" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -527,9 +531,11 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
             name="amount"
             render={({ field }) => (
               <FormItem>
-                <FormLabel htmlFor="expense-form-amount">Amount</FormLabel>
+                <FormLabel htmlFor="expense-form-amount">
+                  Amount <span aria-hidden="true">*</span>
+                </FormLabel>
                 <FormControl>
-                  <Input id="expense-form-amount" inputMode="decimal" placeholder="0.00" {...field} />
+                  <Input id="expense-form-amount" aria-required="true" inputMode="decimal" placeholder="0.00" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -573,7 +579,7 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
             control={form.control}
             name="category"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="flex flex-col">
                 <FormLabel htmlFor="expense-form-category">Category</FormLabel>
                 <FormControl>
                   <select

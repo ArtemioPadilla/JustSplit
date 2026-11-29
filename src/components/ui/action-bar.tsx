@@ -55,7 +55,7 @@ export function ActionBar({
         type="button"
         aria-label="Clear selection"
         onClick={onClearSelection}
-        className="ml-1 shrink-0 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="ml-1 shrink-0 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring"
       >
         <XIcon className="h-4 w-4" />
       </button>
