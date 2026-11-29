@@ -17,7 +17,7 @@ import { FinancialSummary } from './FinancialSummary';
 describe('FinancialSummary', () => {
   it('renders the total spent in the display currency', () => {
     render(<FinancialSummary totalSpent={1250.75} openBalanceCount={3} currency="USD" />);
-    expect(screen.getByText('$1250.75')).toBeInTheDocument();
+    expect(screen.getByText('$1,250.75')).toBeInTheDocument();
   });
 
   it('renders how many people you have an open balance with', () => {

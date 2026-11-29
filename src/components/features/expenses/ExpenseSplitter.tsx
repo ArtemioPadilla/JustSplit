@@ -2,6 +2,7 @@ import * as React from 'react';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
 import type { SplitType } from '@/schemas/expense';
+import { decimalsFor } from '@/domain/currency';
 import { validateSplit, type Shares } from '@/domain/expenseSplitter';
 
 export interface ExpenseSplitterProps {
@@ -21,6 +22,8 @@ export interface ExpenseSplitterProps {
    * there (plan B19d). Defaults to true: every other caller is unchanged.
    */
   ready?: boolean;
+  /** The expense's currency code: prefixes exact shares and names the unit in the status sentence. Defaults to USD. */
+  currency?: string;
 }
 
 const SPLIT_TYPE_OPTIONS: { value: SplitType; label: string }[] = [
@@ -49,11 +52,14 @@ export function ExpenseSplitter({
   onSharesChange,
   names,
   ready = true,
+  currency = 'USD',
 }: ExpenseSplitterProps) {
-  const validation = validateSplit(splitType, amount, participantIds, shares);
+  const validation = validateSplit(splitType, amount, participantIds, shares, currency);
 
   function handleShareChange(id: string, raw: string) {
     const parsed = raw === '' ? 0 : Number(raw);
+    // A cleared field is a zero share; a negative or non-finite value is kept as typed so the status line says
+    // why it cannot be saved instead of silently changing what the person typed.
     onSharesChange({ ...shares, [id]: Number.isNaN(parsed) ? 0 : parsed });
   }
 
@@ -84,12 +90,12 @@ export function ExpenseSplitter({
                 {names[id] ?? 'Unknown'}
               </label>
               <div className="flex items-center gap-1">
-                {splitType === 'exact' && <span className="text-sm text-muted-foreground">$</span>}
+                {splitType === 'exact' && <span className="text-sm text-muted-foreground">{currency}</span>}
                 <input
                   id={`expense-splitter-share-${id}`}
                   type="number"
                   min={0}
-                  step={splitType === 'percentage' ? 0.1 : 0.01}
+                  step={splitType === 'percentage' ? 0.01 : 1 / 10 ** decimalsFor(currency)}
                   inputMode="decimal"
                   value={shares[id] ?? ''}
                   onChange={(e) => handleShareChange(id, e.target.value)}

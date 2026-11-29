@@ -295,10 +295,11 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
   const watchedParticipantIds = form.watch('participantIds');
   const watchedShares = form.watch('shares');
   const watchedAmountRaw = form.watch('amount');
+  const watchedCurrency = form.watch('currency');
   const amount = Number(watchedAmountRaw) || 0;
 
   async function handleValid(values: ExpenseFormValues) {
-    const splitValidation = validateSplit(values.splitType, Number(values.amount), values.participantIds, values.shares);
+    const splitValidation = validateSplit(values.splitType, Number(values.amount), values.participantIds, values.shares, values.currency);
     if (!splitValidation.valid) {
       // Not the bare `message`: the splitter's polite status region already says "$20.00 left to assign" as the
       // person types, and the same sentence from this assertive toast would be one fact announced by two live
@@ -307,7 +308,7 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
       return;
     }
 
-    const splits = buildSplits(values.splitType, Number(values.amount), values.participantIds, values.paidBy, values.shares);
+    const splits = buildSplits(values.splitType, Number(values.amount), values.participantIds, values.paidBy, values.shares, values.currency);
     const memberIds = resolveMemberIds({
       mode,
       participantIds: values.participantIds,
@@ -571,6 +572,7 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
           onSplitTypeChange={(type) => form.setValue('splitType', type, { shouldDirty: true })}
           participantIds={watchedParticipantIds}
           amount={amount}
+          currency={watchedCurrency}
           shares={watchedShares}
           onSharesChange={(shares) => form.setValue('shares', shares, { shouldDirty: true })}
           names={names}

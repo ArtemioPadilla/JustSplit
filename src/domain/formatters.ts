@@ -5,7 +5,7 @@
  * the `Intl`-based one `FinancialSummary` used — that component's port
  * switches to this one too, so the app has exactly one `formatCurrency`.
  */
-import { DEFAULT_CURRENCY, SUPPORTED_CURRENCIES } from './currency';
+import { DEFAULT_CURRENCY, decimalsFor, SUPPORTED_CURRENCIES } from './currency';
 import { parseCalendarDate } from './dates';
 
 /** The currency symbol for a code, or `'$'` if the code is unsupported. */
@@ -14,13 +14,27 @@ export const getCurrencySymbol = (currencyCode: string = DEFAULT_CURRENCY): stri
   return currency ? currency.symbol : '$';
 };
 
-/** e.g. `formatCurrency(12.5, 'USD') === '$12.50'`. Falls back to USD for an unsupported code. */
+/**
+ * e.g. `formatCurrency(1234.5, 'USD') === '$1,234.50'`, `formatCurrency(100, 'JPY') === '¥100'`.
+ * `Intl.NumberFormat` (en-US, matching the English-only UI) supplies the grouping, the currency's own decimals
+ * and an unambiguous symbol (`MX$`, `CA$`, `R$`, so a peso is never read as a dollar), with the sign before the
+ * symbol. Falls back to USD for an unsupported code. Rounds first so a tiny negative never prints `-$0.00`.
+ */
 export const formatCurrency = (amount: number, currencyCode: string = DEFAULT_CURRENCY): string => {
   const currency = SUPPORTED_CURRENCIES.find((c) => c.code === currencyCode);
   if (!currency) {
     return formatCurrency(amount, DEFAULT_CURRENCY);
   }
-  return `${currency.symbol}${amount.toFixed(2)}`;
+  const decimals = decimalsFor(currency.code);
+  const scale = 10 ** decimals;
+  const rounded = Math.round(amount * scale) / scale;
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: currency.code,
+    currencyDisplay: 'symbol',
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(rounded === 0 ? 0 : rounded);
 };
 
 /**

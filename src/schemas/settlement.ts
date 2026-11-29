@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_AMOUNT } from '../domain/currency';
 import { optionalColumn } from './nullable-column';
 import type { Settlement as UniversalSettlement } from '@cyber-eco/types';
 
@@ -88,6 +89,7 @@ export const SettleInputSchema = z
     amount: z
       .number()
       .positive()
+      .max(MAX_AMOUNT, { message: 'amount is too large' })
       .refine(isWholeCents, { message: 'amount must be a whole number of cents' }),
     currency: z.string().regex(/^[A-Z]{3}$/, 'currency must be a three-letter uppercase code'),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be YYYY-MM-DD'),

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LEGACY_CATEGORY_KEYS } from '@/domain/categories';
+import { decimalsFor, MAX_AMOUNT } from '@/domain/currency';
 import { SplitTypeSchema } from './expense';
 
 /**
@@ -20,7 +21,8 @@ export const ExpenseFormValuesSchema = z.object({
     .string()
     .min(1, 'Amount is required.')
     .regex(/^\d+(\.\d{1,2})?$/, 'Enter an amount with up to 2 decimals.')
-    .refine((value) => Number(value) > 0, 'Amount must be greater than 0.'),
+    .refine((value) => Number(value) > 0, 'Amount must be greater than 0.')
+    .refine((value) => Number(value) <= MAX_AMOUNT, 'Amount is too large.'),
   currency: z.string().min(1, 'Choose a currency.'),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date.'),
   category: z.enum(LEGACY_CATEGORY_KEYS),
@@ -29,6 +31,11 @@ export const ExpenseFormValuesSchema = z.object({
   splitType: SplitTypeSchema,
   shares: z.record(z.string(), z.number()),
   notes: z.string().max(2000, 'Keep the notes to 2000 characters or fewer.').optional(),
+}).superRefine((values, ctx) => {
+  // The unit follows the currency: JPY/KRW have no minor unit (B21c).
+  if (decimalsFor(values.currency) === 0 && /\./.test(values.amount)) {
+    ctx.addIssue({ code: 'custom', path: ['amount'], message: `${values.currency} has no decimals. Enter a whole amount.` });
+  }
 });
 
 export type ExpenseFormValues = z.infer<typeof ExpenseFormValuesSchema>;
