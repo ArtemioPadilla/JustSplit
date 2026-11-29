@@ -84,8 +84,20 @@ export function exceedsOwed(entered: number, owed: number): boolean {
   return Math.round(entered * 100) > Math.round(owed * 100);
 }
 
-/** One suggested payment: `fromUser` pays `toUser` `amount` (positive, in the display currency). */
-export type PairwiseSuggestion = { fromUser: string; toUser: string; amount: number };
+/**
+ * One suggested payment: `fromUser` pays `toUser` `amount` (positive, in the display currency). `native` is the same
+ * debt in the one currency it was made in, set when that differs from the display currency (plan B21d): the payment is
+ * recorded in it, so it settles exactly whatever the exchange rate does later.
+ */
+export type PairwiseSuggestion = { fromUser: string; toUser: string; amount: number; native?: { amount: number; currency: string } };
+
+/** The one currency shared by every expense and settlement given, or `null` when they differ or there are none. */
+export function singleCurrency(expenses: readonly { currency: string }[], settlements: readonly { currency: string }[]): string | null {
+  const rows = [...expenses, ...settlements];
+  const first = rows[0]?.currency;
+  if (first === undefined) return null;
+  return rows.every((row) => row.currency.toUpperCase() === first.toUpperCase()) ? first : null;
+}
 
 /**
  * The personal view (plan B14b, ADR 0014 §5) is PAIRWISE: one suggested payment
@@ -98,13 +110,14 @@ export type PairwiseSuggestion = { fromUser: string; toUser: string; amount: num
 export function pairwiseSuggestions(balances: readonly PersonBalance[], viewerId: string): PairwiseSuggestion[] {
   return balances
     .filter((entry) => Math.abs(entry.balance) >= BALANCE_TOLERANCE)
-    .map<PairwiseSuggestion & { other: string }>((entry) =>
-      entry.balance > 0
-        ? { fromUser: entry.userId, toUser: viewerId, amount: entry.balance, other: entry.userId }
-        : { fromUser: viewerId, toUser: entry.userId, amount: -entry.balance, other: entry.userId },
-    )
+    .map<PairwiseSuggestion & { other: string }>((entry) => {
+      const native = entry.native && { amount: Math.abs(entry.native.amount), currency: entry.native.currency };
+      return entry.balance > 0
+        ? { fromUser: entry.userId, toUser: viewerId, amount: entry.balance, ...(native ? { native } : {}), other: entry.userId }
+        : { fromUser: viewerId, toUser: entry.userId, amount: -entry.balance, ...(native ? { native } : {}), other: entry.userId };
+    })
     .sort((a, b) => b.amount - a.amount || (a.other < b.other ? -1 : a.other > b.other ? 1 : 0))
-    .map(({ fromUser, toUser, amount }) => ({ fromUser, toUser, amount }));
+    .map(({ other: _other, ...suggestion }) => suggestion);
 }
 
 /** The same pairwise balances as two lists for the Balances tab: people the viewer owes, and people who owe the viewer. */

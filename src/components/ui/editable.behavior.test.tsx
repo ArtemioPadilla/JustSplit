@@ -158,3 +158,30 @@ describe('Editable — readOnly with an explanation (B19c)', () => {
     TEST_TIMEOUT,
   );
 });
+
+describe('Editable accessibility (B21i)', () => {
+  it('names the edit button and the input after the field, and the preview is not a tab stop', async () => {
+    const user = userEvent.setup();
+    render(<Editable defaultValue="Dinner" label="description" />);
+    expect(screen.getByText('Dinner')).not.toHaveAttribute('tabindex');
+    const edit = screen.getByRole('button', { name: 'Edit description' });
+    await user.click(edit);
+    expect(await screen.findByRole('textbox', { name: 'description' }, WAIT_OPTS)).toBeInTheDocument();
+  }, TEST_TIMEOUT);
+
+  it('keeps focus on the Edit button after Enter commits, and shows a changed defaultValue without a remount', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Editable defaultValue="Dinner" label="description" />);
+    const edit = screen.getByRole('button', { name: 'Edit description' });
+    edit.focus();
+    await user.keyboard('{Enter}');
+    const input = await screen.findByRole('textbox', {}, WAIT_OPTS);
+    await user.clear(input);
+    await user.type(input, 'Lunch');
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit description' })).toHaveFocus(), WAIT_OPTS);
+
+    rerender(<Editable defaultValue="Brunch" label="description" />);
+    await waitFor(() => expect(screen.getByText('Brunch')).toBeInTheDocument(), WAIT_OPTS);
+  }, TEST_TIMEOUT);
+});

@@ -60,7 +60,7 @@ function ExpenseEditContent({ id }: { id: string }) {
   }
 
   if (!expenseQuery.data) {
-    return <NotFoundView />;
+    return <NotFoundView resource="expense" />;
   }
 
   return <ExpenseForm mode="edit" expense={expenseQuery.data} />;

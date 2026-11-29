@@ -16,6 +16,22 @@ export const $installPrompt = atom<BeforeInstallPromptEvent | null>(null);
  */
 export const $needsRefresh = atom<boolean>(false);
 
+/**
+ * True in a tab that did NOT click Reload when another tab activated the new
+ * service worker (B21e). That tab is not reloaded behind the user's back, since
+ * it may hold a half-filled expense form; it shows a prompt instead.
+ */
+export const $updatedInOtherTab = atom<boolean>(false);
+
+export function markUpdatedInOtherTab(): void {
+  $updatedInOtherTab.set(true);
+}
+
+/** Reloads this tab only. Used by the "updated in another tab" prompt, where the new worker is already active. */
+export function reloadThisTab(): void {
+  window.location.reload();
+}
+
 /** Called by the SW registration module to flip the update flag. */
 export function markNeedsRefresh(): void {
   $needsRefresh.set(true);

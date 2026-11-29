@@ -51,5 +51,6 @@ export function ReceiptImage({ path, alt, expiresInSeconds, className, ...imgPro
     );
   }
 
-  return <img src={state.url} alt={alt} className={className} {...imgProps} />;
+  // Lazy + async by default: thumbnails below the fold must not pull a full-size receipt each (B21k).
+  return <img src={state.url} alt={alt} className={className} loading="lazy" decoding="async" {...imgProps} />;
 }

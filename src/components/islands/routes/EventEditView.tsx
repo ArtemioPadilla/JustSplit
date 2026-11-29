@@ -64,7 +64,7 @@ function EventEditContent({ id }: { id: string }) {
   }
 
   if (!eventQuery.data) {
-    return <NotFoundView />;
+    return <NotFoundView resource="event" />;
   }
 
   return <EventForm mode="edit" event={eventQuery.data} />;

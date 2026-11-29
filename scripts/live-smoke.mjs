@@ -234,7 +234,8 @@ async function main() {
     // ── 1. Dashboard loads with real numbers ─────────────────────────────────
     await flow('dashboard shows the seeded numbers', a, async () => {
       await goto(a, '/');
-      await waitForText(a, /Financial summary\s+\$140\.00\s+Total spent\s+1\s+Person to settle up with/);
+      // B21h: the summary leads with the viewer's net balance and a Settle up link, then the total of the expenses they are in.
+      await waitForText(a, /Financial summary\s+You owe \$30\.00\s+Settle up\s+\$140\.00\s+Total of expenses you are in\s+1\s+Person to settle up with/);
       await waitForText(a, /Balance overview\s+You owe Beto Smoke \$30\.00/);
       await waitForText(a, /Seed groceries\s+Paid by Beto Smoke\s+\$100\.00/);
       await waitForText(a, /Seed fuel\s+Paid by Ana Smoke\s+\$40\.00/);

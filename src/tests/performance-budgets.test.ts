@@ -35,7 +35,7 @@ describe('performance-budgets.json', () => {
 
   it('keeps the marketing pages at the existing 40 kB layout JS and 150 kB total', () => {
     const marketing = budgets.groups.marketing;
-    expect(marketing.pages.sort()).toEqual(['/about', '/help', '/landing']);
+    expect(marketing.pages.sort()).toEqual(['/about', '/help', '/landing', '/privacy', '/terms']);
     expect(marketing.maxStaticJsGzKb).toBe(40);
     expect(marketing.maxTotalGzKb).toBe(150);
   });
@@ -53,6 +53,8 @@ describe('performance-budgets.json', () => {
       '/landing/': 'marketing',
       '/about/': 'marketing',
       '/help/': 'marketing',
+      '/privacy/': 'marketing',
+      '/terms/': 'marketing',
       '/auth/signin/': 'auth',
       '/auth/signup/': 'auth',
       '/auth/callback/': 'auth',

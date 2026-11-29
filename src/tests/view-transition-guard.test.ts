@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Cross-document View Transitions (`@view-transition { navigation: auto }` in
@@ -61,5 +61,24 @@ describe('BaseLayout view-transition guard', () => {
     const listeners = install();
     expect(() => listeners.pagereveal!({ viewTransition: null })).not.toThrow();
     expect(() => listeners.pageswap!({})).not.toThrow();
+  });
+
+  // Seen in the B21 integration's live smoke, intermittently: an aborted transition whose promise is not the one the
+  // pageswap/pagereveal event handed out (the navigation was replaced before the reveal settled) still surfaced as an
+  // unhandled rejection. The guard swallows exactly that DOMException, and nothing else.
+  it('cancels the unhandled rejection of an aborted view transition, and only that one', () => {
+    const listeners = install() as unknown as Record<string, (event: { reason: unknown; preventDefault: () => void }) => void>;
+    expect(listeners.unhandledrejection).toBeTypeOf('function');
+    const fire = (reason: unknown) => {
+      const preventDefault = vi.fn();
+      listeners.unhandledrejection!({ reason, preventDefault });
+      return preventDefault;
+    };
+    const aborted = new DOMException('Transition was aborted because of invalid state. ViewTransition opt-in disabled', 'InvalidStateError');
+    expect(fire(aborted)).toHaveBeenCalledOnce();
+    expect(fire(new DOMException('Transition was skipped', 'AbortError'))).toHaveBeenCalledOnce();
+    expect(fire(new Error('boom'))).not.toHaveBeenCalled();
+    expect(fire(new DOMException('The object is in an invalid state.', 'InvalidStateError'))).not.toHaveBeenCalled();
+    expect(fire(undefined)).not.toHaveBeenCalled();
   });
 });

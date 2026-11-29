@@ -51,7 +51,7 @@ const inFlightRefresh = new Map<string, Promise<void>>();
 export async function fetchExchangeRate(
   from: string,
   to: string,
-): Promise<{ rate: number; isFallback: boolean }> {
+): Promise<{ rate: number; isFallback: boolean } | null> {
   const isFollower = inFlightRefresh.has(from);
   if (isFollower) {
     // Wait for the leader's attempt to settle (success or failure) and, on
@@ -62,7 +62,7 @@ export async function fetchExchangeRate(
   const cache = new Map($rateCache.get());
   const before = cache.get(from);
 
-  const resolve = async (): Promise<{ rate: number; isFallback: boolean }> => {
+  const resolve = async (): Promise<{ rate: number; isFallback: boolean } | null> => {
     const result = await getExchangeRate(from, to, {
       cache,
       ...(isFollower ? { fetchImpl: FOLLOWER_FETCH } : {}),

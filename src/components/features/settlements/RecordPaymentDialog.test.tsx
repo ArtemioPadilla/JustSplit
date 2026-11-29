@@ -39,7 +39,7 @@ vi.mock('@/components/features/currency/CurrencySelector', () => ({
     <div>
       <label htmlFor={id}>{label}</label>
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-        {['USD', 'EUR', 'MXN'].map((code) => (
+        {['USD', 'EUR', 'MXN', 'JPY'].map((code) => (
           <option key={code}>{code}</option>
         ))}
       </select>
@@ -160,9 +160,23 @@ describe('RecordPaymentDialog', () => {
     const dialog = await open(user);
     await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
     await waitFor(() => expect(settle).toHaveBeenCalledTimes(1));
-    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u1', toUserId: 'u2', amount: 33.33, currency: 'USD', date: TODAY });
+    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u1', toUserId: 'u2', amount: 33.33, currency: 'USD', date: TODAY, id: expect.any(String) });
     expect(notifySuccess).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('a retry after a failed save is the same payment: one id for the dialog\'s whole life (plan B21f)', async () => {
+    settle.mockRejectedValueOnce(new Error('response lost'));
+    const user = userEvent.setup();
+    renderDialog();
+    const dialog = await open(user);
+    await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
+    await waitFor(() => expect(settle).toHaveBeenCalledTimes(1));
+    await user.click(await within(dialog).findByRole('button', { name: /save payment/i }));
+    await waitFor(() => expect(settle).toHaveBeenCalledTimes(2));
+    const [first, second] = settle.mock.calls.map((c) => c[0] as { id: string });
+    expect(first!.id).toBeTruthy();
+    expect(second!.id).toBe(first!.id);
   });
 
   it('passes eventId in the event scope and only then', async () => {
@@ -187,7 +201,7 @@ describe('RecordPaymentDialog', () => {
     await user.type(date, '2026-09-01');
     await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
     await waitFor(() => expect(settle).toHaveBeenCalledTimes(1));
-    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u1', toUserId: 'u2', amount: 10, currency: 'MXN', date: '2026-09-01' });
+    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u1', toUserId: 'u2', amount: 10, currency: 'MXN', date: '2026-09-01', id: expect.any(String) });
     expect(within(dialog).queryByText(/more than/i)).not.toBeInTheDocument();
   });
 
@@ -437,5 +451,63 @@ describe('RecordPaymentDialog — offline (plan B19c)', () => {
     await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(OFFLINE_SENTENCE);
     expect(notifyError).toHaveBeenCalledWith(OFFLINE_SENTENCE);
+  });
+});
+
+describe('RecordPaymentDialog: the debt currency (plan B21d)', () => {
+  const native = { amount: 1700, currency: 'MXN' };
+
+  it('opens in the debt currency with the debt amount, and saves exactly that', async () => {
+    const user = userEvent.setup();
+    renderDialog({ suggestion: { fromUser: 'u1', toUser: 'u2', amount: 100, native } });
+    const dialog = await open(user);
+    expect(within(dialog).getByLabelText('Amount')).toHaveValue('1700.00');
+    expect(within(dialog).getByLabelText('Payment currency')).toHaveValue('MXN');
+    expect(within(dialog).getByText(/Suggested: .*1,?700\.00/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
+    await waitFor(() => expect(settle).toHaveBeenCalledWith(expect.objectContaining({ amount: 1700, currency: 'MXN' })));
+  });
+
+  it('paying a debt in its own currency never shows the overpayment notice from a rate', async () => {
+    const user = userEvent.setup();
+    renderDialog({ suggestion: { fromUser: 'u1', toUser: 'u2', amount: 100, native } });
+    const dialog = await open(user);
+    expect(within(dialog).queryByText(/more than/i)).not.toBeInTheDocument();
+    const amount = within(dialog).getByLabelText('Amount');
+    await user.clear(amount);
+    await user.type(amount, '1700.01');
+    expect(await within(dialog).findByText(/this is more than you owe/i)).toBeInTheDocument();
+  });
+
+  it('a debt in a currency with no decimals opens as a whole amount that saves without editing (B21c x B21d)', async () => {
+    const user = userEvent.setup();
+    renderDialog({ suggestion: { fromUser: 'u1', toUser: 'u2', amount: 33.5, native: { amount: 5000, currency: 'JPY' } } });
+    const dialog = await open(user);
+    expect(within(dialog).getByLabelText('Amount')).toHaveValue('5000');
+    await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
+    await waitFor(() => expect(settle).toHaveBeenCalledWith(expect.objectContaining({ amount: 5000, currency: 'JPY' })));
+    expect(within(dialog).queryByText(/has no decimals/i)).not.toBeInTheDocument();
+  });
+
+  it('a display currency with no decimals pre-fills a whole amount too', async () => {
+    const user = userEvent.setup();
+    renderDialog({ displayCurrency: 'JPY', suggestion: { fromUser: 'u1', toUser: 'u2', amount: 4999.6 } });
+    const dialog = await open(user);
+    expect(within(dialog).getByLabelText('Amount')).toHaveValue('5000');
+  });
+
+  it('switching the payment currency keeps the number but says what it is worth against what is owed', async () => {
+    const user = userEvent.setup();
+    renderDialog({ suggestion: { fromUser: 'u1', toUser: 'u2', amount: 100 } });
+    const dialog = await open(user);
+    expect(within(dialog).queryByText(/at today.s rates/i)).not.toBeInTheDocument();
+    await user.selectOptions(within(dialog).getByLabelText('Payment currency'), 'EUR');
+    const amount = within(dialog).getByLabelText('Amount');
+    await user.clear(amount);
+    await user.type(amount, '20');
+    const line = await within(dialog).findByText(/at today.s rates/i);
+    expect(line).toHaveTextContent(/40\.00/);
+    expect(line).toHaveTextContent(/100\.00/);
+    expect(line.closest('[role="status"]')).not.toBeNull();
   });
 });

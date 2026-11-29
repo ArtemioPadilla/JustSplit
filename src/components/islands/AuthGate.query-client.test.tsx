@@ -66,7 +66,7 @@ describe('AuthGate provides the page\'s QueryClient (spec D3, ADR 0004)', () => 
     await waitFor(() => expect(screen.getByText('has client / loaded')).toBeInTheDocument());
   });
 
-  it('attaches the persister under the ONE shared idb key', () => {
+  it('attaches the persister under the signed-in user\'s own idb key (plan B21b)', () => {
     $authReady.set(true);
     $user.set(USER);
     render(
@@ -75,7 +75,7 @@ describe('AuthGate provides the page\'s QueryClient (spec D3, ADR 0004)', () => 
       </AuthGate>,
     );
     expect(attachPersister).toHaveBeenCalledTimes(1);
-    expect(attachPersister).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ idbKey: JUSTSPLIT_QUERY_IDB_KEY }));
+    expect(attachPersister).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ idbKey: `${JUSTSPLIT_QUERY_IDB_KEY}:u1` }));
     expect(JUSTSPLIT_QUERY_IDB_KEY).toBe('justsplit:query');
   });
 
