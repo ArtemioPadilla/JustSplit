@@ -18,8 +18,11 @@ const load = () => Promise.all([loadImpl(), loadForm()]);
 const RecordPaymentDialogImpl = React.lazy(() => loadImpl().then((m) => ({ default: m.RecordPaymentDialogImpl })));
 
 export interface RecordPaymentDialogProps {
-  /** One suggested payment, its amount in `displayCurrency`. */
-  suggestion: { fromUser: string; toUser: string; amount: number };
+  /**
+   * One suggested payment, its amount in `displayCurrency`. `native` is the same debt in the one currency it was
+   * made in (plan B21d): the form opens in it and records it, so the debt settles exactly.
+   */
+  suggestion: { fromUser: string; toUser: string; amount: number; native?: { amount: number; currency: string } };
   displayCurrency: string;
   /** The signed-in user. Only ever a party of the suggestion: the caller decides whether to render this at all. */
   viewerId: string;

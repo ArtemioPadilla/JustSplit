@@ -1,0 +1,68 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AUTH_TIMEOUT_MS, classifyAuthError, signInErrorMessage, signUpErrorMessage, withAuthTimeout } from './auth-errors';
+
+/** Shape of supabase-js's AuthApiError / AuthRetryableFetchError (name, status, code). */
+function authError(status: number, code?: string, name = 'AuthApiError') {
+  return Object.assign(new Error(code ?? 'x'), { name, status, code });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe('classifyAuthError (plan B21b: say what actually went wrong)', () => {
+  it('maps wrong credentials (400 / invalid_credentials) to invalid-credentials', () => {
+    expect(classifyAuthError(authError(400, 'invalid_credentials'))).toBe('invalid-credentials');
+    expect(classifyAuthError(authError(400))).toBe('invalid-credentials');
+  });
+
+  it('maps 429 / over_request_rate_limit to rate-limited', () => {
+    expect(classifyAuthError(authError(429, 'over_request_rate_limit'))).toBe('rate-limited');
+  });
+
+  it('maps a browser reporting no network, and fetch TypeErrors, to offline', () => {
+    expect(classifyAuthError(new TypeError('Failed to fetch'))).toBe('offline');
+    expect(classifyAuthError(authError(0, undefined, 'AuthRetryableFetchError'))).toBe('offline');
+    vi.stubGlobal('navigator', { onLine: false });
+    expect(classifyAuthError(authError(400, 'invalid_credentials'))).toBe('offline');
+  });
+
+  it('maps a timeout to timeout and everything else (500, unknown) to server', () => {
+    expect(classifyAuthError(Object.assign(new Error('t'), { name: 'AuthTimeoutError' }))).toBe('timeout');
+    expect(classifyAuthError(authError(500))).toBe('server');
+    expect(classifyAuthError(new Error('boom'))).toBe('server');
+    expect(classifyAuthError(undefined)).toBe('server');
+  });
+});
+
+describe('messages', () => {
+  it('only wrong credentials say "Incorrect email or password."', () => {
+    expect(signInErrorMessage(authError(400, 'invalid_credentials'))).toBe('Incorrect email or password.');
+    for (const err of [authError(500), authError(429, 'over_request_rate_limit'), new TypeError('Failed to fetch')]) {
+      expect(signInErrorMessage(err)).not.toMatch(/incorrect/i);
+    }
+  });
+
+  it('names the rate limit, the offline state and a server fault in plain words', () => {
+    expect(signInErrorMessage(authError(429))).toMatch(/too many attempts/i);
+    expect(signInErrorMessage(new TypeError('Failed to fetch'))).toMatch(/offline/i);
+    expect(signInErrorMessage(authError(503))).toMatch(/our side/i);
+  });
+
+  it('sign-up keeps the non-enumerating message for 400/422 and is honest otherwise', () => {
+    expect(signUpErrorMessage(authError(422, 'user_already_exists'))).toMatch(/may already be in use/i);
+    expect(signUpErrorMessage(authError(500))).not.toMatch(/already/i);
+  });
+});
+
+describe('withAuthTimeout', () => {
+  it('rejects with an AuthTimeoutError when the call hangs, resolves normally otherwise', async () => {
+    vi.useFakeTimers();
+    const hung = withAuthTimeout(new Promise<void>(() => {}));
+    const assertion = expect(hung).rejects.toMatchObject({ name: 'AuthTimeoutError' });
+    await vi.advanceTimersByTimeAsync(AUTH_TIMEOUT_MS + 1);
+    await assertion;
+    await expect(withAuthTimeout(Promise.resolve(7))).resolves.toBe(7);
+  });
+});

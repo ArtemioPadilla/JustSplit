@@ -102,7 +102,7 @@ function RequestResetForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">Reset your password</h2>
+        <h1 className="text-lg font-semibold text-foreground">Reset your password</h1>
         <FormField
           control={form.control}
           name="email"
@@ -164,7 +164,7 @@ function UpdatePasswordForm() {
         noValidate
         className="space-y-4"
       >
-        <h2 className="text-lg font-semibold text-foreground">Choose a new password</h2>
+        <h1 className="text-lg font-semibold text-foreground">Choose a new password</h1>
         <FormField
           control={form.control}
           name="newPassword"

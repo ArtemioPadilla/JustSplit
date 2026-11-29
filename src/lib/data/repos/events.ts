@@ -27,16 +27,23 @@ export async function listForGroup(groupId: string): Promise<Event[]> {
   return data.map((doc) => EventSchema.parse(doc));
 }
 
-export async function create(input: CreateEventInput): Promise<Event> {
+export async function create(input: CreateEventInput, options: { id?: string } = {}): Promise<Event> {
   assertOnline();
   const adapter = requireStorageAdapter();
   const parsed = CreateEventInputSchema.parse(input);
-  const id = adapter.generateId('events');
-  await adapter.setDocument('events', id, {
-    ...parsed,
-    createdAt: adapter.serverTimestamp(),
-    updatedAt: adapter.serverTimestamp(),
-  });
+  // A caller that retries (a lost response) passes the same id every time (plan B21f).
+  const id = options.id ?? adapter.generateId('events');
+  try {
+    await adapter.setDocument('events', id, {
+      ...parsed,
+      createdAt: adapter.serverTimestamp(),
+      updatedAt: adapter.serverTimestamp(),
+    });
+  } catch (error) {
+    // The first attempt may have been applied with its response lost: a row of this id made by this caller is success.
+    const existing = options.id ? await get(id).catch(() => null) : null;
+    if (existing?.createdBy !== parsed.createdBy) throw error;
+  }
   const created = await get(id);
   if (!created) throw new Error(`repos.events.create: row ${id} not found after insert`);
   return created;

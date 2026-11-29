@@ -121,7 +121,7 @@ export function PendingPanel({ suggestions, viewerId, names, avatars, displayCur
           id="pending-heading"
           ref={headingRef}
           tabIndex={-1}
-          className="rounded-sm text-lg font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-sm text-lg font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring"
         >
           Suggested payments
         </h2>

@@ -42,7 +42,7 @@ export function AreaChart<T extends Record<string, unknown>>({
     <div role="img" aria-label={ariaLabel} className={cn('w-full', className)} style={{ height }}>
       {mounted && (
       <ResponsiveContainer width="100%" height="100%">
-        <RechartsAreaChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+        <RechartsAreaChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
           <defs>
             {series.map((key, i) => (
               <linearGradient key={key} id={`${gradientPrefix}-${key}`} x1="0" y1="0" x2="0" y2="1">

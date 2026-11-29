@@ -29,6 +29,7 @@ import { $user } from '@/stores/auth';
 import AuthGate from './AuthGate';
 import AuthIsland from './AuthIsland';
 import ErrorBoundary from './ErrorBoundary';
+import { PageContainer } from '@/components/ui/page-container';
 
 /** Linked from the list's header row, present in every content state (loading, empty, error, loaded). */
 function NewEventLink() {
@@ -51,7 +52,7 @@ export default function EventsListIsland() {
   // Fetch the currency combobox chunk in idle time; the selector below renders after auth and data (B19b).
   useWarmCurrencyCombobox();
   return (
-    <>
+    <PageContainer>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Events</h1>
         <NewEventLink />
@@ -63,7 +64,7 @@ export default function EventsListIsland() {
           </AuthGate>
         </AuthIsland>
       </ErrorBoundary>
-    </>
+    </PageContainer>
   );
 }
 
@@ -77,7 +78,7 @@ const ORDER_LABELS: Record<EventSortField, Record<SortOrder, string>> = {
   total: { desc: 'Highest first', asc: 'Lowest first' },
 };
 
-const SELECT_CLASS = 'h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const SELECT_CLASS = 'h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring';
 
 function EventsListContent() {
   const user = useStore($user);

@@ -30,3 +30,17 @@ describe('NotFoundView', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
   });
 });
+
+describe('NotFoundView for a missing resource (plan B21g)', () => {
+  it('says the expense was deleted or is not visible, and links back to the expense list', () => {
+    render(<NotFoundView resource="expense" />);
+    expect(screen.getByText(/deleted or you don.t have access/i)).toBeInTheDocument();
+    expect(screen.queryByText(/bug worth filing/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to expenses' })).toHaveAttribute('href', '/expenses/list');
+  });
+
+  it('keeps the bug-report copy for an unknown route', () => {
+    render(<NotFoundView standalone />);
+    expect(screen.getByText(/bug worth filing/i)).toBeInTheDocument();
+  });
+});

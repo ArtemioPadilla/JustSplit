@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { withBase } from '@/lib/href';
-import { isGoogleSignInEnabled } from '@/lib/auth-providers';
+import { faqJsonLd, helpCategories } from '@/lib/help-content';
 import { REPO_URL, SITE } from '@/lib/site-meta';
 
 // Help page (plan B7, spec D3): ported from the legacy Next tree's
@@ -15,69 +15,18 @@ import { REPO_URL, SITE } from '@/lib/site-meta';
 // browser's own find-in-page (Ctrl/Cmd+F) covers the search use case at
 // zero JS cost.
 
-interface Faq {
-  question: string;
-  answer: string;
-}
-interface Category {
-  id: string;
-  name: string;
-  faqs: Faq[];
-}
-
-const categories: Category[] = [
-  {
-    id: 'getting-started',
-    name: 'Getting Started',
-    faqs: [
-      { question: 'How do I create an account?', answer: `Sign up from the ${SITE.name} sign-in page — register with your email address${isGoogleSignInEnabled() ? ' or Google' : ''}.` },
-      { question: `Is ${SITE.name} free to use?`, answer: `Yes. ${SITE.name} is free to use, and there is no paid plan.` },
-      { question: 'How do I add friends?', answer: "Go to Friends and add people by their email address. If they don't have an account yet, you can send them an invitation link to sign up." },
-    ],
-  },
-  {
-    id: 'managing-expenses',
-    name: 'Managing Expenses',
-    faqs: [
-      { question: 'How do I add an expense?', answer: 'Use "Add expense" on the dashboard or the Expenses page, then enter the amount, description, date, who paid, and how to split it.' },
-      { question: 'Can I split expenses unequally?', answer: 'Yes. You can split equally, by percentage or by exact amounts.' },
-      { question: 'How do I edit or delete an expense?', answer: 'Open the expense from your list and use Edit or Delete. Deleting is available to whoever created or paid for the expense, and balances recalculate for everyone involved.' },
-    ],
-  },
-  {
-    id: 'groups-friends',
-    name: 'Groups & Friends',
-    faqs: [
-      { question: 'How do I create a group?', answer: 'Go to the Groups section, create a group, add a name and invite members.' },
-      { question: "Can I add someone who doesn't use JustSplit?", answer: 'Everyone in an expense needs a JustSplit account, so the amounts and balances stay accurate for each person. Invite them from Friends. Once they sign up, you can add them.' },
-      { question: 'How do I remove someone from a group?', answer: 'A group admin can remove members from the group\'s member list.' },
-    ],
-  },
-  {
-    id: 'settlements',
-    name: 'Settlements',
-    faqs: [
-      { question: 'How do I settle up with someone?', answer: "Open Settlements, choose the person, and record the payment once it's made in real life." },
-      { question: 'Can JustSplit process payments directly?', answer: "No — JustSplit tracks balances; record settlements manually after paying outside the app." },
-      { question: 'How does JustSplit simplify who pays whom?', answer: 'It calculates the minimum number of transactions needed to settle every debt in a group.' },
-    ],
-  },
-  {
-    id: 'account-billing',
-    name: 'Account & Billing',
-    faqs: [
-      { question: 'How do I change my password or email?', answer: 'From your Profile → Account Settings.' },
-      { question: 'Is my financial information secure?', answer: 'Row-level security in the database is the authorization boundary — the client never sees data your account cannot access.' },
-      { question: 'How do I delete my account?', answer: 'Profile → Account Settings → Delete Account, after settling all outstanding balances.' },
-    ],
-  },
-];
+const categories = helpCategories();
 // The only support channel that exists today: the repository's issues
 // (the same place the FeedbackFAB files reports).
 const supportHref = `${REPO_URL}/issues`;
 ---
 
-<BaseLayout title={`Help — ${SITE.name}`} description="Find answers to common JustSplit questions." marketing>
+<BaseLayout
+  title={`Help · ${SITE.name}`}
+  description="Find answers to common JustSplit questions."
+  marketing
+  jsonLd={[faqJsonLd(categories.flatMap((c) => c.faqs))]}
+>
   <main id="main-content">
     {/* Hero */}
     <section class="border-b border-border bg-card/40 px-5 py-16 text-center motion-preset-fade motion-duration-500">
@@ -103,7 +52,7 @@ const supportHref = `${REPO_URL}/issues`;
         </nav>
         <div class="mt-8 rounded-xl border border-border bg-card p-4">
           <h3 class="font-medium text-foreground">Need more help?</h3>
-          <p class="mt-1 text-sm text-muted-foreground">Ask a question or report a problem on GitHub, or use the feedback button on any page.</p>
+          <p class="mt-1 text-sm text-muted-foreground">Ask a question or report a problem on GitHub, or use the feedback button on any page. Issues are public, so leave out personal and financial details.</p>
           <a href={supportHref} rel="noopener" class="mt-2 inline-block text-sm font-medium text-primary hover:underline">
             Open an issue
           </a>

@@ -43,6 +43,7 @@ const tr = {
     type_translation: 'Problema de traducción',
     title_label: 'Título',
     title_placeholder: 'Resumen corto del problema',
+    public_notice: 'Los reportes son públicos en GitHub. No incluyas datos personales ni financieros.',
     description_label: 'Descripción',
     description_placeholder: '¿Qué pasó? ¿Qué esperabas?',
     steps_label: 'Pasos para reproducir',
@@ -73,6 +74,7 @@ const tr = {
     type_translation: 'Translation issue',
     title_label: 'Title',
     title_placeholder: 'Short summary of the issue',
+    public_notice: "Reports are public on GitHub. Don't include personal or financial details.",
     description_label: 'Description',
     description_placeholder: 'What happened? What did you expect?',
     steps_label: 'Steps to reproduce',
@@ -219,6 +221,8 @@ const tr = {
           {tr.file_anyway}
         </button>
       </div>
+
+      <p class="text-xs text-gray-600 dark:text-gray-300">{tr.public_notice}</p>
 
       <!-- Description -->
       <div>

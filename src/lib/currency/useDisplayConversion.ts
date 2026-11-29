@@ -11,6 +11,12 @@ export interface DisplayConversion {
   /** True if any resolved rate was a fallback (ADR 0007 honesty marker, ticker parity). */
   approximate: boolean;
   /**
+   * Currencies no rate could be found for (API down, nothing cached, not in the fallback table). They are NOT
+   * converted: `convert` returns their raw amount, so callers should say so rather than present it as a conversion.
+   * Always implies `approximate`.
+   */
+  unavailable: string[];
+  /**
    * The rates this conversion resolved, keyed by source currency (the target
    * itself is never listed). Empty until `ready`, so a table built from it never
    * shows a rate for a request that has not resolved (plan B14b).
@@ -45,6 +51,7 @@ interface ResolvedRates {
   /** The exact request these rates answer — see `currentKey` below. */
   key: string;
   rates: Record<string, { rate: number; isFallback: boolean }>;
+  unavailable: string[];
 }
 
 export function useDisplayConversion(currencies: string[], targetOverride?: string): DisplayConversion {
@@ -85,7 +92,7 @@ export function useDisplayConversion(currencies: string[], targetOverride?: stri
     let cancelled = false;
 
     if (distinct.length === 0) {
-      setResolved({ key: currentKey, rates: {} });
+      setResolved({ key: currentKey, rates: {}, unavailable: [] });
       return undefined;
     }
 
@@ -96,7 +103,12 @@ export function useDisplayConversion(currencies: string[], targetOverride?: stri
       }),
     ).then((entries) => {
       if (cancelled) return;
-      setResolved({ key: currentKey, rates: Object.fromEntries(entries) });
+      const found = entries.filter((entry): entry is readonly [string, { rate: number; isFallback: boolean }] => entry[1] !== null);
+      setResolved({
+        key: currentKey,
+        rates: Object.fromEntries(found),
+        unavailable: entries.filter((entry) => entry[1] === null).map(([code]) => code),
+      });
     });
 
     return () => {
@@ -110,6 +122,7 @@ export function useDisplayConversion(currencies: string[], targetOverride?: stri
   // Memoized (not a bare ternary): an inline `{}` fallback would get a new
   // identity every render while `!ready`, defeating the `useCallback` below.
   const emptyRates = React.useMemo<Record<string, { rate: number; isFallback: boolean }>>(() => ({}), []);
+  const emptyUnavailable = React.useMemo<string[]>(() => [], []);
   const rates = ready ? resolved!.rates : emptyRates;
 
   const convert = React.useCallback(
@@ -123,7 +136,8 @@ export function useDisplayConversion(currencies: string[], targetOverride?: stri
 
   const refresh = React.useCallback(() => setNonce((n) => n + 1), []);
 
-  const approximate = Object.values(rates).some((r) => r.isFallback);
+  const unavailable = ready ? resolved!.unavailable : emptyUnavailable;
+  const approximate = unavailable.length > 0 || Object.values(rates).some((r) => r.isFallback);
 
-  return { convert, ready, approximate, rates, refresh };
+  return { convert, ready, approximate, unavailable, rates, refresh };
 }
