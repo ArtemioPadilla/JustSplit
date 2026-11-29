@@ -11,6 +11,7 @@ the source for *what* the product does) or historical.
 | Pick up the next piece of work | [`superpowers/plans/2026-09-18-inceptor-migration.md`](./superpowers/plans/2026-09-18-inceptor-migration.md) (Tracks A–D, one issue per section) |
 | Set up a checkout, secrets, workflows | [`../SETUP.md`](../SETUP.md) |
 | See how agents and humans work here | [`../CLAUDE.md`](../CLAUDE.md), [`../.claude/agents/`](../.claude/agents/), [`../.claude/checklists/`](../.claude/checklists/) |
+| Run the cutover, retire Firebase, operate previews | [`runbooks/cutover.md`](./runbooks/cutover.md) (with `node scripts/cutover/preflight.mjs`) · [`runbooks/firebase-retirement.md`](./runbooks/firebase-retirement.md) · [`runbooks/staging.md`](./runbooks/staging.md) |
 | Know why something irreversible was decided | [`decisions/`](./decisions/) (ADRs; `0001` adopts the workflow) |
 | See where the product is going | [`../ROADMAP.md`](../ROADMAP.md) · [`../CHANGELOG.md`](../CHANGELOG.md) |
 | Understand the product (features, stories, data model) | [`requirements/`](./requirements/) · [`api/data-models.md`](./api/data-models.md) · [`design/`](./design/) · [`JustSplit Consolidated Feature Matrix and Detailed Roadmap.markdown`](./JustSplit%20Consolidated%20Feature%20Matrix%20and%20Detailed%20Roadmap.markdown) |

@@ -3186,54 +3186,78 @@ Amended 2026-10-03 by the owner decisions recorded in B20a / [ADR 0016](../../de
 production is Cloudflare Pages at `https://split.cybere.co`; the Firebase project is **deleted with no
 rollback window, no Firestore export and no "we moved" stub** (nobody ever used the `*.web.app` app and
 there is no data); `main` is protected; the Next tree is replaced wholesale after being tagged.
-- [ ] Before merging: SETUP.md §4 "B20a" steps 1–8 are done (Pages project, custom domain `split.cybere.co`,
-      token, secrets and variables, Supabase URL configuration, `db-migrate.yml`, Firebase project deleted:
-      deleting it also removes any App Hosting backend that would otherwise auto-build `main` after the
-      merge). The `inceptor` preview has been the B18 staging site, so the first production deploy is not
-      the first time this build has run on Cloudflare
-- [ ] Tag the last Next commit and protect `main`: `git tag next-final origin/main && git push origin
-      next-final` (the only way back to the Next tree is that tag); then Settings → Branches → `main`:
-      require a pull request and the `Build & Check` and `RLS & contract (supabase start)` checks
-- [ ] Merge `inceptor → main` as the one cutover PR, which **replaces the Next tree wholesale** (nothing of
-      the Next tree is kept: the diff deletes it). The merge's push runs `ci.yml`; its `deploy` job
-      (after both required jobs pass) publishes the production deployment of the Pages project `justsplit`.
-      `db-migrate.yml` has already applied every migration (the project is shared with the preview).
-      Domain: the custom domain `split.cybere.co` was added to the Pages project in B20a step 2, so
-      Cloudflare has already created the DNS record (the zone is on Cloudflare) and issues HTTPS
-      automatically; there is no `CNAME` file in `public/`, no `ASTRO_BASE` variable and no Pages
-      environment. `justsplit.cybere.co` redirects to it (B20a step 9). Google sign-in stays off
-      (`PUBLIC_AUTH_GOOGLE` unset)
-- [ ] Delete the last Next references in docs; append the `CHANGELOG.md` entry (file created in
-      A6); delete `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`,
-      `src/firebase/` (already gone with `src/` in B1), `apphosting*.yaml` (A1 deferred them here)
-- [ ] Firebase: the project is already deleted (B20a step 8); delete the `FIREBASE_SERVICE_ACCOUNT*`
-      secrets if still present. There is no `docs/runbooks/firebase-retirement.md`: nothing is retired in
-      stages, so there is nothing to log
-- [ ] ADR `docs/decisions/0009-cutover-and-firebase-retirement.md` (written with this PR, not before):
-      rollback = redeploy a previous deployment from the Cloudflare dashboard, or re-run the CI run of an
-      older commit (ADR 0016); a `git revert` of the cutover cannot restore the Next SSR site on Pages,
-      and **there is no Firebase rollback by decision**; the Next tree is reachable as the `next-final`
-      tag; Stakeholder Analysis (users lose nothing: no data existed that they keep and nobody used the
-      old site)
-- [ ] Acceptance: production serves the Astro app at `https://split.cybere.co` with the CSP and HSTS
-      headers of ADR 0016; email sign-in works there; `db-migrate.yml` is green on `main`; the
-      Firebase project is deleted; `https://justsplit.cybere.co/…` answers 301 to the same path on
-      `split.cybere.co`
+**Prepared 2026-11-29** (branch `phase-4/issue-B20-cutover-prep`): the decision is
+[ADR 0009](../../decisions/0009-cutover-and-firebase-retirement.md) (written before the cutover so the runbook can
+follow it; its "Executed" line is filled in at C8), the procedure is
+[`docs/runbooks/cutover.md`](../../runbooks/cutover.md) (owner and agent steps P0–P8, launch gates L0–L4, the
+cutover C0–C8 in under an hour), Firebase is [`docs/runbooks/firebase-retirement.md`](../../runbooks/firebase-retirement.md),
+and `node scripts/cutover/preflight.mjs` (tests: `src/tests/cutover-preflight.test.ts`) checks every precondition it
+can read (GET only) and prints a pass/fail table whose `STEP` column names the runbook step. **Found by the preflight
+on 2026-11-29:** the `inceptor` deploy job is green but *skipped* (Cloudflare secrets not set), so the preview has
+never been deployed and B18 has had no target; `split.cybere.co`, `justsplit.cybere.co` and
+`inceptor.justsplit.pages.dev` do not resolve; neither `main` nor `inceptor` is protected; PRs #1, #50, #57 are open
+against `main`; `main` is an ancestor of `inceptor` (conflict-free merge). Each item below names its runbook step.
+- [ ] Before merging (runbook P0–P8): the audit fixes are merged and `inceptor` is green (P0, P1); SETUP.md §4 "B20a"
+      steps 1–5 and 9 are done (P2: Pages project with subdomain `justsplit.pages.dev`, custom domain
+      `split.cybere.co`, token, secrets and variables, `justsplit.cybere.co` redirect); Supabase URL configuration,
+      providers and `db-migrate.yml` (P3, B20a steps 6–7); the preview really deployed (P4) and B18 walked on it
+      (P5); the cleanup PR merged into `inceptor` (P6); Firebase deleted (P7, B20a step 8: deleting the project also
+      removes any App Hosting backend that would otherwise auto-build `main` after the merge); preflight exit 0 (P8)
+- [ ] Tag the last Next commit and protect `main` (runbook C2, C3): an annotated `next-final` on `origin/main`,
+      pushed, with a tag ruleset restricting updates and deletions (the only way back to the Next tree is that tag);
+      `main`: pull request required (0 approvals), `Build & Check` and `RLS & contract (supabase start)` required and
+      up to date, linear history **off**, no force push or deletion, no bypass (ADR 0009 decision 3)
+- [ ] Merge `inceptor → main` as the one cutover PR (runbook C4, C5): head = the `inceptor` branch itself, merged with
+      **Create a merge commit** (never squash or rebase: the first parent is `next-final`, the second the tested
+      `inceptor` tip, so every Track B SHA, and every `Tdd-Red:` trailer naming one, stays reachable from `main` after
+      B22 deletes the branch; ADR 0009 decision 1). It **replaces the Next tree wholesale** (B1 already deleted it in
+      `inceptor`'s history; the merge's tree is `inceptor`'s). The merge's push runs `ci.yml`; its `deploy` job (after
+      both required jobs pass) publishes the production deployment of the Pages project `justsplit`, and
+      `db-migrate.yml` runs again on `main` as a no-op because P3 applied everything. Domain, DNS and HTTPS come from
+      B20a step 2 (no `CNAME` file, no `ASTRO_BASE`, no Pages environment); `justsplit.cybere.co` redirects (step 9);
+      Google sign-in stays off (`PUBLIC_AUTH_GOOGLE` unset)
+- [ ] Cleanup PR into `inceptor` before the cutover (runbook P6): delete `firebase.json`, `.firebaserc`,
+      `firestore.indexes.json`, `apphosting.yaml`, `apphosting.emulator.yaml`, `docs/development/firebase-deployment.md`
+      (`src/firebase/` already went with B1); remove the last present-tense Next references in docs; `CLAUDE.md` and
+      `SETUP.md` describe `main` as the Astro tree; append the `CHANGELOG.md` `v0.5 - Cutover` entry (file created in A6)
+- [ ] Firebase (runbook [`firebase-retirement.md`](../../runbooks/firebase-retirement.md), F1–F8): inventory, premise
+      check (stop if a real person's account or data appears), GitHub App disconnect, project deleted, billing,
+      `FIREBASE_SERVICE_ACCOUNT*` secrets deleted, DNS leftovers. A one-shot deletion with a check list, not a staged
+      retirement
+- [x] ADR `docs/decisions/0009-cutover-and-firebase-retirement.md` (written in the prep PR; "Executed" line at C8):
+      merge strategy, tag, protection, Firebase deletion, staging deletion, Supabase launch gates, rollback =
+      fix forward, or redeploy a previous production deployment once one exists (the **first** production deployment
+      has no predecessor: take the domain offline instead), or re-run the CI run of an older commit (ADR 0016); a
+      `git revert` of the cutover cannot restore the Next SSR site on Pages, and **there is no Firebase rollback by
+      decision**; the Next tree is reachable as the `next-final` tag; Stakeholder Analysis
+- [ ] Launch gates (runbook L0–L4, O1; `preflight --launch`), before anyone but the owner is invited: **L0** the
+      sign-up flow handles email confirmation (today `signUp` with confirmation on returns no session and the form
+      still says "Account created — redirecting…"; no `emailRedirectTo`; the local stack runs with confirmations off,
+      so nothing tests it — an application issue, not part of this branch); **L1** custom SMTP; **L2** email
+      confirmation on; **L3** email rate limit 60/hour; **L4** B18's manual screen-reader pass; **O1** repository
+      visibility is the owner's decision (closed source; the repository is public)
+- [ ] Acceptance: production serves the Astro app at `https://split.cybere.co` with the CSP and HSTS headers of
+      ADR 0016; email sign-in works there; `db-migrate.yml` is green on `main`; the Firebase project is deleted;
+      `https://justsplit.cybere.co/…` answers 301 to the same path on `split.cybere.co`;
+      `node scripts/cutover/preflight.mjs --phase post` exits 0 (runbook C6–C7, §8)
 ### B21. Post-cutover monitoring
-- [ ] 14-day watch: the Cloudflare Pages deployment list and the `ci.yml` `deploy` job, `FeedbackFAB`
-      issues, Sentry (optional, Inceptor `sentry.ts` guarded, grafted in B1), Supabase dashboard (auth
-      errors, RLS denials in the Postgres logs, Realtime connections), and any CSP violation a real
-      browser reports (a console error naming a blocked source: add the host to ADR 0016's list on
-      purpose, never `'unsafe-inline'` for scripts). Point the three `.lighthouserc.json` URLs (and the
-      `STAGING` constant in `src/tests/lighthouse-config.test.ts`) at `https://split.cybere.co` and run
-      `npm run perf`, including the SEO category that a `*.pages.dev` preview may fail (B18). Day 14:
-      close the milestone (there is no Firebase step left)
+- [ ] 14-day watch (runbook [`cutover.md`](../../runbooks/cutover.md) §10): the Cloudflare Pages deployment list and the
+      `ci.yml` `deploy` job, `FeedbackFAB` issues, Sentry (optional, Inceptor `sentry.ts` guarded, grafted in B1),
+      Supabase dashboard (auth errors, RLS denials in the Postgres logs, Realtime connections, the email rate limit of
+      L3 being hit), and any CSP violation a real browser reports (a console error naming a blocked source: add the
+      host to ADR 0016's list on purpose, never `'unsafe-inline'` for scripts). Re-run
+      `node scripts/cutover/preflight.mjs --phase post --launch` after any settings change. Point the three
+      `.lighthouserc.json` URLs (and the `STAGING` constant in `src/tests/lighthouse-config.test.ts`) at
+      `https://split.cybere.co` and run `npm run perf`, including the SEO category that a `*.pages.dev` preview may
+      fail (B18). Day 14: close the milestone (there is no Firebase step left: it was deleted before the cutover, ADR 0009)
 ### B22. Cleanup
-- [ ] Delete the `inceptor` branch (its Cloudflare preview alias goes with it; delete the leftover preview
-      deployments in the dashboard if wanted). There is no `deploy-staging.yml` and no `github-pages`
-      environment to delete: B20a removed both. A permanent pre-production site is not needed:
-      every branch already gets a preview, and its canonical link names `split.cybere.co`; archive
-      `docs/refactor-plan.md`; append to `ROADMAP.md` (created in A6)
+- [ ] "Delete staging" (owner decision, ADR 0009 decision 6; runbook §10): delete the `inceptor` branch and its
+      branch protection (its Cloudflare preview alias goes with it; delete the leftover preview deployments in the
+      dashboard if wanted). There is no `deploy-staging.yml` and no `github-pages` environment to delete: B20a removed
+      both. A permanent pre-production site is not needed: every branch already gets a preview, and its canonical link
+      names `split.cybere.co`; keep the `https://*.justsplit.pages.dev/auth/callback/` Supabase redirect entry for
+      those previews; remove or keep on purpose the B18 test account (previews and production share the project);
+      archive `docs/refactor-plan.md`; append to `ROADMAP.md` (created in A6)
 - [ ] Once H2 is published: bump the three `@cyber-eco/*` packages (`types`, `auth`, `supabase`)
       to the H2 release in **one commit** (the B1 caret on 0.x is patch-only, so the minor is an
       explicit bump; `types` is in the hub's changesets `fixed` group, so its version moves with
@@ -3651,7 +3675,7 @@ B8a..B15, B17b parallelizable after B7 and B16
   (B8b after B8a; B10 after B9; B11b after B11a; B12 after B9+B11b; B14 after B14a;
    B14a after B2d + B8b + B9 + B11b + B13 (it rewrites how their balances and badges are derived); B14 is the island only, on B14a;
    B15 after B16; B13 after B5a (its policies shipped in B2); B8b/B9/B11b after B17a)
-B18 → B19 → B19b → B19c → B19d → B20 → B21 → B22        (B19b is the polish follow-up batch, with migration 016 and tightened budgets, and lands before the cutover PR; B19c makes writes require a connection and adds migration 017, also before the cutover; B19d adds the automated screen-reader checks, the manual pass stays in B18; B20 opens the 14-day Firebase window; B21 closes it; B22 drops the contingency adapter once H2 is in)
+B18 → B19 → B19b → B19c → B19d → B20 → B21 → B22        (B19b is the polish follow-up batch, with migration 016 and tightened budgets, and lands before the cutover PR; B19c makes writes require a connection and adds migration 017, also before the cutover; B19d adds the automated screen-reader checks, the manual pass stays in B18; B20 deletes Firebase before the merge (ADR 0009: no window); B21 is the 14-day watch; B22 drops the contingency adapter once H2 is in)
 C1, C2 after B5b; C3 after B1 (independent of the cutover)
 H1 after this spec is approved (no code; unblocks ADR-008 gate 1) → H2 after the hub's gate C1 (Story 0.3) — or upstream the B5a contingency adapter → H3 after H2 + C1
 D1 → D2 → D3 → D4 → D5 → D6 → D7 → D8     (Track D increment 1, all after B22, on main; D2 before any default split is written)
@@ -3661,7 +3685,7 @@ D1 → D2 → D3 → D4 → D5 → D6 → D7 → D8     (Track D increment 1, al
 
 ## Definition of done (whole migration)
 
-- `main` deploys the Astro app to GitHub Pages (custom domain or `/JustSplit`); `npm run check`
+- `main` deploys the Astro app to Cloudflare Pages at `https://split.cybere.co` (ADR 0016; superseded GitHub Pages); `npm run check`
   + Lighthouse budgets (split by route family) green; every internal link goes through `withBase()`
 - Spec §6 checklist fully ticked; every Jest suite in the owning-task table ported or dropped;
   zero `@mui`, `framer-motion`, `next`, `firebase` in `package.json`
@@ -3678,9 +3702,8 @@ D1 → D2 → D3 → D4 → D5 → D6 → D7 → D8     (Track D increment 1, al
 - B3's forward-compat items are in: optional opaque spec-D9 top-level fields (overflow keys),
   `.passthrough()` reads, the overflow key-set test and the synthetic fixtures (these are migration
   work; the features are not)
-- Firebase retired: project `justsplit-eef51` deleted after the 14-day window (B20/B21) — or, under
-  B20's end state (b), Auth, Firestore and functions deleted and Hosting serving only the static
-  we-moved page; no Firebase workflow, config file or dependency left in the repo; `deploy.yml` is
+- Firebase retired: project `justsplit-eef51` deleted before the cutover merge, with no window, export
+  or stub (B20, ADR 0009, `docs/runbooks/firebase-retirement.md`); no Firebase workflow, config file or dependency left in the repo; `deploy.yml` is
   the only workflow that deploys Pages on push to `main` (`ci.yml` and `db-migrate.yml` also run
   on push to `main` by design)
 - Inceptor `main` contains C1 and C2; `cybereco-hub` has H1 merged (H2/H3 follow the hub's gate C1
