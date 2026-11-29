@@ -3,7 +3,7 @@
 
 ## About JustSplit
 
-JustSplit is an open-source, lightweight platform designed to make managing shared expenses easy, transparent, and fair. Whether you're planning a vacation with friends, organizing a group dinner, or sharing household bills, JustSplit ensures that everyone pays their fair share — without the headaches.
+JustSplit is a lightweight platform designed to make managing shared expenses easy, transparent, and fair. Whether you're planning a vacation with friends, organizing a group dinner, or sharing household bills, JustSplit ensures that everyone pays their fair share — without the headaches.
 
 Designed for quick deployments on static hosting platforms (production runs on Cloudflare Pages at split.cybere.co; GitHub Pages works as a fallback), JustSplit runs fully on the client side for maximum flexibility and privacy.
 
@@ -16,9 +16,8 @@ Designed for quick deployments on static hosting platforms (production runs on C
 - **Real-Time Collaboration**: Instantly see new expenses and payments from group members.
 - **Smart Settlements**: Automatically calculate who owes whom, minimizing the number of transactions needed.
 - **Partial Payments Support**: Track partial reimbursements over time.
-- **Data Privacy First**: End-to-end encryption ensures your financial data stays private.
+- **Data Privacy First**: every row is protected by database row-level security, so you only see what your account may see.
 - **Cross-Platform and Offline-Friendly**: Use JustSplit on any device, even with limited internet connectivity.
-- **Open-Source Freedom**: Self-host it anywhere, or deploy free on Cloudflare Pages or GitHub Pages in minutes.
 
 ## Example Use Case
 
@@ -31,8 +30,7 @@ Designed for quick deployments on static hosting platforms (production runs on C
 
 ## Get Involved
 
-JustSplit is community-driven! Contributions, ideas, and feedback are welcome.  
-[Learn how to contribute](#) or open an issue to start a discussion.
+JustSplit is closed source (see `LICENSE`: all rights reserved). Ideas and feedback are welcome: open an issue to start a discussion.
 
 ## Detailes on Features and Roadmap
 

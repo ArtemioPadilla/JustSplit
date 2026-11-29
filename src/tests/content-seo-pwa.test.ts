@@ -4,11 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { SITE, SITE_ORIGIN } from '../lib/site-meta';
 import { GET as llms } from '../pages/llms.txt';
 import { GET as llmsFull } from '../pages/llms-full.txt';
-// @ts-expect-error plain .mjs without types
-import { sitemapFilter } from '../../site.config.mjs';
 import { routeTitle } from '../lib/document-title';
-// @ts-expect-error plain .mjs without types
-import { pwaOptions } from '../../pwa.config.mjs';
 
 /**
  * B21j behaviour contracts (content, SEO and PWA):
@@ -23,6 +19,11 @@ import { pwaOptions } from '../../pwa.config.mjs';
  *  7. llms.txt describes the product in user terms, with absolute URLs.
  */
 const ROOT = resolve(__dirname, '..', '..');
+// Plain .mjs configs are loaded by a computed path (no type declarations needed).
+const { sitemapFilter } = (await import(resolve(ROOT, 'site.config.mjs'))) as { sitemapFilter: (page: string) => boolean };
+const { pwaOptions } = (await import(resolve(ROOT, 'pwa.config.mjs'))) as {
+  pwaOptions: (base: string) => { manifest: { description: string; orientation: string; shortcuts: { icons?: unknown[] }[] } };
+};
 const read = (p: string) => readFileSync(resolve(ROOT, p), 'utf8');
 
 function walk(dir: string): string[] {
@@ -109,15 +110,15 @@ describe('Open Graph, titles, sitemap', () => {
     }
   });
   it('app pages and the showcase are noindex', () => {
-    expect(layout).toMatch(/noindex\s*\|\|\s*appNav|appNav\s*\|\|\s*noindex/);
+    expect(layout).toMatch(/noindex\w*\s*\|\|\s*appNav/);
     expect(read('src/pages/showcase.astro')).toMatch(/<BaseLayout[^>]*\bnoindex\b/);
   });
   it('JSON-LD is emitted on indexable pages only, with offers and no licence claim', () => {
     expect(layout).toMatch(/offers/);
     expect(layout).not.toMatch(/license/i);
     expect(layout).toMatch(/!indexable|indexable\s*\?|indexable\s*&&/);
-    expect(read('src/pages/help.astro')).toMatch(/FAQPage/);
-    expect(read('src/pages/landing.astro')).toMatch(/FAQPage/);
+    expect(read('src/pages/help.astro')).toMatch(/faqJsonLd\(/);
+    expect(read('src/pages/landing.astro')).toMatch(/faqJsonLd\(/);
   });
   it('every page title uses the " · " separator, never an em dash', () => {
     const pages = walk(resolve(ROOT, 'src/pages')).filter((f) => f.endsWith('.astro'));

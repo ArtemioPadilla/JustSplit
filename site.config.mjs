@@ -18,3 +18,17 @@ export const SITE_ORIGIN = 'https://split.cybere.co';
 export function canonicalUrl(base = '/') {
   return `${SITE_ORIGIN}${base === '/' ? '' : base.replace(/\/$/, '')}`;
 }
+
+/**
+ * Pages the sitemap lists: the indexable marketing pages only (B21j). Auth pages
+ * and the 404 shell are noindex, the signed-in app pages redirect a visitor to
+ * /landing/, `/` is the dashboard shell and /showcase/ a component gallery;
+ * listing any of them contradicts their own robots meta. An allowlist, so a new
+ * app page is out of the sitemap until someone decides otherwise.
+ */
+export const SITEMAP_PATHS = ['/landing/', '/about/', '/help/', '/privacy/', '/terms/'];
+
+/** `@astrojs/sitemap` `filter`: true keeps the page. */
+export function sitemapFilter(page) {
+  return SITEMAP_PATHS.includes(new URL(page).pathname);
+}
