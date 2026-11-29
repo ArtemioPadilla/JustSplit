@@ -11,7 +11,24 @@ import { withBase } from '@/lib/href';
  *  - default — a detail/edit view whose id resolves to no row (missing or
  *    RLS-hidden): the router's own `<main>` is already around it.
  */
-export default function NotFoundView({ standalone = false }: { standalone?: boolean }) {
+const RESOURCES = {
+  expense: { noun: 'expense', listHref: '/expenses/list', back: 'Back to expenses' },
+  event: { noun: 'event', listHref: '/events/list', back: 'Back to events' },
+  group: { noun: 'group', listHref: '/groups/list', back: 'Back to groups' },
+  friend: { noun: 'friend', listHref: '/friends', back: 'Back to friends' },
+} as const;
+
+export type NotFoundResource = keyof typeof RESOURCES;
+
+export default function NotFoundView({
+  standalone = false,
+  resource,
+}: {
+  standalone?: boolean;
+  /** A detail/edit view whose id resolves to no row: say so, and link to its list (not the bug-report copy). */
+  resource?: NotFoundResource;
+}) {
+  const res = resource ? RESOURCES[resource] : null;
   const Container = standalone ? 'main' : 'div';
   // The page has exactly ONE h1 (plan B19d, accessibility-tree invariant). Standalone, nothing else owns it, so
   // this is it; nested, the route view above already renders its own sr-only h1 ("Expense", "Event", ...) and
@@ -22,14 +39,15 @@ export default function NotFoundView({ standalone = false }: { standalone?: bool
       <p className="font-mono text-sm uppercase tracking-widest text-primary">404</p>
       <Heading className="mt-3 font-display text-4xl font-semibold tracking-tight text-foreground">Page not found</Heading>
       <p className="mt-4 max-w-prose text-muted-foreground">
-        The URL doesn&apos;t match any page. If a link on this site brought you here, that&apos;s a bug worth filing
-        with the chat bubble in the corner.
+        {res
+          ? `This ${res.noun} was deleted or you don't have access to it.`
+          : "The URL doesn't match any page. If a link on this site brought you here, that's a bug worth filing with the chat bubble in the corner."}
       </p>
       <a
-        href={withBase('/')}
+        href={withBase(res ? res.listHref : '/')}
         className="mt-8 inline-flex w-fit rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
       >
-        Back home
+        {res ? res.back : 'Back home'}
       </a>
     </Container>
   );

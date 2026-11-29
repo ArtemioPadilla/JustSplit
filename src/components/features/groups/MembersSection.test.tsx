@@ -43,6 +43,7 @@ function group(overrides: Partial<ExpenseGroup> = {}): ExpenseGroup {
     adminIds: ['u1'],
     createdBy: 'u1',
     createdAt: NOW,
+    updatedAt: '2026-09-28T01:00:00.000Z',
     ...overrides,
   };
 }
@@ -103,9 +104,21 @@ describe('MembersSection', () => {
       expect(updateMutateAsync).toHaveBeenCalledWith({
         id: 'g1',
         patch: { members: [group().members[0]], memberIds: ['u1'], adminIds: ['u1'] },
+        expectedUpdatedAt: '2026-09-28T01:00:00.000Z',
       }),
     );
     expect(notifySuccess).toHaveBeenCalled();
+  });
+
+  it('a member list that changed since it was loaded is not overwritten: the admin is told to review it (plan B21f)', async () => {
+    const { GroupConflictError } = await import('@/lib/data/repos/groups');
+    updateMutateAsync.mockRejectedValueOnce(new GroupConflictError('g1'));
+    render(<MembersSection group={group()} names={{ u1: 'Ana', u2: 'Beto' }} uid="u1" friendCandidates={[]} />);
+    await userEvent.click(screen.getByRole('button', { name: /remove beto/i }));
+    await userEvent.click(screen.getByRole('button', { name: /^remove$/i }));
+
+    await waitFor(() => expect(notifyError).toHaveBeenCalledWith(expect.stringMatching(/changed since you opened it/i)));
+    expect(notifySuccess).not.toHaveBeenCalled();
   });
 
   it('offers Remove for a member who is still named on group rows: removal no longer locks them (ADR 0013)', () => {

@@ -41,6 +41,51 @@ export function round2(amount: number): number {
   return Math.round(amount * 100) / 100 + 0;
 }
 
+/**
+ * Rounds each balance to whole cents so the rounded balances still sum to
+ * exactly zero. Rounding every person on their own can leave the sum at a
+ * cent either way once amounts are converted at a rate (three people, two
+ * currencies: `0.01 + 0 + 0`), and a lone cent has nobody to be paid to, so the
+ * event stuck at "99% settled" with no suggestion left to fix it (plan B21d).
+ * When the raw balances are not (nearly) zero-sum — they always are from the
+ * ledger, so this is only a guard — each is rounded on its own. Anything within half a cent of zero is zero. Where per-person
+ * rounding already sums to zero (every single-currency scope) nothing changes.
+ * The leftover cents go to whoever lost the most to rounding.
+ */
+export function roundBalancesZeroSum(raw: Record<string, number>): Record<string, number> {
+  const ids = Object.keys(raw);
+  const unsnapped = ids.map((id) => raw[id]! * 100);
+  const rawSum = unsnapped.reduce((sum, cents) => sum + cents, 0);
+  // Half a cent or less is nothing anybody can pay: a residual of exactly +0.5 and -0.5 cents (an odd cent
+  // split by a conversion) would otherwise round to +1 and -1 and ping-pong between two people for ever.
+  const exact = unsnapped.map((cents) => (Math.abs(cents) <= 0.5 + 1e-6 ? 0 : cents));
+  const rounded = exact.map((cents) => Math.round(cents));
+  let diff = -rounded.reduce((sum, cents) => sum + cents, 0);
+
+  if (Math.abs(rawSum) < 0.5) {
+    while (diff !== 0) {
+      const direction = Math.sign(diff);
+      let best = 0;
+      let bestLoss = -Infinity;
+      exact.forEach((cents, index) => {
+        const loss = direction * (cents - rounded[index]!);
+        if (loss > bestLoss) {
+          bestLoss = loss;
+          best = index;
+        }
+      });
+      rounded[best]! += direction;
+      diff -= direction;
+    }
+  }
+
+  const out: Record<string, number> = {};
+  ids.forEach((id, index) => {
+    out[id] = rounded[index]! / 100 + 0;
+  });
+  return out;
+}
+
 /** Synchronous conversion into the display currency (build it from `useDisplayConversion`). */
 export type Convert = (amount: number, currency: string) => number;
 
@@ -68,7 +113,7 @@ export function settlementsBetween<T extends { fromUserId: string; toUserId: str
 
 /**
  * Net balance per person over `expenses` and `settlements`, in the currency
- * `convert` returns, rounded to cents per person. Legacy settled expenses are
+ * `convert` returns, rounded to cents per person (`roundBalancesZeroSum`: still summing to zero). Legacy settled expenses are
  * skipped. **Zero-sum by construction**: each split whose user is not the payer
  * credits the payer and debits that user by the same converted amount, so the
  * payer's own share nets out, a payer outside the split is credited exactly
@@ -102,8 +147,7 @@ export function netBalances(
     balances[settlement.toUserId] = (balances[settlement.toUserId] ?? 0) - amount;
   }
 
-  for (const userId of Object.keys(balances)) balances[userId] = round2(balances[userId]!);
-  return balances;
+  return roundBalancesZeroSum(balances);
 }
 
 /** True when every balance is within a cent of zero (an empty scope is settled up). */

@@ -84,7 +84,7 @@ describe('LoginForm: a submit with invalid fields', () => {
 
 describe('LoginForm: a refused sign-in', () => {
   it('is announced once, as an assertive alert', async () => {
-    signIn.mockRejectedValue(new Error('invalid_credentials'));
+    signIn.mockRejectedValue(Object.assign(new Error('Invalid login credentials'), { name: 'AuthApiError', status: 400, code: 'invalid_credentials' }));
     const user = userEvent.setup();
     render(<LoginForm />);
     await user.type(screen.getByLabelText('Email'), 'ada@example.com');

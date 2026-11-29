@@ -1,9 +1,10 @@
-import { QueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import {
   persistQueryClient,
   type Persister,
 } from '@tanstack/query-persist-client-core';
 import { get, set, del } from 'idb-keyval';
+import { reportIfSessionExpired } from './session-expiry';
 
 const IDB_PERSIST_KEY = 'tanstack-query-cache';
 
@@ -40,6 +41,11 @@ export function createIdbPersister(idbKey: string = IDB_PERSIST_KEY): Persister 
  */
 export function createQueryClient(): QueryClient {
   return new QueryClient({
+    // An expired or revoked session fails every request alike; one central handler (plan B21b)
+    // signs the device out and sends the person to sign in instead of each screen showing a
+    // generic error with a Retry that cannot work.
+    queryCache: new QueryCache({ onError: (error) => reportIfSessionExpired(error) }),
+    mutationCache: new MutationCache({ onError: (error) => reportIfSessionExpired(error) }),
     defaultOptions: {
       queries: {
         // Sensible offline-first defaults — long staleTime so cached data is

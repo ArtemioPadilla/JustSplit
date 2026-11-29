@@ -84,7 +84,7 @@ describe('ExpenseSplitter', () => {
     );
     expect(screen.getByLabelText(/Ana.?s share/i)).toHaveValue(60);
     expect(screen.getByLabelText(/Beto.?s share/i)).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(/\$40\.00 left to assign/i);
+    expect(screen.getByRole('status')).toHaveTextContent(/USD 40\.00 left to assign/i);
   });
 
   it('exact: reports "over the total" when shares exceed the amount, and marks the status as not a plain balanced message', () => {

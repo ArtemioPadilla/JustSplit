@@ -44,7 +44,7 @@ function ReceiptGalleryItem({ path, index }: { path: string; index: number }) {
       type="button"
       onClick={handleClick}
       aria-label={`Receipt ${index + 1} — open in a new tab`}
-      className="overflow-hidden rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="overflow-hidden rounded-md focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       <ReceiptImage path={path} alt={`Receipt ${index + 1}`} className="h-32 w-full object-cover" />
     </button>

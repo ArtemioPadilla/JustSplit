@@ -4,8 +4,19 @@ import * as React from 'react';
 import { describe, expect, it, beforeEach } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
 import type { AuthAdapter, AuthUser, ProfileStore } from '@cyber-eco/types';
+import { vi } from 'vitest';
 import { AuthProvider, createJustSplitProfile, onProfileLoaded, type AuthProfile } from '@/lib/auth-context';
 import { $authReady, $profile, $user } from '@/stores/auth';
+const { purgeOtherUsersQueryCache, clearPersistedQueryCache } = vi.hoisted(() => ({
+  purgeOtherUsersQueryCache: vi.fn().mockResolvedValue(undefined),
+  clearPersistedQueryCache: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock('@/lib/query-cache-key', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/query-cache-key')>()),
+  purgeOtherUsersQueryCache,
+  clearPersistedQueryCache,
+}));
+
 import AuthBridge from './AuthBridge';
 
 /** Minimal in-memory `AuthAdapter` test double — no real backend involved. */
@@ -102,5 +113,49 @@ describe('AuthBridge (plan B4 test 1)', () => {
     expect(written.apps).toEqual(['justsplit']);
     expect(written.preferences).toEqual({ preferredCurrency: 'USD' });
     expect($profile.get()).toEqual(written);
+  });
+
+  it('is ready as soon as the session is known, without waiting for the profile read (plan B21b: one round trip less)', async () => {
+    const adapter = new MemoryAuthAdapter();
+    adapter.signInWithGoogle();
+    const profileStore = new MemoryProfileStore();
+    // A profile read that never settles: readiness must not depend on it.
+    profileStore.get = () => new Promise<AuthProfile | null>(() => {});
+
+    render(
+      <AuthProvider
+        config={{ adapter, profileStore }}
+        createUserProfile={createJustSplitProfile}
+        onUserProfileLoaded={onProfileLoaded}
+      >
+        <AuthBridge />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect($user.get()?.uid).toBe('u1'));
+    await waitFor(() => expect($authReady.get()).toBe(true));
+    expect($profile.get()).toBeNull();
+  });
+
+  it('removes other users\' persisted caches when a user signs in, and wipes everything when the session ends without sign-out', async () => {
+    const adapter = new MemoryAuthAdapter();
+    render(
+      <AuthProvider
+        config={{ adapter, profileStore: new MemoryProfileStore() }}
+        createUserProfile={createJustSplitProfile}
+        onUserProfileLoaded={onProfileLoaded}
+      >
+        <AuthBridge />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect($authReady.get()).toBe(true));
+    expect(clearPersistedQueryCache).not.toHaveBeenCalled();
+
+    adapter.signInWithGoogle();
+    await waitFor(() => expect(purgeOtherUsersQueryCache).toHaveBeenCalledWith('u1'));
+
+    // Token expired / revoked / storage cleared: the listener reports no user, signOut() never ran.
+    (adapter as unknown as { listeners: Array<(u: AuthUser | null) => void> }).listeners.forEach((l) => l(null));
+    await waitFor(() => expect(clearPersistedQueryCache).toHaveBeenCalled());
   });
 });

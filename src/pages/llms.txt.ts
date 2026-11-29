@@ -1,31 +1,32 @@
 import type { APIRoute } from 'astro';
-import { SITE, REPO_URL } from '@/lib/site-meta';
+import { SITE, SITE_ORIGIN } from '@/lib/site-meta';
 import { withBase } from '@/lib/href';
 
 /**
- * /llms.txt — agent-first index (llmstxt.org). Keep this in sync as routes
- * grow; an agent reads this before crawling anything else.
+ * /llms.txt: agent-first index (llmstxt.org). Absolute URLs, written for someone
+ * who has never seen the product. JustSplit is closed source, so there is no
+ * contributor section: the repository is not a public resource.
  */
 export const GET: APIRoute = () => {
+  const url = (path: string) => `${SITE_ORIGIN}${withBase(path)}`;
   const body = `# ${SITE.name}
 
 > ${SITE.description}
 
-Source: ${REPO_URL} (${SITE.license}). Agent/contributor context:
-${REPO_URL}/blob/main/CLAUDE.md
+${SITE.name} is a web app (installable, works offline for reading) where people who share costs record who paid what, choose how each expense is split, and see the fewest payments that settle everyone. It is free. The code is proprietary: all rights reserved.
 
 ## Pages
 
-- [Landing](${withBase('/landing')}): marketing home page — plan and pitch (plan B7)
-- [About](${withBase('/about')}): mission and how it works (plan B7)
-- [Help](${withBase('/help')}): FAQ and support topics (plan B7)
-- [Home](${withBase('/')}): today a placeholder shell; the real authenticated dashboard arrives with Track B Phase 2
+- [Landing](${url('/landing')}): what ${SITE.name} does and how to start
+- [About](${url('/about')}): the mission and how splitting works
+- [Help](${url('/help')}): answers to common questions
+- [Privacy](${url('/privacy')}): what data is stored and who processes it
+- [Terms](${url('/terms')}): the terms of use
+- [Sign up](${url('/auth/signup')}): create a free account
 
-## For agents
+## More
 
-- Design spec: ${REPO_URL}/blob/main/docs/superpowers/specs/2026-09-18-inceptor-migration-design.md
-- Execution plan: ${REPO_URL}/blob/main/docs/superpowers/plans/2026-09-18-inceptor-migration.md
-- Full docs as one file: /llms-full.txt
+- Everything above as one file: ${url('/llms-full.txt')}
 `;
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 };
