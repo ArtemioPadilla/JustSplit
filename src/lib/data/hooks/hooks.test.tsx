@@ -431,6 +431,30 @@ describe('useProfiles', () => {
     await waitFor(() => expect(profilesRepo.byIds).toHaveBeenCalledWith(['a', 'b']));
   });
 
+  it('only asks the server for ids it has not already resolved when the id set grows (B21k)', async () => {
+    profilesRepo.byIds.mockClear();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    let seen: Array<{ id: string }> | undefined;
+    function Probe({ ids }: { ids: string[] }) {
+      seen = useProfiles(ids).data;
+      return null;
+    }
+    const { rerender } = render(
+      <QueryClientProvider client={client}>
+        <Probe ids={['a', 'b']} />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(profilesRepo.byIds).toHaveBeenCalledWith(['a', 'b']));
+    rerender(
+      <QueryClientProvider client={client}>
+        <Probe ids={['a', 'b', 'c']} />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(profilesRepo.byIds).toHaveBeenCalledWith(['c']));
+    await waitFor(() => expect(seen?.map((p) => p.id)).toEqual(['a', 'b', 'c']));
+    expect(profilesRepo.byIds).toHaveBeenCalledTimes(2);
+  });
+
   it('is disabled (no fetch) for an empty id list', () => {
     function Probe() {
       useProfiles([]);

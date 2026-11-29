@@ -73,6 +73,12 @@ vi.mock('@/lib/data/hooks/useEvents', () => ({ useEvents }));
 vi.mock('@/lib/data/hooks/useSettlements', () => ({ useSettlements }));
 vi.mock('@/lib/data/hooks/useProfiles', () => ({ useProfiles }));
 
+const { preload } = vi.hoisted(() => ({ preload: vi.fn() }));
+vi.mock('@/components/features/dashboard/preload-charts', async (orig) => {
+  const m = await orig<typeof import('@/components/features/dashboard/preload-charts')>();
+  return { ...m, preloadDashboardCharts: () => { preload(); return m.preloadDashboardCharts(); } };
+});
+
 const { default: DashboardIsland } = await import('./DashboardIsland');
 
 const USER: AuthUser = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
@@ -139,6 +145,13 @@ describe('DashboardIsland', () => {
     emit(null);
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/landing/'));
     expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts fetching the charts chunk once signed in, while the data is still loading (B21k)', async () => {
+    render(<DashboardIsland />);
+    expect(preload).not.toHaveBeenCalled();
+    emit(USER);
+    await waitFor(() => expect(preload).toHaveBeenCalled());
   });
 
   it('does not redirect for a signed-in user', async () => {
