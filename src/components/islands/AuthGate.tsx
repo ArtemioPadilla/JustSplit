@@ -1,8 +1,9 @@
+import SlowLoadHint from './SlowLoadHint';
 import * as React from 'react';
 import { useStore } from '@nanostores/react';
 import { RouteGuard } from '@/lib/route-guard';
-import { withBase } from '@/lib/href';
-import { JUSTSPLIT_QUERY_IDB_KEY } from '@/lib/queryClient';
+import { signInHrefFor, withBase } from '@/lib/href';
+import { queryCacheKeyForUser } from '@/lib/query-cache-key';
 import { $authReady, $profile, $user, toGuardUser } from '@/stores/auth';
 import { Skeleton } from '@/components/ui/skeleton';
 import QueryProvider from './QueryProvider';
@@ -24,7 +25,7 @@ export interface AuthGateProps {
  * - `!$authReady` → a Skeleton (the provider hasn't resolved the initial
  *   session yet; never redirect from here, that would bounce a signed-in
  *   user on every hard refresh).
- * - `$authReady && !$user` → `location.replace('/landing/')` (parity with
+ * - `$authReady && !$user` → `location.replace('/auth/signin/?next=…')` for a deep link, `/landing/` for the root (parity with
  *   the frozen Next tree's `ProtectedRoute`; `/landing` doesn't exist until
  *   Phase 2, which is fine — nothing currently renders `AuthGate` on a
  *   shipped route).
@@ -44,17 +45,27 @@ export default function AuthGate({ allow = ['user'], fallback = null, children }
 
   React.useEffect(() => {
     if (authReady && !user) {
-      window.location.replace(withBase('/landing/'));
+      // A deep link keeps its destination through sign-in (plan B21b); the bare root still
+      // shows the public landing page, as before.
+      const target = signInHrefFor(window.location.pathname, window.location.search);
+      window.location.replace(target.includes('?next=') ? target : withBase('/landing/'));
     }
   }, [authReady, user]);
 
-  if (!authReady) return <Skeleton className="h-40 w-full" aria-label="Loading" />;
+  if (!authReady) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-64 w-full" aria-label="Loading" />
+        <SlowLoadHint />
+      </div>
+    );
+  }
   // The effect above is navigating away; render nothing in the meantime.
   if (!user) return null;
 
   return (
     <RouteGuard user={toGuardUser(user, profile)} allow={allow} fallback={fallback}>
-      <QueryProvider idbKey={JUSTSPLIT_QUERY_IDB_KEY}>{children}</QueryProvider>
+      <QueryProvider idbKey={queryCacheKeyForUser(user.uid)}>{children}</QueryProvider>
     </RouteGuard>
   );
 }

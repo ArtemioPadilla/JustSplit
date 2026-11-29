@@ -210,4 +210,26 @@ describe('useDisplayConversion', () => {
     await Promise.resolve();
     await Promise.resolve();
   });
+
+  it('reports a currency with no available rate as unavailable and approximate, never as a 1:1 rate', async () => {
+    fetchExchangeRate.mockResolvedValue(null);
+
+    function Unavailable() {
+      const { ready, approximate, unavailable, rates } = useDisplayConversion(['XXX']);
+      return (
+        <div>
+          <span data-testid="u-ready">{String(ready)}</span>
+          <span data-testid="u-approx">{String(approximate)}</span>
+          <span data-testid="u-list">{unavailable.join(',')}</span>
+          <span data-testid="u-rates">{Object.keys(rates).length}</span>
+        </div>
+      );
+    }
+    render(<Unavailable />);
+
+    await waitFor(() => expect(screen.getByTestId('u-ready')).toHaveTextContent('true'));
+    expect(screen.getByTestId('u-list')).toHaveTextContent('XXX');
+    expect(screen.getByTestId('u-approx')).toHaveTextContent('true');
+    expect(screen.getByTestId('u-rates')).toHaveTextContent('0');
+  });
 });

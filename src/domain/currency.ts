@@ -11,6 +11,21 @@
 
 export const DEFAULT_CURRENCY = 'USD';
 
+/**
+ * Largest amount a `numeric(14,2)` column holds (12 integer digits + 2
+ * decimals). Forms and repo schemas refuse anything above it up front, so the
+ * person gets "too large" instead of a generic save failure (B21c).
+ */
+export const MAX_AMOUNT = 999999999999.99;
+
+/** Currencies with no minor unit (ISO 4217 exponent 0) among `SUPPORTED_CURRENCIES`. */
+const ZERO_DECIMAL_CURRENCIES = new Set(['JPY', 'KRW']);
+
+/** Decimal places of a currency's minor unit: 0 for JPY/KRW, 2 for everything else (B21c). */
+export function decimalsFor(currencyCode: string): number {
+  return ZERO_DECIMAL_CURRENCIES.has(currencyCode.toUpperCase()) ? 0 : 2;
+}
+
 export interface SupportedCurrency {
   code: string;
   symbol: string;
@@ -107,16 +122,35 @@ function isCacheValid(entry: RateCacheEntry, now: () => number): boolean {
   return now() - entry.timestamp < CACHE_TTL_MS;
 }
 
+/** A usable rate: finite and strictly positive (a 0 from the API would zero out every amount). */
+const isUsableRate = (rate: unknown): rate is number => typeof rate === 'number' && Number.isFinite(rate) && rate > 0;
+
+/** The frozen table's rate for a pair: direct, then inverse, then a cross through USD. `null` when the table cannot say. */
+function tableRate(from: string, to: string): number | null {
+  const direct = FALLBACK_RATES[`${from}_${to}`];
+  if (direct != null) return direct;
+  const inverse = FALLBACK_RATES[`${to}_${from}`];
+  if (inverse != null) return 1 / inverse;
+  // a -> USD -> b. Either leg may itself be the inverse of a table entry.
+  const toUsd = from === 'USD' ? 1 : (FALLBACK_RATES[`${from}_USD`] ?? (FALLBACK_RATES[`USD_${from}`] != null ? 1 / FALLBACK_RATES[`USD_${from}`]! : null));
+  const fromUsd = to === 'USD' ? 1 : (FALLBACK_RATES[`USD_${to}`] ?? (FALLBACK_RATES[`${to}_USD`] != null ? 1 / FALLBACK_RATES[`${to}_USD`]! : null));
+  return toUsd != null && fromUsd != null ? toUsd * fromUsd : null;
+}
+
 /**
- * The exchange rate from `fromCurrency` to `toCurrency`, cached for 6 hours
- * and falling back to `FALLBACK_RATES` (direct, then inverse, then 1:1) when
- * the API is unavailable.
+ * The exchange rate from `fromCurrency` to `toCurrency`, cached for 6 hours.
+ * When the API is unavailable the answer is, in order of honesty: the last
+ * cached table even if expired (real, only old), then the frozen
+ * `FALLBACK_RATES` (direct, inverse, or crossed through USD); every one of
+ * those is marked `isFallback`. If none of them can say, the result is `null`
+ * (unavailable): callers show the raw amount in its own currency instead of a
+ * made-up 1:1, which was off by ~9x for KRW to JPY.
  */
 export async function getExchangeRate(
   fromCurrency: string,
   toCurrency: string,
   deps: ExchangeRateDeps = {},
-): Promise<{ rate: number; isFallback: boolean }> {
+): Promise<{ rate: number; isFallback: boolean } | null> {
   if (fromCurrency === toCurrency) {
     return { rate: 1, isFallback: false };
   }
@@ -124,7 +158,7 @@ export async function getExchangeRate(
   const { fetchImpl = fetch, cache = createRateCache(), now = Date.now } = deps;
 
   const cached = cache.get(fromCurrency);
-  if (cached && isCacheValid(cached, now) && cached.rates[toCurrency] != null) {
+  if (cached && isCacheValid(cached, now) && isUsableRate(cached.rates[toCurrency])) {
     return { rate: cached.rates[toCurrency], isFallback: false };
   }
 
@@ -140,26 +174,21 @@ export async function getExchangeRate(
 
     cache.set(fromCurrency, { rates: data.rates, timestamp: now() });
 
-    if (data.rates[toCurrency] != null) {
+    if (isUsableRate(data.rates[toCurrency])) {
       return { rate: data.rates[toCurrency], isFallback: false };
     }
     throw new Error(`Rate not found for ${toCurrency}`);
   } catch {
-    const directKey = `${fromCurrency}_${toCurrency}`;
-    if (FALLBACK_RATES[directKey] != null) {
-      return { rate: FALLBACK_RATES[directKey], isFallback: true };
-    }
+    // An expired table is still a real rate, only old: better than a frozen one.
+    const stale = cached?.rates[toCurrency];
+    if (isUsableRate(stale)) return { rate: stale, isFallback: true };
 
-    const inverseKey = `${toCurrency}_${fromCurrency}`;
-    if (FALLBACK_RATES[inverseKey] != null) {
-      return { rate: 1 / FALLBACK_RATES[inverseKey], isFallback: true };
-    }
-
-    return { rate: 1, isFallback: true };
+    const rate = tableRate(fromCurrency, toCurrency);
+    return rate != null ? { rate, isFallback: true } : null;
   }
 }
 
-/** Convert `amount` from `fromCurrency` to `toCurrency` (see `getExchangeRate`). */
+/** Convert `amount` from `fromCurrency` to `toCurrency` (see `getExchangeRate`). Throws when no rate is available. */
 export async function convertCurrency(
   amount: number,
   fromCurrency: string = DEFAULT_CURRENCY,
@@ -169,6 +198,7 @@ export async function convertCurrency(
   if (fromCurrency === toCurrency) {
     return { convertedAmount: amount, isFallback: false };
   }
-  const { rate, isFallback } = await getExchangeRate(fromCurrency, toCurrency, deps);
-  return { convertedAmount: amount * rate, isFallback };
+  const result = await getExchangeRate(fromCurrency, toCurrency, deps);
+  if (!result) throw new Error(`No exchange rate available for ${fromCurrency} to ${toCurrency}`);
+  return { convertedAmount: amount * result.rate, isFallback: result.isFallback };
 }

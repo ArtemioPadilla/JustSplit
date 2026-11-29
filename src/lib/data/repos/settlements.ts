@@ -59,16 +59,27 @@ export async function listForEvent(eventId: string): Promise<Settlement[]> {
   return data.map((doc) => SettlementSchema.parse(doc));
 }
 
-export async function create(input: CreateSettlementInput): Promise<Settlement> {
+export async function create(
+  input: CreateSettlementInput,
+  options: { id?: string } = {},
+): Promise<Settlement> {
   assertOnline();
   const adapter = requireStorageAdapter();
   const parsed = CreateSettlementInputSchema.parse(input);
-  const id = adapter.generateId('settlements');
-  await adapter.setDocument('settlements', id, {
-    ...parsed,
-    createdAt: adapter.serverTimestamp(),
-    updatedAt: adapter.serverTimestamp(),
-  });
+  // The payment dialog passes one id for its whole life, so a retry after a lost response cannot record twice (plan B21f).
+  const id = options.id ?? adapter.generateId('settlements');
+  try {
+    await adapter.setDocument('settlements', id, {
+      ...parsed,
+      createdAt: adapter.serverTimestamp(),
+      updatedAt: adapter.serverTimestamp(),
+    });
+  } catch (error) {
+    // Settlements are immutable (no update policy), so a retry of an applied insert is rejected as a duplicate key.
+    // A row of this id made by this caller means the first attempt worked.
+    const existing = options.id ? await get(id).catch(() => null) : null;
+    if (existing?.createdBy !== parsed.createdBy) throw error;
+  }
   const created = await get(id);
   if (!created) throw new Error(`repos.settlements.create: row ${id} not found after insert`);
   return created;
@@ -102,21 +113,25 @@ export async function settle(input: SettleInput): Promise<Settlement> {
   assertOnline();
   const uid = requireUid();
   const parsed = SettleInputSchema.parse(input);
-  if (uid !== parsed.fromUserId && uid !== parsed.toUserId) throw new SettlementPartyNotAllowedError();
+  if (uid !== parsed.fromUserId && uid !== parsed.toUserId)
+    throw new SettlementPartyNotAllowedError();
 
-  return create({
-    groupId: null,
-    fromUserId: parsed.fromUserId,
-    toUserId: parsed.toUserId,
-    amount: parsed.amount,
-    currency: parsed.currency,
-    date: parsed.date,
-    memberIds: [parsed.fromUserId, parsed.toUserId],
-    createdBy: uid,
-    ...(parsed.eventId ? { eventId: parsed.eventId } : {}),
-    ...(parsed.method ? { method: parsed.method } : {}),
-    ...(parsed.notes ? { notes: parsed.notes } : {}),
-  });
+  return create(
+    {
+      groupId: null,
+      fromUserId: parsed.fromUserId,
+      toUserId: parsed.toUserId,
+      amount: parsed.amount,
+      currency: parsed.currency,
+      date: parsed.date,
+      memberIds: [parsed.fromUserId, parsed.toUserId],
+      createdBy: uid,
+      ...(parsed.eventId ? { eventId: parsed.eventId } : {}),
+      ...(parsed.method ? { method: parsed.method } : {}),
+      ...(parsed.notes ? { notes: parsed.notes } : {}),
+    },
+    { id: parsed.id },
+  );
 }
 
 /** Thrown when `id` does not resolve to a settlement (never existed, already deleted, or RLS-hidden — never distinguished, ADR 0002). */
@@ -135,7 +150,9 @@ export class SettlementNotFoundError extends Error {
  */
 export class SettlementDeleteNotAllowedError extends Error {
   constructor(id: string) {
-    super(`repos.settlements.remove: only the person who recorded settlement "${id}" may delete it`);
+    super(
+      `repos.settlements.remove: only the person who recorded settlement "${id}" may delete it`,
+    );
     this.name = 'SettlementDeleteNotAllowedError';
   }
 }

@@ -56,7 +56,8 @@ function liveHarness(): ContractHarness {
       name: 'Group',
       type: 'friends',
       currency: 'MXN',
-      members: [],
+      // members[] must name exactly member_ids (expense_groups_members_match_ids, migration 018, B21a).
+      members: [{ userId: actor.id, displayName: 'Actor', role: 'admin', joinedAt: new Date().toISOString() }],
       totalExpenses: 0,
       memberIds: [actor.id],
       adminIds: [actor.id],

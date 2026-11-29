@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AuthUser } from '@cyber-eco/types';
 import { $authReady, $profile, $user } from '@/stores/session';
@@ -98,6 +98,20 @@ describe('GroupForm', () => {
     expect(createMutateAsync).not.toHaveBeenCalled();
   });
 
+  it('B21a: blocks a name over 100 characters and a description over 500 with a plain sentence, before any write', async () => {
+    render(<GroupForm />);
+    fireEvent.change(screen.getByLabelText(/group name/i), { target: { value: 'x'.repeat(101) } });
+    await userEvent.click(screen.getByRole('button', { name: /create group/i }));
+    expect(await screen.findByText('Keep the group name to 100 characters or fewer.')).toBeInTheDocument();
+    expect(createMutateAsync).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/group name/i), { target: { value: 'Roommates' } });
+    fireEvent.change(screen.getByLabelText(/description/i), { target: { value: 'y'.repeat(501) } });
+    await userEvent.click(screen.getByRole('button', { name: /create group/i }));
+    expect(await screen.findByText('Keep the description to 500 characters or fewer.')).toBeInTheDocument();
+    expect(createMutateAsync).not.toHaveBeenCalled();
+  });
+
   it('builds the create payload with the creator as owner and the checked friend as an invited member, then redirects on success', async () => {
     render(<GroupForm />);
     await userEvent.type(screen.getByLabelText(/group name/i), 'Roommates');
@@ -130,6 +144,19 @@ describe('GroupForm', () => {
 
     await waitFor(() => expect(notifyError).toHaveBeenCalled());
     expect(location.assign).not.toHaveBeenCalled();
+  });
+
+  it('a retry after a failed create sends the same id, so it cannot make two groups (plan B21f)', async () => {
+    createMutateAsync.mockRejectedValueOnce(new Error('response lost'));
+    render(<GroupForm />);
+    await userEvent.type(screen.getByLabelText(/group name/i), 'Roommates');
+    await userEvent.click(screen.getByRole('button', { name: /create group/i }));
+    await waitFor(() => expect(notifyError).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole('button', { name: /create group/i }));
+    await waitFor(() => expect(createMutateAsync).toHaveBeenCalledTimes(2));
+    const [first, second] = createMutateAsync.mock.calls.map((c) => c[0] as { id: string });
+    expect(first!.id).toBeTruthy();
+    expect(second!.id).toBe(first!.id);
   });
 
   it('shows an empty-state message when there are no accepted friends to add', () => {

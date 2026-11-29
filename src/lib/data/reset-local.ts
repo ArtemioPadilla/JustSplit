@@ -2,7 +2,7 @@ import { del, keys } from 'idb-keyval';
 import { signOut } from '@/stores/auth';
 import { notifyError, notifySuccess } from '@/stores/notifications';
 import { withBase } from '@/lib/href';
-import { JUSTSPLIT_QUERY_IDB_KEY } from '@/lib/queryClient';
+import { JUSTSPLIT_QUERY_IDB_KEY, clearAuthLogTraces } from '@/lib/query-cache-key';
 
 /** Every localStorage/idb-keyval key this app ever namespaces under. */
 const JUSTSPLIT_PREFIX = 'justsplit:';
@@ -99,6 +99,8 @@ export async function resetLocalData(options: ResetLocalDataOptions = {}): Promi
   );
 
   await runStep('local-storage', async () => clearLocalStorageByPrefix(JUSTSPLIT_PREFIX), failures);
+  // @cyber-eco/auth's logs name the user (id, email, display name) and live outside justsplit:*.
+  await runStep('auth-logs', async () => clearAuthLogTraces(), failures);
   await runStep('supabase-session-storage', async () => clearLocalStorageByPrefix(SUPABASE_SESSION_STORAGE_PREFIX), failures);
 
   await runStep(

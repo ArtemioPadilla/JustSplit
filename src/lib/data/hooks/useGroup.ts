@@ -12,5 +12,9 @@ export function useGroup(id: string | undefined) {
     queryKey: ['groups', id],
     queryFn: () => groupsRepo.get(id as string),
     enabled: Boolean(id),
+    // Plan B21f: a detail page left open must catch up when the tab or the connection comes back; the app-wide
+    // defaults (5 min staleTime, no focus refetch) would keep showing an edit someone else already replaced.
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
   });
 }

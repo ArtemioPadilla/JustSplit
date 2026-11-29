@@ -16,7 +16,8 @@
 import type { Expense } from '../schemas/expense';
 import type { ExpenseSplit, SplitType } from '../schemas/expense';
 import type { Settlement } from '../schemas/settlement';
-import { isLegacySettled, netBalances, round2, settlementsForEvent } from './ledger';
+import { DEFAULT_CURRENCY, decimalsFor } from './currency';
+import { isLegacySettled, netBalances, round2, roundBalancesZeroSum, settlementsForEvent } from './ledger';
 
 export interface SettlementSuggestion {
   fromUser: string;
@@ -52,7 +53,8 @@ function greedySettle(balances: Record<string, number>, expenseIdsFor: (debtorId
   while (debtors.length > 0 && creditors.length > 0) {
     const debtor = debtors[0];
     const creditor = creditors[0];
-    const settlementAmount = Math.min(debtor.amount, creditor.amount);
+    // Whole cents, always: the suggestion is recorded as typed, so float noise here would be saved.
+    const settlementAmount = round2(Math.min(debtor.amount, creditor.amount));
 
     if (settlementAmount > 0) {
       settlements.push({
@@ -63,8 +65,8 @@ function greedySettle(balances: Record<string, number>, expenseIdsFor: (debtorId
         eventId,
       });
 
-      debtor.amount -= settlementAmount;
-      creditor.amount -= settlementAmount;
+      debtor.amount = round2(debtor.amount - settlementAmount);
+      creditor.amount = round2(creditor.amount - settlementAmount);
     }
 
     if (debtor.amount < 0.01) debtors.shift();
@@ -173,12 +175,8 @@ export async function calculateSettlementsWithConversion(
     balances[settlement.toUserId] = (balances[settlement.toUserId] ?? 0) - amount;
   }
 
-  const rounded: Record<string, number> = {};
-  Object.entries(balances).forEach(([id, amount]) => {
-    rounded[id] = round2(amount);
-  });
-
-  return greedySettle(rounded, () => Array.from(contributingExpenseIds), filterEventId);
+  // Zero-sum cents, so every cent a debtor owes has a creditor to be paid to and the payments settle to zero.
+  return greedySettle(roundBalancesZeroSum(balances), () => Array.from(contributingExpenseIds), filterEventId);
 }
 
 // ─── materializeSplits (spec D10) ──────────────────────────────────────────
@@ -188,8 +186,9 @@ export type MaterializeSplitsInput =
   | { splitType: Extract<SplitType, 'exact'>; shares: Record<string, number> }
   | { splitType: Extract<SplitType, 'percentage'>; shares: Record<string, number>; payerId: string };
 
-const toCents = (amount: number): number => Math.round(amount * 100);
-const fromCents = (cents: number): number => cents / 100;
+// "Cents" below means minor units of the expense currency (10^decimals): whole
+// yen for JPY/KRW, cents otherwise (B21c).
+const toMinor = (amount: number, scale: number): number => Math.round(amount * scale);
 
 /**
  * Who absorbs the remainder cents: the payer when they take a share,
@@ -209,8 +208,10 @@ const remainderHolder = (participantIds: string[], payerId: string): string | un
  * literal per-participant amounts as given (the caller is responsible for
  * them summing to `amount`).
  */
-export function materializeSplits(amount: number, input: MaterializeSplitsInput): ExpenseSplit[] {
-  const totalCents = toCents(amount);
+export function materializeSplits(amount: number, input: MaterializeSplitsInput, currency: string = DEFAULT_CURRENCY): ExpenseSplit[] {
+  const scale = 10 ** decimalsFor(currency);
+  const fromCents = (cents: number): number => cents / scale;
+  const totalCents = toMinor(amount, scale);
 
   if (input.splitType === 'equal') {
     const { participantIds, payerId } = input;

@@ -7,11 +7,13 @@ import { buttonVariants } from '@/components/ui/button';
 import { DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { decimalsFor } from '@/domain/currency';
 import { formatCalendarDate } from '@/domain/dates';
 import { round2 } from '@/domain/ledger';
 import { exceedsOwed } from '@/domain/settlements';
 import { useDisplayConversion } from '@/lib/currency/useDisplayConversion';
 import { useSettleUp } from '@/lib/data/hooks/useSettleUp';
+import { newRowId } from '@/lib/new-id';
 import { refuseIfOffline } from '@/lib/offline-write';
 import { useCanWrite } from '@/lib/use-can-write';
 import { cn } from '@/lib/utils';
@@ -41,12 +43,21 @@ export default function RecordPaymentForm({ suggestion, displayCurrency, viewerI
   // Plan B19c (ADR 0015): the form can be open when the connection drops; Save says why it is blocked.
   const write = useCanWrite();
   const [failure, setFailure] = React.useState<string | null>(null);
+  // One id for this dialog's life: when a response is lost and the person retries, it is the same payment (plan B21f).
+  const [paymentId] = React.useState(newRowId);
 
   const owed = round2(suggestion.amount);
+  // The debt in the currency it was made in, when it has one (plan B21d): suggested and recorded there, so it settles exactly.
+  const native = suggestion.native ? { amount: round2(suggestion.native.amount), currency: suggestion.native.currency } : undefined;
   const form = useForm<RecordPaymentFormValues>({
     resolver: zodResolver(RecordPaymentFormSchema),
     // Today, as the user's own calendar date (never `toISOString()`, which is UTC).
-    defaultValues: { amount: owed.toFixed(2), currency: displayCurrency, date: formatCalendarDate(new Date()) },
+    // Written in the currency's own unit (B21c): whole yen/won for JPY/KRW, so the pre-fill saves without editing.
+    defaultValues: {
+      amount: (native?.amount ?? owed).toFixed(decimalsFor(native?.currency ?? displayCurrency)),
+      currency: native?.currency ?? displayCurrency,
+      date: formatCalendarDate(new Date()),
+    },
   });
 
   const amountText = useWatch({ control: form.control, name: 'amount' });
@@ -54,7 +65,14 @@ export default function RecordPaymentForm({ suggestion, displayCurrency, viewerI
   // Only this dialog's own currency needs a rate beyond the page's: the overpayment check compares in the display currency.
   const { convert, ready } = useDisplayConversion([currency], displayCurrency);
   const parsedAmount = RecordPaymentFormSchema.shape.amount.safeParse(amountText);
-  const overpays = parsedAmount.success && ready && exceedsOwed(convert(paymentAmountToNumber(parsedAmount.data), currency), owed);
+  const enteredAmount = parsedAmount.success ? paymentAmountToNumber(parsedAmount.data) : null;
+  // In the debt's own currency the comparison is exact and needs no rate; otherwise it is made in the display currency.
+  const inDebtCurrency = native !== undefined && currency === native.currency;
+  const overpays =
+    enteredAmount !== null &&
+    (inDebtCurrency ? exceedsOwed(enteredAmount, native.amount) : ready && exceedsOwed(convert(enteredAmount, currency), owed));
+  // Another currency than the debt's keeps the typed number: say what it is worth, so a full payment is never a silent part payment.
+  const worth = enteredAmount !== null && ready && currency !== (native?.currency ?? displayCurrency) ? round2(convert(enteredAmount, currency)) : null;
 
   const viewerPays = suggestion.fromUser === viewerId;
   const from = personName(suggestion.fromUser, viewerId, names);
@@ -73,6 +91,7 @@ export default function RecordPaymentForm({ suggestion, displayCurrency, viewerI
         amount: paymentAmountToNumber(values.amount),
         currency: values.currency,
         date: values.date,
+        id: paymentId,
         ...(eventId ? { eventId } : {}),
       });
       notifySuccess('Payment recorded');
@@ -116,7 +135,9 @@ export default function RecordPaymentForm({ suggestion, displayCurrency, viewerI
                 <FormControl>
                   <Input inputMode="decimal" autoComplete="off" {...field} />
                 </FormControl>
-                <FormDescription>Suggested: {money(owed, displayCurrency)}. You can pay part of it.</FormDescription>
+                <FormDescription>
+                  Suggested: {native ? money(native.amount, native.currency) : money(owed, displayCurrency)}. You can pay part of it.
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -146,6 +167,11 @@ export default function RecordPaymentForm({ suggestion, displayCurrency, viewerI
 
           {/* A polite live region that is always mounted, so the notice is announced when it appears. Never blocks Save. */}
           <div role="status" className="min-h-0 text-sm text-foreground">
+            {worth !== null && (
+              <p className="rounded-md border border-border bg-muted px-3 py-2">
+                That is about {money(worth, displayCurrency)} at today&apos;s rates, against {money(owed, displayCurrency)} owed.
+              </p>
+            )}
             {overpays && <p className="rounded-md border border-border bg-muted px-3 py-2">{overpayNotice}</p>}
           </div>
 

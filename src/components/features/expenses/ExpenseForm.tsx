@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useStore } from '@nanostores/react';
 import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/ui/error-state';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -14,6 +15,7 @@ import { LEGACY_CATEGORY_KEYS, type LegacyCategoryKey } from '@/domain/categorie
 import { formatCalendarDate, parseCalendarDate } from '@/domain/dates';
 import { resolveEventParticipants, resolveMemberIds, violatesAddedMembersRule } from '@/domain/expenseParticipants';
 import { acceptedFriendIds as computeAcceptedFriendIds } from '@/domain/friends';
+import { diffExpensePatch } from '@/domain/expenseDiff';
 import { buildSplits, validateSplit } from '@/domain/expenseSplitter';
 import { useAddReceipts } from '@/lib/data/hooks/useAddReceipts';
 import { useCreateExpenseWithReceipts } from '@/lib/data/hooks/useCreateExpenseWithReceipts';
@@ -194,6 +196,9 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
     [resolved.candidateIds, names],
   );
 
+  // `?group=` and a group-backed `?event=` both end in a group; name it so the person knows where this lands.
+  const contextGroupName = resolved.groupId ? (resolved.groupId === groupQuery.data?.id ? groupQuery.data : eventGroupQuery.data)?.name : undefined;
+
   const defaultCurrency = expense?.currency ?? resolved.currency ?? preferredCurrency;
 
   const form = useForm<ExpenseFormValues>({
@@ -278,6 +283,7 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
   const [files, setFiles] = React.useState<File[]>([]);
   const [fileError, setFileError] = React.useState<string | null>(null);
   const [invariantError, setInvariantError] = React.useState<string | null>(null);
+  const [editError, setEditError] = React.useState<'gone' | 'changed' | null>(null);
 
   const createId = React.useMemo(() => (mode === 'create' ? expensesRepo.generateId() : undefined), [mode]);
 
@@ -295,10 +301,11 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
   const watchedParticipantIds = form.watch('participantIds');
   const watchedShares = form.watch('shares');
   const watchedAmountRaw = form.watch('amount');
+  const watchedCurrency = form.watch('currency');
   const amount = Number(watchedAmountRaw) || 0;
 
   async function handleValid(values: ExpenseFormValues) {
-    const splitValidation = validateSplit(values.splitType, Number(values.amount), values.participantIds, values.shares);
+    const splitValidation = validateSplit(values.splitType, Number(values.amount), values.participantIds, values.shares, values.currency);
     if (!splitValidation.valid) {
       // Not the bare `message`: the splitter's polite status region already says "$20.00 left to assign" as the
       // person types, and the same sentence from this assertive toast would be one fact announced by two live
@@ -307,7 +314,7 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
       return;
     }
 
-    const splits = buildSplits(values.splitType, Number(values.amount), values.participantIds, values.paidBy, values.shares);
+    const splits = buildSplits(values.splitType, Number(values.amount), values.participantIds, values.paidBy, values.shares, values.currency);
     const memberIds = resolveMemberIds({
       mode,
       participantIds: values.participantIds,
@@ -387,22 +394,29 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
 
     // edit
     if (!expense) return;
+    setEditError(null);
     try {
-      await updateMutation.mutateAsync({
-        id: expense.id,
-        patch: {
-          description: values.description,
-          amount: Number(values.amount),
-          currency: values.currency,
-          paidBy: values.paidBy,
-          splitType: values.splitType,
-          splits,
-          date: values.date,
-          category: values.category,
-          notes: values.notes || undefined,
-          memberIds,
-        },
+      // Only what the person changed (plan B21f): a full-form write from a stale copy reverts whatever someone
+      // else changed in the meantime. `expectedUpdatedAt` makes the repo refuse if the row moved since it loaded.
+      const patch = diffExpensePatch({ ...expense, category: expense.category ?? 'other' }, {
+        description: values.description,
+        amount: Number(values.amount),
+        currency: values.currency,
+        paidBy: values.paidBy,
+        splitType: values.splitType,
+        splits,
+        date: values.date,
+        category: values.category,
+        notes: values.notes || undefined,
+        memberIds,
       });
+      if (Object.keys(patch).length > 0) {
+        await updateMutation.mutateAsync({
+          id: expense.id,
+          patch,
+          ...(expense.updatedAt ? { expectedUpdatedAt: expense.updatedAt } : {}),
+        });
+      }
 
       let failedUploadCount = 0;
       if (files.length > 0) {
@@ -421,7 +435,14 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
       }
       window.location.assign(withBase(`/expenses/${expense.id}`));
     } catch (error) {
-      notifyError(writeErrorMessage(error, 'Could not save this expense. Please try again.'));
+      // A row that is gone or changed is not a retryable failure and must never read as "saved" (plan B21f).
+      if (error instanceof expensesRepo.ExpenseNotFoundError) {
+        setEditError('gone');
+      } else if (error instanceof expensesRepo.ExpenseConflictError) {
+        setEditError('changed');
+      } else {
+        notifyError(writeErrorMessage(error, 'Could not save this expense. Please try again.'));
+      }
     }
   }
 
@@ -433,6 +454,30 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
     } catch (error) {
       notifyError(writeErrorMessage(error, 'Could not remove this receipt.'));
     }
+  }
+
+  // Plan B21f: names and participants that failed to load must not degrade into a form offering only "Unknown".
+  // Same ErrorState + Retry as the group, friend and event forms.
+  const failedQueries = [
+    mode === 'create' && !params.group && !params.event ? friendsQuery : null,
+    mode === 'create' && params.group ? groupQuery : null,
+    mode === 'create' && params.event ? eventQuery : null,
+    profilesQuery,
+  ].filter((query): query is NonNullable<typeof query> => query !== null && query.isError);
+  if (failedQueries.length > 0) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-10">
+        <ErrorState
+          title="Something went wrong loading the people for this expense"
+          hint='Please try again in a moment. If this keeps happening, you can report it with the "Report an issue" button.'
+          action={
+            <Button type="button" onClick={() => failedQueries.forEach((query) => void query.refetch())}>
+              Retry
+            </Button>
+          }
+        />
+      </div>
+    );
   }
 
   return (
@@ -450,20 +495,30 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
             `Editable` heading), so axe's `page-has-heading-one` passes in every auth state, not just this one. */}
         <p className="font-display text-2xl font-semibold text-foreground">{mode === 'create' ? 'New expense' : 'Edit expense'}</p>
 
+        {mode === 'create' && contextGroupName && (
+          <p className="text-sm text-muted-foreground">
+            Adding to <span className="font-medium text-foreground">{contextGroupName}</span>
+          </p>
+        )}
+
         {resolved.ignored && (
           <p role="status" className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-muted-foreground">
             We couldn&apos;t find that {resolved.ignored} — showing your friends instead.
           </p>
         )}
 
+        <p className="text-xs text-muted-foreground">Fields marked * are required.</p>
+
         <FormField
           control={form.control}
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel htmlFor="expense-form-description">Description</FormLabel>
+              <FormLabel htmlFor="expense-form-description">
+                Description <span aria-hidden="true">*</span>
+              </FormLabel>
               <FormControl>
-                <Input id="expense-form-description" placeholder="e.g., Dinner at restaurant" {...field} />
+                <Input id="expense-form-description" aria-required="true" placeholder="e.g., Dinner at restaurant" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -476,9 +531,11 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
             name="amount"
             render={({ field }) => (
               <FormItem>
-                <FormLabel htmlFor="expense-form-amount">Amount</FormLabel>
+                <FormLabel htmlFor="expense-form-amount">
+                  Amount <span aria-hidden="true">*</span>
+                </FormLabel>
                 <FormControl>
-                  <Input id="expense-form-amount" inputMode="decimal" placeholder="0.00" {...field} />
+                  <Input id="expense-form-amount" aria-required="true" inputMode="decimal" placeholder="0.00" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -522,14 +579,14 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
             control={form.control}
             name="category"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="flex flex-col">
                 <FormLabel htmlFor="expense-form-category">Category</FormLabel>
                 <FormControl>
                   <select
                     id="expense-form-category"
                     value={field.value}
                     onChange={field.onChange}
-                    className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   >
                     {LEGACY_CATEGORY_KEYS.map((key) => (
                       <option key={key} value={key}>
@@ -571,6 +628,7 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
           onSplitTypeChange={(type) => form.setValue('splitType', type, { shouldDirty: true })}
           participantIds={watchedParticipantIds}
           amount={amount}
+          currency={watchedCurrency}
           shares={watchedShares}
           onSharesChange={(shares) => form.setValue('shares', shares, { shouldDirty: true })}
           names={names}
@@ -628,6 +686,20 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
             </p>
           )}
         </div>
+
+        {editError === 'gone' && (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            This expense no longer exists, so your changes were not saved.{' '}
+            <a href={withBase('/expenses/list')} className="underline">
+              Back to expenses
+            </a>
+          </p>
+        )}
+        {editError === 'changed' && (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            This expense changed since you opened it, so your changes were not saved. Reload the page to see the latest version, then make your edit again.
+          </p>
+        )}
 
         {invariantError && (
           <p role="alert" className="text-sm font-medium text-destructive">

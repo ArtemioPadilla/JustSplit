@@ -264,4 +264,59 @@ describe('useLiveQuery (plan B5a, spec D3: single network source)', () => {
       expect(subscribeCalls).toBe(3);
     },
   );
+
+  describe('offline boot (B21e)', () => {
+    it('keeps cached rows visible when the subscription then fails: isStale, not isError', async () => {
+      setAdapter({
+        subscribeToQuery: <T,>(_c: string, _f: unknown, callback: (data: T[], error?: unknown) => void) => {
+          queueMicrotask(() => callback([], new Error('Failed to fetch')));
+          return () => {};
+        },
+      });
+      const client = new QueryClient();
+      client.setQueryData(['expenses', 'u1'], [{ id: 'cached' }]);
+      const results: Array<ReturnType<typeof useLiveQuery<{ id: string }>>> = [];
+      function H() {
+        results.push(useLiveQuery<{ id: string }>(['expenses', 'u1'], 'expenses', []));
+        return null;
+      }
+      render(
+        <QueryClientProvider client={client}>
+          <H />
+        </QueryClientProvider>,
+      );
+      await waitFor(() => expect(results.at(-1)?.isStale).toBe(true));
+      expect(results.at(-1)?.isError).toBe(false);
+      expect(results.at(-1)?.data).toEqual([{ id: 'cached' }]);
+    });
+
+    it('re-subscribes by itself when the browser comes back online after a failure', async () => {
+      let calls = 0;
+      setAdapter({
+        subscribeToQuery: <T,>(_c: string, _f: unknown, callback: (data: T[], error?: unknown) => void) => {
+          calls += 1;
+          const n = calls;
+          queueMicrotask(() => (n === 1 ? callback([], new Error('Failed to fetch')) : callback([{ id: 'fresh' }] as unknown as T[])));
+          return () => {};
+        },
+      });
+      const client = new QueryClient();
+      const results: Array<ReturnType<typeof useLiveQuery<{ id: string }>>> = [];
+      function H() {
+        results.push(useLiveQuery<{ id: string }>(['expenses', 'u1'], 'expenses', []));
+        return null;
+      }
+      render(
+        <QueryClientProvider client={client}>
+          <H />
+        </QueryClientProvider>,
+      );
+      await waitFor(() => expect(results.at(-1)?.isError).toBe(true));
+      act(() => {
+        window.dispatchEvent(new Event('online'));
+      });
+      await waitFor(() => expect(results.at(-1)?.data).toEqual([{ id: 'fresh' }]));
+      expect(results.at(-1)?.isError).toBe(false);
+    });
+  });
 });

@@ -6,6 +6,8 @@ export interface UpdateGroupVars {
   id: string;
   /** A partial patch — plan B12's member management writes `memberIds`/`members[]`/`adminIds` together (`src/domain/groups.ts`'s `withAddedMembers`/`withRemovedMember`). */
   patch: Partial<ExpenseGroup>;
+  /** The `updatedAt` the caller loaded; a newer row is refused with `GroupConflictError` (plan B21f). */
+  expectedUpdatedAt?: string;
 }
 
 /**
@@ -20,7 +22,8 @@ export interface UpdateGroupVars {
 export function useUpdateGroup() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, patch }: UpdateGroupVars) => groupsRepo.update(id, patch),
+    mutationFn: ({ id, patch, expectedUpdatedAt }: UpdateGroupVars) =>
+      groupsRepo.update(id, patch, expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }),
     onSuccess: (_data, { id }) => {
       void queryClient.invalidateQueries({ queryKey: ['groups'] });
       void queryClient.invalidateQueries({ queryKey: ['groups', id] });

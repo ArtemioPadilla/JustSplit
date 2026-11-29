@@ -400,7 +400,7 @@ describe('ExpenseDetailView — offline (plan B19c)', () => {
       await screen.findByText('Tacos');
 
       setOnLine(false);
-      const edits = screen.getAllByRole('button', { name: 'Edit' });
+      const edits = screen.getAllByRole('button', { name: /^Edit (description|notes)$/ });
       const remove = screen.getByRole('button', { name: /delete expense/i });
       expect(edits).toHaveLength(2);
       for (const control of [...edits, remove]) expectBlocked(control);
@@ -416,7 +416,7 @@ describe('ExpenseDetailView — offline (plan B19c)', () => {
       expect(screen.getByText('Original note')).toBeInTheDocument();
 
       setOnLine(true);
-      for (const control of [...screen.getAllByRole('button', { name: 'Edit' }), screen.getByRole('button', { name: /delete expense/i })]) expectWritable(control);
+      for (const control of [...screen.getAllByRole('button', { name: /^Edit (description|notes)$/ }), screen.getByRole('button', { name: /delete expense/i })]) expectWritable(control);
       expect(visibleNotices()).toHaveLength(0);
       await user.click(screen.getByText('Tacos'));
       expect(await screen.findByRole('textbox', {}, WAIT_OPTS)).toHaveValue('Tacos');
