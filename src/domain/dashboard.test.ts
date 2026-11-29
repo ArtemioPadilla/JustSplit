@@ -468,3 +468,34 @@ describe('monthlyTotals / upcomingEvents — timezone-safe calendar-date parsing
     expect(result.map((e) => e.id)).toEqual(['today']);
   });
 });
+
+describe('balancesWithUser: the debt currency (plan B21d)', () => {
+  const toUsd = (amount: number, currency: string): number => (currency === 'MXN' ? amount * 0.06 : amount);
+  const split = (a: number) => [
+    { userId: 'you', amount: a },
+    { userId: 'alex', amount: a },
+  ];
+
+  it('names the debt currency and amount when everything between the two people is in one non-display currency', () => {
+    const expenses = [makeExpense({ amount: 200, currency: 'MXN', paidBy: 'you', date: '2026-01-01', splits: split(100) })];
+    const result = balancesWithUser(expenses, [], 'you', { alex: 'Alex' }, toUsd, 'USD');
+    expect(result).toEqual([{ userId: 'alex', name: 'Alex', balance: 6, native: { amount: 100, currency: 'MXN' } }]);
+  });
+
+  it('a payment recorded in the same currency settles it exactly, whatever the rate is later', () => {
+    const expenses = [makeExpense({ amount: 200, currency: 'MXN', paidBy: 'you', date: '2026-01-01', splits: split(100) })];
+    const paid = [makeSettlement({ fromUserId: 'alex', toUserId: 'you', amount: 100, currency: 'MXN' })];
+    const drifted = (amount: number, currency: string): number => (currency === 'MXN' ? amount * 0.055 : amount);
+    expect(balancesWithUser(expenses, paid, 'you', { alex: 'Alex' }, drifted, 'USD')).toEqual([]);
+  });
+
+  it('has no native amount for a mixed-currency pair, or when the debt is already in the display currency', () => {
+    const mixed = [
+      makeExpense({ id: 'a', amount: 200, currency: 'MXN', paidBy: 'you', date: '2026-01-01', splits: split(100) }),
+      makeExpense({ id: 'b', amount: 20, currency: 'USD', paidBy: 'you', date: '2026-01-01', splits: split(10) }),
+    ];
+    expect(balancesWithUser(mixed, [], 'you', {}, toUsd, 'USD')[0]).not.toHaveProperty('native');
+    const usd = [makeExpense({ amount: 20, currency: 'USD', paidBy: 'you', date: '2026-01-01', splits: split(10) })];
+    expect(balancesWithUser(usd, [], 'you', {}, toUsd, 'USD')[0]).not.toHaveProperty('native');
+  });
+});

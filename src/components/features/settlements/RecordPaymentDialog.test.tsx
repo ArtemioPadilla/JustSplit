@@ -439,3 +439,44 @@ describe('RecordPaymentDialog — offline (plan B19c)', () => {
     expect(notifyError).toHaveBeenCalledWith(OFFLINE_SENTENCE);
   });
 });
+
+describe('RecordPaymentDialog: the debt currency (plan B21d)', () => {
+  const native = { amount: 1700, currency: 'MXN' };
+
+  it('opens in the debt currency with the debt amount, and saves exactly that', async () => {
+    const user = userEvent.setup();
+    renderDialog({ suggestion: { fromUser: 'u1', toUser: 'u2', amount: 100, native } });
+    const dialog = await open(user);
+    expect(within(dialog).getByLabelText('Amount')).toHaveValue('1700.00');
+    expect(within(dialog).getByLabelText('Payment currency')).toHaveValue('MXN');
+    expect(within(dialog).getByText(/Suggested: .*1,?700\.00/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
+    await waitFor(() => expect(settle).toHaveBeenCalledWith(expect.objectContaining({ amount: 1700, currency: 'MXN' })));
+  });
+
+  it('paying a debt in its own currency never shows the overpayment notice from a rate', async () => {
+    const user = userEvent.setup();
+    renderDialog({ suggestion: { fromUser: 'u1', toUser: 'u2', amount: 100, native } });
+    const dialog = await open(user);
+    expect(within(dialog).queryByText(/more than/i)).not.toBeInTheDocument();
+    const amount = within(dialog).getByLabelText('Amount');
+    await user.clear(amount);
+    await user.type(amount, '1700.01');
+    expect(await within(dialog).findByText(/this is more than you owe/i)).toBeInTheDocument();
+  });
+
+  it('switching the payment currency keeps the number but says what it is worth against what is owed', async () => {
+    const user = userEvent.setup();
+    renderDialog({ suggestion: { fromUser: 'u1', toUser: 'u2', amount: 100 } });
+    const dialog = await open(user);
+    expect(within(dialog).queryByText(/at today.s rates/i)).not.toBeInTheDocument();
+    await user.selectOptions(within(dialog).getByLabelText('Payment currency'), 'EUR');
+    const amount = within(dialog).getByLabelText('Amount');
+    await user.clear(amount);
+    await user.type(amount, '20');
+    const line = await within(dialog).findByText(/at today.s rates/i);
+    expect(line).toHaveTextContent(/40\.00/);
+    expect(line).toHaveTextContent(/100\.00/);
+    expect(line.closest('[role="status"]')).not.toBeNull();
+  });
+});
