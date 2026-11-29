@@ -15,7 +15,7 @@ function expense(id: string, amount: number, currency: string): Expense {
   return {
     id, groupId: null, description: id, amount, currency, paidBy: 'a', splitType: 'equal',
     splits: materializeSplits(amount, { splitType: 'equal', participantIds: PEOPLE, payerId: 'a' }),
-    date: '2026-09-28', memberIds: PEOPLE, createdBy: 'a', createdAt: '2026-09-28T00:00:00.000Z', settledAt: null,
+    date: '2026-09-28', eventId: 'ev', memberIds: PEOPLE, createdBy: 'a', createdAt: '2026-09-28T00:00:00.000Z', settledAt: null,
   };
 }
 const toUsd = (amount: number, currency: string) => (currency === 'MXN' ? amount * 0.06 : amount);
