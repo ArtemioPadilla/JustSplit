@@ -1,4 +1,4 @@
-# 0031 — Multi-currency ledger: settle in the debt currency, zero-sum cents, honest rate fallback
+# 0021 — Multi-currency ledger: settle in the debt currency, zero-sum cents, honest rate fallback
 
 ## Status
 
