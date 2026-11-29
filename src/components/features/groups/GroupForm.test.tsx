@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AuthUser } from '@cyber-eco/types';
 import { $authReady, $profile, $user } from '@/stores/session';
@@ -95,6 +95,20 @@ describe('GroupForm', () => {
     render(<GroupForm />);
     await userEvent.click(screen.getByRole('button', { name: /create group/i }));
     expect(await screen.findByText(/enter a group name/i)).toBeInTheDocument();
+    expect(createMutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('B21a: blocks a name over 100 characters and a description over 500 with a plain sentence, before any write', async () => {
+    render(<GroupForm />);
+    fireEvent.change(screen.getByLabelText(/group name/i), { target: { value: 'x'.repeat(101) } });
+    await userEvent.click(screen.getByRole('button', { name: /create group/i }));
+    expect(await screen.findByText('Keep the group name to 100 characters or fewer.')).toBeInTheDocument();
+    expect(createMutateAsync).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/group name/i), { target: { value: 'Roommates' } });
+    fireEvent.change(screen.getByLabelText(/description/i), { target: { value: 'y'.repeat(501) } });
+    await userEvent.click(screen.getByRole('button', { name: /create group/i }));
+    expect(await screen.findByText('Keep the description to 500 characters or fewer.')).toBeInTheDocument();
     expect(createMutateAsync).not.toHaveBeenCalled();
   });
 
