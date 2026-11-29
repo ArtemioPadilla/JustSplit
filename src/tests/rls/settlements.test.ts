@@ -1,6 +1,18 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { admin, allowed, cast, denied, eventRow, groupRow, noRows, seed, settlementRow, truth, type Actor } from './fixtures';
+import {
+  admin,
+  allowed,
+  cast,
+  denied,
+  eventRow,
+  groupRow,
+  noRows,
+  seed,
+  settlementRow,
+  truth,
+  type Actor,
+} from './fixtures';
 
 /** Spec D10 policy table, `settlements` row (immutable: no update policy). */
 let A: Actor, B: Actor, C: Actor;
@@ -42,9 +54,14 @@ describe('settlements · insert', () => {
   });
 
   it('denies member_ids other than exactly {from, to}', async () => {
-    denied(await A.db.from('settlements').insert(settlementRow(A, A, C, { member_ids: [A.id] })), '42501');
     denied(
-      await A.db.from('settlements').insert(settlementRow(A, A, C, { member_ids: [A.id, C.id, B.id] })),
+      await A.db.from('settlements').insert(settlementRow(A, A, C, { member_ids: [A.id] })),
+      '42501',
+    );
+    denied(
+      await A.db
+        .from('settlements')
+        .insert(settlementRow(A, A, C, { member_ids: [A.id, C.id, B.id] })),
       '42501',
     );
   });
@@ -62,13 +79,24 @@ describe('settlements · insert', () => {
   it('event_id: a user who is not in the event cannot push a settlement into its feed (it would show the amount to every member)', async () => {
     const strangersEvent = await seed('events', eventRow(B, []));
     const friendsEvent = await seed('events', eventRow(C, []));
-    denied(await A.db.from('settlements').insert(settlementRow(A, A, C, { event_id: strangersEvent.id })), '42501');
-    denied(await A.db.from('settlements').insert(settlementRow(A, A, C, { event_id: friendsEvent.id })), '42501');
+    denied(
+      await A.db
+        .from('settlements')
+        .insert(settlementRow(A, A, C, { event_id: strangersEvent.id })),
+      '42501',
+    );
+    denied(
+      await A.db.from('settlements').insert(settlementRow(A, A, C, { event_id: friendsEvent.id })),
+      '42501',
+    );
   });
 
   it('mirror: a group settlement with a non-member party is denied', async () => {
     const g = await seed('expense_groups', groupRow(A, []));
-    denied(await A.db.from('settlements').insert(settlementRow(A, A, C, { group_id: g.id })), '42501');
+    denied(
+      await A.db.from('settlements').insert(settlementRow(A, A, C, { group_id: g.id })),
+      '42501',
+    );
   });
 
   it('denies created_by other than the actor', async () => {
@@ -106,7 +134,9 @@ describe('settlements · delete', () => {
     const s = await seed('settlements', settlementRow(A, A, C));
     noRows(await C.db.from('settlements').delete().eq('id', s.id).select('id'));
     noRows(await B.db.from('settlements').delete().eq('id', s.id).select('id'));
-    expect((await anonDb.from('settlements').delete().eq('id', s.id).select('id')).data ?? []).toEqual([]);
+    expect(
+      (await anonDb.from('settlements').delete().eq('id', s.id).select('id')).data ?? [],
+    ).toEqual([]);
     expect(await truth('settlements', s.id as string)).not.toBeNull();
   });
 });

@@ -30,7 +30,12 @@ export interface BalanceLineProps {
 export function BalanceLine({ name, balance, maxAbsBalance, currency }: BalanceLineProps) {
   const direction = balance < 0 ? 'left' : 'right';
   const amount = formatCurrency(Math.abs(balance), currency);
-  const label = balance > 0 ? `${name} owes you ${amount}` : balance < 0 ? `You owe ${name} ${amount}` : `${name}: settled up`;
+  const label =
+    balance > 0
+      ? `${name} owes you ${amount}`
+      : balance < 0
+        ? `You owe ${name} ${amount}`
+        : `${name}: settled up`;
   // Half the track (50%) represents `maxAbsBalance`; the fill is that share of the half.
   const widthPercent = maxAbsBalance > 0 ? (Math.abs(balance) / maxAbsBalance) * 50 : 0;
 
@@ -43,8 +48,15 @@ export function BalanceLine({ name, balance, maxAbsBalance, currency }: BalanceL
           <div
             data-testid="balance-line-fill"
             data-direction={direction}
-            className={cn('absolute inset-y-0 rounded-full', balance > 0 ? 'bg-chart-2' : 'bg-destructive')}
-            style={direction === 'right' ? { left: '50%', width: `${widthPercent}%` } : { right: '50%', width: `${widthPercent}%` }}
+            className={cn(
+              'absolute inset-y-0 rounded-full',
+              balance > 0 ? 'bg-chart-2' : 'bg-destructive',
+            )}
+            style={
+              direction === 'right'
+                ? { left: '50%', width: `${widthPercent}%` }
+                : { right: '50%', width: `${widthPercent}%` }
+            }
           />
         )}
       </div>

@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { optionalColumn } from './nullable-column';
-import type { AppRole, ExpenseGroup as UniversalExpenseGroup, ExpenseGroupMember as UniversalExpenseGroupMember } from '@cyber-eco/types';
+import type {
+  AppRole,
+  ExpenseGroup as UniversalExpenseGroup,
+  ExpenseGroupMember as UniversalExpenseGroupMember,
+} from '@cyber-eco/types';
 
 /**
  * `expense_groups` (plan B3, spec D10). Wraps the universal `ExpenseGroup`
@@ -74,9 +78,15 @@ export type ExpenseGroup = z.infer<typeof ExpenseGroupSchema>;
  * file header — and narrowed for real in Track D issue D1.
  */
 type _ExpectTrue<T extends true> = T;
-export type _UniversalMemberCovered = _ExpectTrue<UniversalExpenseGroupMember extends ExpenseGroupMember ? true : false>;
-export type _AppRoleCovered = _ExpectTrue<AppRole extends z.infer<typeof AppRoleSchema> ? true : false>;
-export type _UniversalExpenseGroupReferenced = _ExpectTrue<UniversalExpenseGroup['id'] extends string ? true : false>;
+export type _UniversalMemberCovered = _ExpectTrue<
+  UniversalExpenseGroupMember extends ExpenseGroupMember ? true : false
+>;
+export type _AppRoleCovered = _ExpectTrue<
+  AppRole extends z.infer<typeof AppRoleSchema> ? true : false
+>;
+export type _UniversalExpenseGroupReferenced = _ExpectTrue<
+  UniversalExpenseGroup['id'] extends string ? true : false
+>;
 
 /**
  * Write-input schema (plan B3): `.omit()`s the spec-D9 forward-compatible

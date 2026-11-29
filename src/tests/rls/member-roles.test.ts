@@ -3,7 +3,18 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { admin, allowed, cast, denied, groupRow, LOCAL, seed, sql, truth, type Actor } from './fixtures';
+import {
+  admin,
+  allowed,
+  cast,
+  denied,
+  groupRow,
+  LOCAL,
+  seed,
+  sql,
+  truth,
+  type Actor,
+} from './fixtures';
 
 /**
  * B19b (risk:high) / migration 016: `expense_groups.members` is a jsonb array
@@ -17,7 +28,10 @@ import { admin, allowed, cast, denied, groupRow, LOCAL, seed, sql, truth, type A
  * guard_expense_groups use `admin_ids`, which the existing
  * `expense_groups_admins_are_members` check keeps a subset of `member_ids`.
  */
-const MIGRATION = resolve(__dirname, '../../../db/migrations/20260928000016_group_member_role_check.sql');
+const MIGRATION = resolve(
+  __dirname,
+  '../../../db/migrations/20260928000016_group_member_role_check.sql',
+);
 const CONSTRAINT = 'expense_groups_member_roles_valid';
 const ROLES = ['owner', 'admin', 'moderator', 'member'];
 const CHECK_VIOLATION = '23514';
@@ -55,12 +69,18 @@ describe('expense_groups.members[].role · insert', () => {
   });
 
   it('a group with no members[] entries at all is now refused: members[] must name member_ids (B21a, migration 018)', async () => {
-    denied(await A.db.from('expense_groups').insert(groupRow(A, [], { members: [], admin_ids: [A.id] })), CHECK_VIOLATION);
+    denied(
+      await A.db.from('expense_groups').insert(groupRow(A, [], { members: [], admin_ids: [A.id] })),
+      CHECK_VIOLATION,
+    );
   });
 
-  it.each(['user', 'superadmin', 'Admin', 'admin ', ''])('rejects the unknown role %j (23514)', async (role) => {
-    denied(await A.db.from('expense_groups').insert(groupWithRole(role)), CHECK_VIOLATION);
-  });
+  it.each(['user', 'superadmin', 'Admin', 'admin ', ''])(
+    'rejects the unknown role %j (23514)',
+    async (role) => {
+      denied(await A.db.from('expense_groups').insert(groupWithRole(role)), CHECK_VIOLATION);
+    },
+  );
 
   it.each([
     ['a missing role', undefined],
@@ -69,7 +89,12 @@ describe('expense_groups.members[].role · insert', () => {
     ['an array role', ['admin']],
   ])('rejects %s (23514)', async (_name, role) => {
     const row = groupWithRole('member');
-    const entry = { userId: C.id, displayName: C.name, joinedAt: new Date().toISOString(), ...(role === undefined ? {} : { role }) };
+    const entry = {
+      userId: C.id,
+      displayName: C.name,
+      joinedAt: new Date().toISOString(),
+      ...(role === undefined ? {} : { role }),
+    };
     row.members = [member(A, 'owner'), entry];
     denied(await A.db.from('expense_groups').insert(row), CHECK_VIOLATION);
   });
@@ -81,7 +106,9 @@ describe('expense_groups.members[].role · insert', () => {
   });
 
   it('rejects one bad member among valid ones, and nothing is written', async () => {
-    const row = groupRow(A, [C], { members: [member(A, 'owner'), member(C, 'member'), member(C, 'root')] });
+    const row = groupRow(A, [C], {
+      members: [member(A, 'owner'), member(C, 'member'), member(C, 'root')],
+    });
     denied(await A.db.from('expense_groups').insert(row), CHECK_VIOLATION);
     expect(await truth('expense_groups', row.id)).toBeNull();
   });
@@ -90,27 +117,56 @@ describe('expense_groups.members[].role · insert', () => {
 describe('expense_groups.members[].role · update', () => {
   it('an admin may change a member to another valid role', async () => {
     const g = await seed('expense_groups', groupWithRole('member'));
-    allowed(await A.db.from('expense_groups').update({ members: [member(A, 'owner'), member(C, 'moderator')] }).eq('id', g.id));
+    allowed(
+      await A.db
+        .from('expense_groups')
+        .update({ members: [member(A, 'owner'), member(C, 'moderator')] })
+        .eq('id', g.id),
+    );
     const members = (await truth('expense_groups', g.id as string))!.members as { role: string }[];
     expect(members.map((m) => m.role)).toEqual(['owner', 'moderator']);
   });
 
   it('rejects an update that sets an unknown role (23514), and the row keeps its roles', async () => {
     const g = await seed('expense_groups', groupWithRole('member'));
-    denied(await A.db.from('expense_groups').update({ members: [member(A, 'owner'), member(C, 'user')] }).eq('id', g.id), CHECK_VIOLATION);
+    denied(
+      await A.db
+        .from('expense_groups')
+        .update({ members: [member(A, 'owner'), member(C, 'user')] })
+        .eq('id', g.id),
+      CHECK_VIOLATION,
+    );
     const members = (await truth('expense_groups', g.id as string))!.members as { role: string }[];
     expect(members.map((m) => m.role)).toEqual(['owner', 'member']);
   });
 
   it('a plain member cannot smuggle an unknown role in either (the guard answers 42501 first since B21a; an admin still hits 23514)', async () => {
     const g = await seed('expense_groups', groupWithRole('member'));
-    denied(await C.db.from('expense_groups').update({ members: [member(A, 'owner'), member(C, 'root')] }).eq('id', g.id), '42501');
-    denied(await A.db.from('expense_groups').update({ members: [member(A, 'owner'), member(C, 'root')] }).eq('id', g.id), CHECK_VIOLATION);
+    denied(
+      await C.db
+        .from('expense_groups')
+        .update({ members: [member(A, 'owner'), member(C, 'root')] })
+        .eq('id', g.id),
+      '42501',
+    );
+    denied(
+      await A.db
+        .from('expense_groups')
+        .update({ members: [member(A, 'owner'), member(C, 'root')] })
+        .eq('id', g.id),
+      CHECK_VIOLATION,
+    );
   });
 
   it('applies to the service role too: it is the constraint, not RLS', async () => {
     const g = await seed('expense_groups', groupWithRole('member'));
-    denied(await admin.from('expense_groups').update({ members: [member(A, 'owner'), member(C, 'user')] }).eq('id', g.id), CHECK_VIOLATION);
+    denied(
+      await admin
+        .from('expense_groups')
+        .update({ members: [member(A, 'owner'), member(C, 'user')] })
+        .eq('id', g.id),
+      CHECK_VIOLATION,
+    );
     denied(await admin.from('expense_groups').insert(groupWithRole('user')), CHECK_VIOLATION);
   });
 
@@ -122,7 +178,12 @@ describe('expense_groups.members[].role · update', () => {
 
 describe('admin_ids stays a subset of member_ids (the existing invariant)', () => {
   it('rejects an admin who is not a member (23514)', async () => {
-    denied(await admin.from('expense_groups').insert(groupRow(A, [C], { admin_ids: [A.id, 'someone-else'] })), CHECK_VIOLATION);
+    denied(
+      await admin
+        .from('expense_groups')
+        .insert(groupRow(A, [C], { admin_ids: [A.id, 'someone-else'] })),
+      CHECK_VIOLATION,
+    );
   });
 });
 
@@ -134,7 +195,8 @@ describe('migration 016 catalog', () => {
   });
 
   it('its helper is executable by authenticated and service_role, never by anon or public', () => {
-    const rows = sql(`select p.proname || ' auth=' || has_function_privilege('authenticated', p.oid, 'execute')::text
+    const rows =
+      sql(`select p.proname || ' auth=' || has_function_privilege('authenticated', p.oid, 'execute')::text
                                        || ' service=' || has_function_privilege('service_role', p.oid, 'execute')::text
                                        || ' anon=' || has_function_privilege('anon', p.oid, 'execute')::text
                         from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'group_members_roles_valid'`);
@@ -160,16 +222,23 @@ describe('migration 016 down path', () => {
     const state = `select 'constraint=' || count(*)::text from pg_constraint where conname = '${CONSTRAINT}'
                    union all select 'function=' || count(*)::text from pg_proc where proname = 'group_members_roles_valid'`;
     const script = `begin;\n${down}\n${state};\n${up}\n${state};\nrollback;\n${state};\n`;
-    const out = execFileSync('psql', [LOCAL.dbUrl, '-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-f', '-'], {
-      encoding: 'utf8',
-      input: script,
-    })
+    const out = execFileSync(
+      'psql',
+      [LOCAL.dbUrl, '-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-f', '-'],
+      {
+        encoding: 'utf8',
+        input: script,
+      },
+    )
       .split('\n')
       .filter((l) => /^(constraint|function)=/.test(l));
     expect(out).toEqual([
-      'constraint=0', 'function=0', // after down
-      'constraint=1', 'function=1', // after up again
-      'constraint=1', 'function=1', // after rollback: the live database is untouched
+      'constraint=0',
+      'function=0', // after down
+      'constraint=1',
+      'function=1', // after up again
+      'constraint=1',
+      'function=1', // after rollback: the live database is untouched
     ]);
   });
 
@@ -193,10 +262,14 @@ select 'roles=' || (select string_agg(e ->> 'role', ',' order by ord)
 select 'validated=' || convalidated::text from pg_constraint where conname = '${CONSTRAINT}';
 rollback;
 `;
-    const out = execFileSync('psql', [LOCAL.dbUrl, '-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-f', '-'], {
-      encoding: 'utf8',
-      input: script,
-    })
+    const out = execFileSync(
+      'psql',
+      [LOCAL.dbUrl, '-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-f', '-'],
+      {
+        encoding: 'utf8',
+        input: script,
+      },
+    )
       .split('\n')
       .filter((l) => /^(roles|validated)=/.test(l));
     expect(out).toEqual(['roles=owner,member,member,moderator,member', 'validated=true']);

@@ -14,8 +14,13 @@ import { useLiveQuery } from './useLiveQuery';
  * collection hook already has).
  */
 export function useFriends(uid: string | undefined) {
-  return useLiveQuery<Friendship>(['friendships', uid], 'friendships', uid ? friendshipsRepo.forUserFilters(uid) : [], {
-    enabled: Boolean(uid),
-    persist: true,
-  });
+  return useLiveQuery<Friendship>(
+    ['friendships', uid],
+    'friendships',
+    uid ? friendshipsRepo.forUserFilters(uid) : [],
+    {
+      enabled: Boolean(uid),
+      persist: true,
+    },
+  );
 }

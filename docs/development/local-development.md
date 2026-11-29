@@ -22,11 +22,13 @@ Before you begin, ensure you have the following installed on your machine:
 2. **Install Dependencies**
 
    Using npm:
+
    ```bash
    npm install
    ```
 
    Or using yarn:
+
    ```bash
    yarn install
    ```
@@ -42,6 +44,7 @@ npm run dev
 ```
 
 Or using yarn:
+
 ```bash
 yarn dev
 ```
@@ -57,6 +60,7 @@ npm run build
 ```
 
 Or using yarn:
+
 ```bash
 yarn build
 ```
@@ -68,6 +72,7 @@ npm run start
 ```
 
 Or using yarn:
+
 ```bash
 yarn start
 ```
@@ -85,6 +90,7 @@ npm run test
 ```
 
 Or using yarn:
+
 ```bash
 yarn test
 ```
@@ -98,6 +104,7 @@ npm run test -- --watch
 ```
 
 Or using yarn:
+
 ```bash
 yarn test --watch
 ```
@@ -133,6 +140,7 @@ The coverage report will be generated in the `coverage` directory and can be vie
 - **Component Tests**: Test React components with various props and states
 
 When writing tests:
+
 1. Focus on testing behavior, not implementation details
 2. Use descriptive test names that explain what's being tested
 3. Follow the Arrange-Act-Assert pattern
@@ -147,6 +155,7 @@ npm run lint
 ```
 
 Or using yarn:
+
 ```bash
 yarn lint
 ```
@@ -154,4 +163,3 @@ yarn lint
 ## Environment Variables
 
 Create a `.env.local` file in the root directory to add your environment variables. Example:
-

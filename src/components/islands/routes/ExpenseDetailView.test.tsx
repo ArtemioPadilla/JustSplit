@@ -8,7 +8,14 @@ import type { AuthUser } from '@cyber-eco/types';
 import type { Expense } from '@/schemas/expense';
 import { $authReady, $profile, $user } from '@/stores/session';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 /**
  * ExpenseDetailView (plan B9) — the `/expenses/<id>` route view, loaded
@@ -23,7 +30,10 @@ import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLi
  * used instead).
  */
 const { authAdapter, profileStore, adapterState } = vi.hoisted(() => {
-  const state: { listeners: Array<(u: unknown) => void>; profile: unknown } = { listeners: [], profile: null };
+  const state: { listeners: Array<(u: unknown) => void>; profile: unknown } = {
+    listeners: [],
+    profile: null,
+  };
   const authAdapter = {
     onAuthStateChanged(cb: (u: unknown) => void) {
       state.listeners.push(cb);
@@ -60,13 +70,15 @@ const { authAdapter, profileStore, adapterState } = vi.hoisted(() => {
 });
 vi.mock('@/lib/data/adapter', () => ({ authAdapter, profileStore }));
 
-const { useExpense, useEvent, useProfiles, useUpdateExpense, useDeleteExpense } = vi.hoisted(() => ({
-  useExpense: vi.fn(),
-  useEvent: vi.fn(),
-  useProfiles: vi.fn(),
-  useUpdateExpense: vi.fn(),
-  useDeleteExpense: vi.fn(),
-}));
+const { useExpense, useEvent, useProfiles, useUpdateExpense, useDeleteExpense } = vi.hoisted(
+  () => ({
+    useExpense: vi.fn(),
+    useEvent: vi.fn(),
+    useProfiles: vi.fn(),
+    useUpdateExpense: vi.fn(),
+    useDeleteExpense: vi.fn(),
+  }),
+);
 vi.mock('@/lib/data/hooks/useExpense', () => ({ useExpense }));
 vi.mock('@/lib/data/hooks/useEvent', () => ({ useEvent }));
 vi.mock('@/lib/data/hooks/useProfiles', () => ({ useProfiles }));
@@ -78,7 +90,13 @@ vi.mock('@/stores/notifications', () => ({ notifyError, notifySuccess: vi.fn() }
 
 const { default: ExpenseDetailView } = await import('./ExpenseDetailView');
 
-const USER: AuthUser = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
+const USER: AuthUser = {
+  uid: 'u1',
+  email: 'ana@example.com',
+  displayName: 'Ana',
+  photoURL: null,
+  emailVerified: true,
+};
 const WAIT_OPTS = { timeout: 8000 };
 const TEST_TIMEOUT = 15000;
 
@@ -86,7 +104,9 @@ function emit(user: AuthUser | null) {
   adapterState.listeners.forEach((l) => l(user));
 }
 
-function makeExpense(overrides: Partial<Expense> & Pick<Expense, 'id' | 'amount' | 'paidBy' | 'date' | 'description'>): Expense {
+function makeExpense(
+  overrides: Partial<Expense> & Pick<Expense, 'id' | 'amount' | 'paidBy' | 'date' | 'description'>,
+): Expense {
   return {
     groupId: null,
     currency: 'USD',
@@ -105,7 +125,12 @@ let deleteMutateAsync: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   adapterState.listeners = [];
-  adapterState.profile = { id: 'u1', apps: ['justsplit'], permissions: [], preferences: { preferredCurrency: 'USD' } };
+  adapterState.profile = {
+    id: 'u1',
+    apps: ['justsplit'],
+    permissions: [],
+    preferences: { preferredCurrency: 'USD' },
+  };
   $user.set(null);
   $profile.set(null);
   $authReady.set(false);
@@ -140,7 +165,13 @@ describe('ExpenseDetailView', () => {
 
   it('renders an error state with a working Retry when the query fails', async () => {
     const refetch = vi.fn();
-    useExpense.mockReturnValue({ data: undefined, isLoading: false, isError: true, error: new Error('permission denied'), refetch });
+    useExpense.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: new Error('permission denied'),
+      refetch,
+    });
     render(<ExpenseDetailView id="e1" />);
     emit(USER);
 
@@ -185,7 +216,15 @@ describe('ExpenseDetailView', () => {
 
   it('shows no settled state for an expense without a legacy settledAt (nothing per-expense is derivable from the ledger, ADR 0014)', async () => {
     useExpense.mockReturnValue({
-      data: makeExpense({ id: 'e1', description: 'Tacos', amount: 100, paidBy: 'u1', date: '2026-05-10', splits: [{ userId: 'u1', amount: 100 }], settledAt: null }),
+      data: makeExpense({
+        id: 'e1',
+        description: 'Tacos',
+        amount: 100,
+        paidBy: 'u1',
+        date: '2026-05-10',
+        splits: [{ userId: 'u1', amount: 100 }],
+        settledAt: null,
+      }),
       isLoading: false,
       isError: false,
     });
@@ -203,7 +242,14 @@ describe('ExpenseDetailView', () => {
     'editing the description commits a partial update via useUpdateExpense',
     async () => {
       useExpense.mockReturnValue({
-        data: makeExpense({ id: 'e1', description: 'Tacos', amount: 100, paidBy: 'u1', date: '2026-05-10', splits: [{ userId: 'u1', amount: 100 }] }),
+        data: makeExpense({
+          id: 'e1',
+          description: 'Tacos',
+          amount: 100,
+          paidBy: 'u1',
+          date: '2026-05-10',
+          splits: [{ userId: 'u1', amount: 100 }],
+        }),
         isLoading: false,
         isError: false,
       });
@@ -221,7 +267,14 @@ describe('ExpenseDetailView', () => {
       await waitFor(() => expect(input).toHaveValue('Pizza'), WAIT_OPTS);
       await user.type(input, '{Enter}');
 
-      await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledWith({ id: 'e1', patch: { description: 'Pizza' } }), WAIT_OPTS);
+      await waitFor(
+        () =>
+          expect(updateMutateAsync).toHaveBeenCalledWith({
+            id: 'e1',
+            patch: { description: 'Pizza' },
+          }),
+        WAIT_OPTS,
+      );
     },
     TEST_TIMEOUT,
   );
@@ -231,7 +284,14 @@ describe('ExpenseDetailView', () => {
     async () => {
       updateMutateAsync.mockRejectedValue(new Error('permission denied for table expenses'));
       useExpense.mockReturnValue({
-        data: makeExpense({ id: 'e1', description: 'Tacos', amount: 100, paidBy: 'u1', date: '2026-05-10', splits: [{ userId: 'u1', amount: 100 }] }),
+        data: makeExpense({
+          id: 'e1',
+          description: 'Tacos',
+          amount: 100,
+          paidBy: 'u1',
+          date: '2026-05-10',
+          splits: [{ userId: 'u1', amount: 100 }],
+        }),
         isLoading: false,
         isError: false,
       });
@@ -287,14 +347,30 @@ describe('ExpenseDetailView', () => {
       await waitFor(() => expect(input).toHaveValue('Updated note'), WAIT_OPTS);
       await user.type(input, '{Enter}');
 
-      await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledWith({ id: 'e1', patch: { notes: 'Updated note' } }), WAIT_OPTS);
+      await waitFor(
+        () =>
+          expect(updateMutateAsync).toHaveBeenCalledWith({
+            id: 'e1',
+            patch: { notes: 'Updated note' },
+          }),
+        WAIT_OPTS,
+      );
     },
     TEST_TIMEOUT,
   );
 
   it('shows the Delete button only to the creator or payer', async () => {
     useExpense.mockReturnValue({
-      data: makeExpense({ id: 'e1', description: 'Tacos', amount: 100, paidBy: 'u2', createdBy: 'u2', date: '2026-05-10', memberIds: ['u1', 'u2'], splits: [{ userId: 'u2', amount: 100 }] }),
+      data: makeExpense({
+        id: 'e1',
+        description: 'Tacos',
+        amount: 100,
+        paidBy: 'u2',
+        createdBy: 'u2',
+        date: '2026-05-10',
+        memberIds: ['u1', 'u2'],
+        splits: [{ userId: 'u2', amount: 100 }],
+      }),
       isLoading: false,
       isError: false,
     });
@@ -309,7 +385,16 @@ describe('ExpenseDetailView', () => {
 
   it('renders an Edit link to /expenses/edit/<id> for any member, not just the creator/payer (plan B10; RLS is the authority, no client-side gate)', async () => {
     useExpense.mockReturnValue({
-      data: makeExpense({ id: 'e1', description: 'Tacos', amount: 100, paidBy: 'u2', createdBy: 'u2', date: '2026-05-10', memberIds: ['u1', 'u2'], splits: [{ userId: 'u2', amount: 100 }] }),
+      data: makeExpense({
+        id: 'e1',
+        description: 'Tacos',
+        amount: 100,
+        paidBy: 'u2',
+        createdBy: 'u2',
+        date: '2026-05-10',
+        memberIds: ['u1', 'u2'],
+        splits: [{ userId: 'u2', amount: 100 }],
+      }),
       isLoading: false,
       isError: false,
     });
@@ -319,20 +404,36 @@ describe('ExpenseDetailView', () => {
     emit(USER); // u1, neither creator nor payer — still gets the Edit link
 
     await screen.findByText('Tacos');
-    expect(screen.getByRole('link', { name: /edit/i })).toHaveAttribute('href', '/expenses/edit/e1');
+    expect(screen.getByRole('link', { name: /edit/i })).toHaveAttribute(
+      'href',
+      '/expenses/edit/e1',
+    );
   });
 
   it('exports the single expense as expense-<id>.csv', async () => {
     useExpense.mockReturnValue({
-      data: makeExpense({ id: 'e1', description: 'Tacos', amount: 100, paidBy: 'u1', date: '2026-05-10', splits: [{ userId: 'u1', amount: 100 }] }),
+      data: makeExpense({
+        id: 'e1',
+        description: 'Tacos',
+        amount: 100,
+        paidBy: 'u1',
+        date: '2026-05-10',
+        splits: [{ userId: 'u1', amount: 100 }],
+      }),
       isLoading: false,
       isError: false,
     });
     useProfiles.mockReturnValue({ data: [{ id: 'u1', name: 'Ana', avatarUrl: null }] });
 
     let capturedFilename: string | null = null;
-    vi.stubGlobal('URL', { ...URL, createObjectURL: vi.fn(() => 'blob:mock'), revokeObjectURL: vi.fn() });
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: vi.fn(() => 'blob:mock'),
+      revokeObjectURL: vi.fn(),
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
       capturedFilename = this.download;
     });
 
@@ -383,7 +484,15 @@ describe('ExpenseDetailView — offline (plan B19c)', () => {
 
   function arrange() {
     useExpense.mockReturnValue({
-      data: makeExpense({ id: 'e1', description: 'Tacos', amount: 100, paidBy: 'u1', date: '2026-05-10', notes: 'Original note', splits: [{ userId: 'u1', amount: 100 }] }),
+      data: makeExpense({
+        id: 'e1',
+        description: 'Tacos',
+        amount: 100,
+        paidBy: 'u1',
+        date: '2026-05-10',
+        notes: 'Original note',
+        splits: [{ userId: 'u1', amount: 100 }],
+      }),
       isLoading: false,
       isError: false,
     });
@@ -416,7 +525,11 @@ describe('ExpenseDetailView — offline (plan B19c)', () => {
       expect(screen.getByText('Original note')).toBeInTheDocument();
 
       setOnLine(true);
-      for (const control of [...screen.getAllByRole('button', { name: /^Edit (description|notes)$/ }), screen.getByRole('button', { name: /delete expense/i })]) expectWritable(control);
+      for (const control of [
+        ...screen.getAllByRole('button', { name: /^Edit (description|notes)$/ }),
+        screen.getByRole('button', { name: /delete expense/i }),
+      ])
+        expectWritable(control);
       expect(visibleNotices()).toHaveLength(0);
       await user.click(screen.getByText('Tacos'));
       expect(await screen.findByRole('textbox', {}, WAIT_OPTS)).toHaveValue('Tacos');

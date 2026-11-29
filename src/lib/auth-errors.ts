@@ -7,7 +7,8 @@ import { isOffline } from '@/lib/offline-write';
  * outage or a rate limit. Reads the shape supabase-js errors carry (`name`, `status`,
  * `code`) without importing the SDK, which only `src/lib/data/` may do.
  */
-export type AuthFailureKind = 'invalid-credentials' | 'rate-limited' | 'offline' | 'timeout' | 'server';
+export type AuthFailureKind =
+  'invalid-credentials' | 'rate-limited' | 'offline' | 'timeout' | 'server';
 
 interface ErrorLike {
   name?: unknown;
@@ -20,9 +21,16 @@ export function classifyAuthError(error: unknown): AuthFailureKind {
   const e: ErrorLike = typeof error === 'object' && error !== null ? error : {};
   if (e.name === 'AuthTimeoutError') return 'timeout';
   // A fetch that never reached the server: a TypeError from fetch, or supabase-js's retryable-fetch wrapper (status 0).
-  if (error instanceof TypeError || e.name === 'AuthRetryableFetchError' || e.status === 0) return 'offline';
-  if (e.status === 429 || e.code === 'over_request_rate_limit' || e.code === 'over_email_send_rate_limit') return 'rate-limited';
-  if (e.code === 'invalid_credentials' || e.status === 400 || e.status === 422) return 'invalid-credentials';
+  if (error instanceof TypeError || e.name === 'AuthRetryableFetchError' || e.status === 0)
+    return 'offline';
+  if (
+    e.status === 429 ||
+    e.code === 'over_request_rate_limit' ||
+    e.code === 'over_email_send_rate_limit'
+  )
+    return 'rate-limited';
+  if (e.code === 'invalid_credentials' || e.status === 400 || e.status === 422)
+    return 'invalid-credentials';
   return 'server';
 }
 
@@ -42,7 +50,9 @@ export function signInErrorMessage(error: unknown): string {
 /** Never says whether the address is registered; a server fault is not blamed on the email. */
 export function signUpErrorMessage(error: unknown): string {
   const kind = classifyAuthError(error);
-  return kind === 'invalid-credentials' ? 'Could not create your account. The email may already be in use.' : SHARED[kind];
+  return kind === 'invalid-credentials'
+    ? 'Could not create your account. The email may already be in use.'
+    : SHARED[kind];
 }
 
 /** How long a sign-in/up call may take before the form stops waiting. */

@@ -24,7 +24,9 @@ describe('repos.groups', () => {
       name: 'Roomies',
       type: 'community',
       currency: 'MXN',
-      members: [{ userId: 'u1', displayName: 'Ada', role: 'admin', joinedAt: '2026-09-28T00:00:00.000Z' }],
+      members: [
+        { userId: 'u1', displayName: 'Ada', role: 'admin', joinedAt: '2026-09-28T00:00:00.000Z' },
+      ],
       totalExpenses: 0,
       memberIds: ['u1'],
       adminIds: ['u1'],
@@ -97,7 +99,7 @@ describe('repos.expenses', () => {
   });
 
   it(
-    "update() merges an overflow-key patch into extra without erasing other overflow keys — " +
+    'update() merges an overflow-key patch into extra without erasing other overflow keys — ' +
       'a settledAt update leaves eventId intact (deferred B3 test, plan B5a)',
     async () => {
       const created = await expenses.create(base);
@@ -106,9 +108,16 @@ describe('repos.expenses', () => {
     },
   );
 
-  it('listVisible() applies no filter of its own: visibility is RLS\'s job (ADR 0013), so a group/event row that never names the viewer is included', async () => {
+  it("listVisible() applies no filter of its own: visibility is RLS's job (ADR 0013), so a group/event row that never names the viewer is included", async () => {
     expect(expenses.visibleFilters()).toEqual([]);
-    const namesSomeoneElse = await expenses.create({ ...base, memberIds: ['someone-else'], paidBy: 'someone-else', createdBy: 'someone-else', splits: [{ userId: 'someone-else', amount: 100 }], groupId: 'g-visible' });
+    const namesSomeoneElse = await expenses.create({
+      ...base,
+      memberIds: ['someone-else'],
+      paidBy: 'someone-else',
+      createdBy: 'someone-else',
+      splits: [{ userId: 'someone-else', amount: 100 }],
+      groupId: 'g-visible',
+    });
     const all = await expenses.listVisible();
     expect(all.map((x) => x.id)).toContain(namesSomeoneElse.id);
   });
@@ -169,37 +178,71 @@ describe('repos.events', () => {
   });
 
   it('create + get roundtrip for a bare event: empty columns come back absent, not null (plan B11b)', async () => {
-    const created = await events.create({ name: 'Bare', memberIds: ['u1'], kind: 'event', createdBy: 'u1' });
+    const created = await events.create({
+      name: 'Bare',
+      memberIds: ['u1'],
+      kind: 'event',
+      createdBy: 'u1',
+    });
     const fetched = await events.get(created.id);
     expect(fetched?.description).toBeUndefined();
     expect(fetched?.endDate).toBeUndefined();
   });
 
   it('update() applies a partial patch and re-reads the row (plan B11b)', async () => {
-    const created = await events.create({ name: 'Before', description: 'Old', endDate: '2026-06-08', memberIds: ['u1'], kind: 'event', createdBy: 'u1' });
+    const created = await events.create({
+      name: 'Before',
+      description: 'Old',
+      endDate: '2026-06-08',
+      memberIds: ['u1'],
+      kind: 'event',
+      createdBy: 'u1',
+    });
     const updated = await events.update(created.id, { name: 'After' });
     expect(updated).toMatchObject({ name: 'After', description: 'Old', endDate: '2026-06-08' });
   });
 
   it('update() clears a column with null and reads it back as absent', async () => {
-    const created = await events.create({ name: 'Clear me', description: 'Old', endDate: '2026-06-08', memberIds: ['u1'], kind: 'event', createdBy: 'u1' });
+    const created = await events.create({
+      name: 'Clear me',
+      description: 'Old',
+      endDate: '2026-06-08',
+      memberIds: ['u1'],
+      kind: 'event',
+      createdBy: 'u1',
+    });
     const updated = await events.update(created.id, { description: null, endDate: null });
     expect(updated?.description).toBeUndefined();
     expect(updated?.endDate).toBeUndefined();
   });
 
   it('update() refuses a key an edit must never send (createdBy is immutable) and leaves the row untouched', async () => {
-    const created = await events.create({ name: 'Keep', memberIds: ['u1'], kind: 'event', createdBy: 'u1' });
-    await expect(events.update(created.id, { createdBy: 'someone-else' } as never)).rejects.toThrow();
+    const created = await events.create({
+      name: 'Keep',
+      memberIds: ['u1'],
+      kind: 'event',
+      createdBy: 'u1',
+    });
+    await expect(
+      events.update(created.id, { createdBy: 'someone-else' } as never),
+    ).rejects.toThrow();
     expect(await events.get(created.id)).toMatchObject({ createdBy: 'u1' });
   });
 
   it('update() throws EventNotFoundError when the row is gone or hidden, instead of reporting a write that never happened', async () => {
-    await expect(events.update('no-such-event', { name: 'Ghost' })).rejects.toBeInstanceOf(events.EventNotFoundError);
+    await expect(events.update('no-such-event', { name: 'Ghost' })).rejects.toBeInstanceOf(
+      events.EventNotFoundError,
+    );
   });
 
   it('listForGroup uses groupId == id', async () => {
-    const e = await events.create({ name: 'Team offsite', groupId: 'g1', memberIds: ['u1'], kind: 'event', createdBy: 'u1' });
+    const e = await events.create({
+      name: 'Team offsite',
+      groupId: 'g1',
+      memberIds: ['u1'],
+      kind: 'event',
+      createdBy: 'u1',
+    });
     const list = await events.listForGroup('g1');
     expect(list.map((x) => x.id)).toContain(e.id);
   });
@@ -207,24 +250,40 @@ describe('repos.events', () => {
 
 describe('repos.friendships', () => {
   it('create + get roundtrip; listForUser uses users array-contains uid', async () => {
-    const f = await friendships.create({ users: ['u1', 'friend-u2'], status: 'pending', requestedBy: 'u1' });
+    const f = await friendships.create({
+      users: ['u1', 'friend-u2'],
+      status: 'pending',
+      requestedBy: 'u1',
+    });
     expect(await friendships.get(f.id)).toMatchObject({ status: 'pending' });
     const list = await friendships.listForUser('friend-u2');
     expect(list.map((x) => x.id)).toContain(f.id);
   });
 
   it('update() changes status to accepted or rejected', async () => {
-    const f = await friendships.create({ users: ['u3', 'u4'], status: 'pending', requestedBy: 'u3' });
+    const f = await friendships.create({
+      users: ['u3', 'u4'],
+      status: 'pending',
+      requestedBy: 'u3',
+    });
     const accepted = await friendships.update(f.id, { status: 'accepted' });
     expect(accepted?.status).toBe('accepted');
 
-    const g = await friendships.create({ users: ['u5', 'u6'], status: 'pending', requestedBy: 'u5' });
+    const g = await friendships.create({
+      users: ['u5', 'u6'],
+      status: 'pending',
+      requestedBy: 'u5',
+    });
     const rejected = await friendships.update(g.id, { status: 'rejected' });
     expect(rejected?.status).toBe('rejected');
   });
 
   it('remove() deletes the row (plan B13: Cancel by the requester, or Remove by either party)', async () => {
-    const f = await friendships.create({ users: ['u7', 'u8'], status: 'pending', requestedBy: 'u7' });
+    const f = await friendships.create({
+      users: ['u7', 'u8'],
+      status: 'pending',
+      requestedBy: 'u7',
+    });
     await friendships.remove(f.id);
     expect(await friendships.get(f.id)).toBeNull();
   });
@@ -244,8 +303,12 @@ describe('repos.friendships', () => {
 
     it('request() throws FriendshipAlreadyExistsError for a pair that already has a row, in either direction', async () => {
       await friendships.request('u13', 'u14');
-      await expect(friendships.request('u13', 'u14')).rejects.toBeInstanceOf(friendships.FriendshipAlreadyExistsError);
-      await expect(friendships.request('u14', 'u13')).rejects.toBeInstanceOf(friendships.FriendshipAlreadyExistsError);
+      await expect(friendships.request('u13', 'u14')).rejects.toBeInstanceOf(
+        friendships.FriendshipAlreadyExistsError,
+      );
+      await expect(friendships.request('u14', 'u13')).rejects.toBeInstanceOf(
+        friendships.FriendshipAlreadyExistsError,
+      );
     });
   });
 });

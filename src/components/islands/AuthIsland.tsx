@@ -28,12 +28,13 @@ export interface AuthIslandProps {
  * of constructing `<AuthProvider>` with a null adapter avoids a runtime
  * crash the moment this island mounts.
  */
-export default function AuthIsland({ children, whenUnconfigured = 'alert' }: AuthIslandProps): React.ReactNode {
+export default function AuthIsland({
+  children,
+  whenUnconfigured = 'alert',
+}: AuthIslandProps): React.ReactNode {
   if (!authAdapter || !profileStore) {
     if (whenUnconfigured === 'children') return <>{children}</>;
-    return (
-      <Alert variant="destructive">Sign-in is not configured for this build.</Alert>
-    );
+    return <Alert variant="destructive">Sign-in is not configured for this build.</Alert>;
   }
 
   return (

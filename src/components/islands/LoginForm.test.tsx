@@ -65,7 +65,13 @@ describe('LoginForm — happy path', () => {
   });
 
   it('shows an error message and does not redirect when signIn rejects', async () => {
-    signIn.mockRejectedValue(Object.assign(new Error('Invalid login credentials'), { name: 'AuthApiError', status: 400, code: 'invalid_credentials' }));
+    signIn.mockRejectedValue(
+      Object.assign(new Error('Invalid login credentials'), {
+        name: 'AuthApiError',
+        status: 400,
+        code: 'invalid_credentials',
+      }),
+    );
     const user = userEvent.setup();
     render(<LoginForm />);
 
@@ -119,7 +125,13 @@ describe('LoginForm — honest failures (plan B21b)', () => {
   });
 
   it('says so when the rate limit is hit', async () => {
-    signIn.mockRejectedValue(Object.assign(new Error('x'), { name: 'AuthApiError', status: 429, code: 'over_request_rate_limit' }));
+    signIn.mockRejectedValue(
+      Object.assign(new Error('x'), {
+        name: 'AuthApiError',
+        status: 429,
+        code: 'over_request_rate_limit',
+      }),
+    );
     expect(await submit()).toHaveTextContent(/too many attempts/i);
   });
 

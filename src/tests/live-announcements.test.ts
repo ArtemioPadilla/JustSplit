@@ -40,11 +40,18 @@ interface Module {
   classifyAnnouncements: (entries: Entry[], options?: { windowMs?: number }) => Violation[];
   normalizeAnnouncement: (text: string) => string;
   isErrorText: (text: string) => boolean;
-  announcementsMatching: (entries: Entry[], pattern: RegExp, filter?: { politeness?: string; doc?: string; hidden?: boolean }) => Entry[];
+  announcementsMatching: (
+    entries: Entry[],
+    pattern: RegExp,
+    filter?: { politeness?: string; doc?: string; hidden?: boolean },
+  ) => Entry[];
   DOUBLE_ANNOUNCEMENT_WINDOW_MS: number;
 }
 const load = async () =>
-  (await import(/* @vite-ignore */ pathToFileURL(resolve(__dirname, '../../scripts/lib/live-announcements.mjs')).href)) as Module;
+  (await import(
+    /* @vite-ignore */ pathToFileURL(resolve(__dirname, '../../scripts/lib/live-announcements.mjs'))
+      .href
+  )) as Module;
 
 const entry = (over: Partial<Entry> & { text: string }): Entry => ({
   at: 1000,
@@ -83,7 +90,11 @@ describe('observeLiveRegions: what counts as an announcement', () => {
     region.append('  Expense   saved\n');
     await flush();
     expect(log).toHaveLength(1);
-    expect(log[0]).toMatchObject({ politeness: 'polite', text: 'Expense saved', region: expect.stringContaining('role=status') });
+    expect(log[0]).toMatchObject({
+      politeness: 'polite',
+      text: 'Expense saved',
+      region: expect.stringContaining('role=status'),
+    });
     expect(typeof log[0]!.at).toBe('number');
   });
 
@@ -193,7 +204,8 @@ describe('observeLiveRegions: what counts as an announcement', () => {
     viewport.setAttribute('aria-live', 'polite');
     document.body.append(viewport);
     await flush();
-    viewport.innerHTML = '<div role="status"><span>Saved</span><span aria-hidden="true">x</span><span hidden>secret</span></div>';
+    viewport.innerHTML =
+      '<div role="status"><span>Saved</span><span aria-hidden="true">x</span><span hidden>secret</span></div>';
     await flush();
     expect(log).toHaveLength(1);
     expect(log[0]).toMatchObject({ text: 'Saved' });
@@ -268,15 +280,18 @@ describe('observeLiveRegions: what counts as an announcement', () => {
     ['aria-hidden="true"', '<div aria-hidden="true"><div role="status" id="r"></div></div>'],
     ['inert', '<div inert><div role="status" id="r"></div></div>'],
     ['hidden', '<div hidden><div role="status" id="r"></div></div>'],
-  ])('marks an announcement hidden when an ancestor is %s: assistive technology never hears it', async (_name, html) => {
-    const log = await start();
-    document.body.innerHTML = html;
-    await flush();
-    document.getElementById('r')!.textContent = 'You are offline';
-    await flush();
-    expect(log).toHaveLength(1);
-    expect(log[0]).toMatchObject({ text: 'You are offline', hidden: true });
-  });
+  ])(
+    'marks an announcement hidden when an ancestor is %s: assistive technology never hears it',
+    async (_name, html) => {
+      const log = await start();
+      document.body.innerHTML = html;
+      await flush();
+      document.getElementById('r')!.textContent = 'You are offline';
+      await flush();
+      expect(log).toHaveLength(1);
+      expect(log[0]).toMatchObject({ text: 'You are offline', hidden: true });
+    },
+  );
 
   it('does not mark an announcement hidden when nothing hides it', async () => {
     const log = await start();
@@ -289,7 +304,8 @@ describe('observeLiveRegions: what counts as an announcement', () => {
 
   it('hands every entry to window.__liveAnnounce (the Playwright binding) and keeps its own log', async () => {
     const calls: Entry[] = [];
-    (window as unknown as { __liveAnnounce: (e: Entry) => void }).__liveAnnounce = (e) => void calls.push(e);
+    (window as unknown as { __liveAnnounce: (e: Entry) => void }).__liveAnnounce = (e) =>
+      void calls.push(e);
     const log = await start();
     const region = document.createElement('div');
     region.setAttribute('role', 'alert');
@@ -305,7 +321,9 @@ describe('observeLiveRegions: what counts as an announcement', () => {
 
   it('is self-contained: its source runs on its own, as it does after addInitScript serialises it', async () => {
     const { installLiveRegionObserver } = await load();
-    const standalone = (0, eval)(`(${installLiveRegionObserver.toString()})`) as Module['installLiveRegionObserver'];
+    const standalone = (0, eval)(
+      `(${installLiveRegionObserver.toString()})`,
+    ) as Module['installLiveRegionObserver'];
     const observer = standalone(window);
     stop = observer.disconnect;
     const region = document.createElement('div');
@@ -340,18 +358,28 @@ describe('classifyAnnouncements: double announcements fail', () => {
   it('allows the same text again once the window has passed', async () => {
     const { classifyAnnouncements, DOUBLE_ANNOUNCEMENT_WINDOW_MS } = await load();
     expect(DOUBLE_ANNOUNCEMENT_WINDOW_MS).toBe(1500);
-    expect(classifyAnnouncements([entry({ text: 'Saved', at: 0 }), entry({ text: 'Saved', at: 1501 })])).toEqual([]);
+    expect(
+      classifyAnnouncements([entry({ text: 'Saved', at: 0 }), entry({ text: 'Saved', at: 1501 })]),
+    ).toEqual([]);
   });
 
   it('fails the same sentence from two different regions, naming both', async () => {
     const { classifyAnnouncements } = await load();
     const found = classifyAnnouncements([
-      entry({ text: "You're offline.", at: 1000, region: 'div[role=region][aria-label="Notifications"]', regionKey: 1 }),
+      entry({
+        text: "You're offline.",
+        at: 1000,
+        region: 'div[role=region][aria-label="Notifications"]',
+        regionKey: 1,
+      }),
       entry({ text: "You're offline", at: 1200, region: 'p[role=status]', regionKey: 2 }),
     ]);
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({ kind: 'two-regions' });
-    expect(found[0]!.regions).toEqual(['div[role=region][aria-label="Notifications"]', 'p[role=status]']);
+    expect(found[0]!.regions).toEqual([
+      'div[role=region][aria-label="Notifications"]',
+      'p[role=status]',
+    ]);
     expect(found[0]!.message).toContain('Notifications');
     expect(found[0]!.message).toContain('p[role=status]');
   });
@@ -381,7 +409,9 @@ describe('classifyAnnouncements: double announcements fail', () => {
 
   it('fails an assertive announcement that is not an error', async () => {
     const { classifyAnnouncements } = await load();
-    const found = classifyAnnouncements([entry({ text: 'Expense saved', politeness: 'assertive', region: 'div[role=alert]' })]);
+    const found = classifyAnnouncements([
+      entry({ text: 'Expense saved', politeness: 'assertive', region: 'div[role=alert]' }),
+    ]);
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({ kind: 'assertive-non-error', text: 'Expense saved' });
     expect(found[0]!.message).toContain('div[role=alert]');
@@ -401,7 +431,9 @@ describe('classifyAnnouncements: double announcements fail', () => {
 
   it('does not call a polite error a problem (politeness is only judged one way)', async () => {
     const { classifyAnnouncements } = await load();
-    expect(classifyAnnouncements([entry({ text: 'Could not save', politeness: 'polite' })])).toEqual([]);
+    expect(
+      classifyAnnouncements([entry({ text: 'Could not save', politeness: 'polite' })]),
+    ).toEqual([]);
   });
 
   it('ignores announcements that were hidden from assistive technology: nobody heard them', async () => {
@@ -417,7 +449,9 @@ describe('classifyAnnouncements: double announcements fail', () => {
 
   it('ignores empty announcements', async () => {
     const { classifyAnnouncements } = await load();
-    expect(classifyAnnouncements([entry({ text: '' }), entry({ text: '   ', at: 1001 })])).toEqual([]);
+    expect(classifyAnnouncements([entry({ text: '' }), entry({ text: '   ', at: 1001 })])).toEqual(
+      [],
+    );
   });
 
   it('reports each distinct problem once, not once per extra copy', async () => {
@@ -442,17 +476,28 @@ describe('classifyAnnouncements: double announcements fail', () => {
 describe('helpers', () => {
   it('normalizeAnnouncement folds case, whitespace and trailing punctuation, and keeps the words', async () => {
     const { normalizeAnnouncement } = await load();
-    expect(normalizeAnnouncement('  You’re   OFFLINE. \n')).toBe(normalizeAnnouncement("you're offline"));
+    expect(normalizeAnnouncement('  You’re   OFFLINE. \n')).toBe(
+      normalizeAnnouncement("you're offline"),
+    );
     expect(normalizeAnnouncement('Saved!')).toBe('saved');
     expect(normalizeAnnouncement('Saved')).not.toBe(normalizeAnnouncement('Deleted'));
   });
 
   it('isErrorText recognises the product’s error sentences and not its confirmations', async () => {
     const { isErrorText } = await load();
-    for (const text of ['Could not save this expense.', 'Incorrect email or password.', "You're offline. Changes can't be saved until you reconnect."]) {
+    for (const text of [
+      'Could not save this expense.',
+      'Incorrect email or password.',
+      "You're offline. Changes can't be saved until you reconnect.",
+    ]) {
       expect(isErrorText(text)).toBe(true);
     }
-    for (const text of ['Expense saved', 'Receipt removed', 'Payment recorded', 'Update available']) {
+    for (const text of [
+      'Expense saved',
+      'Receipt removed',
+      'Payment recorded',
+      'Update available',
+    ]) {
       expect(isErrorText(text)).toBe(false);
     }
   });

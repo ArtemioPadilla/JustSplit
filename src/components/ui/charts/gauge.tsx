@@ -17,14 +17,28 @@ export interface GaugeProps {
 }
 
 // Gauge — a single-value radial dial (e.g. score, completion).
-export function Gauge({ value, max = 100, height = 180, className, colorIndex = 0, label, ariaLabel = 'gauge chart' }: GaugeProps) {
+export function Gauge({
+  value,
+  max = 100,
+  height = 180,
+  className,
+  colorIndex = 0,
+  label,
+  ariaLabel = 'gauge chart',
+}: GaugeProps) {
   const mounted = useMounted();
   const pct = Math.round((value / max) * 100);
   return (
-    <div role="img" aria-label={ariaLabel} className={cn('relative w-full', className)} style={{ height }}>
+    <div
+      role="img"
+      aria-label={ariaLabel}
+      className={cn('relative w-full', className)}
+      style={{ height }}
+    >
       {mounted && (
         <ResponsiveContainer width="100%" height="100%">
-          <RadialBarChart accessibilityLayer={false}
+          <RadialBarChart
+            accessibilityLayer={false}
             innerRadius="72%"
             outerRadius="100%"
             data={[{ value }]}
@@ -32,7 +46,13 @@ export function Gauge({ value, max = 100, height = 180, className, colorIndex = 
             endAngle={-270}
           >
             <PolarAngleAxis type="number" domain={[0, max]} tick={false} />
-            <RadialBar dataKey="value" isAnimationActive={false} cornerRadius={999} fill={chartColor(colorIndex)} background={{ fill: 'var(--secondary)' }} />
+            <RadialBar
+              dataKey="value"
+              isAnimationActive={false}
+              cornerRadius={999}
+              fill={chartColor(colorIndex)}
+              background={{ fill: 'var(--secondary)' }}
+            />
           </RadialBarChart>
         </ResponsiveContainer>
       )}

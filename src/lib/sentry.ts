@@ -57,7 +57,10 @@ export async function initSentry(): Promise<void> {
  * Capture an error. Works in both real-Sentry and skeleton modes.
  */
 export function captureError(err: unknown, context?: Record<string, unknown>): void {
-  if (sentryModule && typeof (sentryModule as { captureException?: unknown }).captureException === 'function') {
+  if (
+    sentryModule &&
+    typeof (sentryModule as { captureException?: unknown }).captureException === 'function'
+  ) {
     (sentryModule as { captureException: (e: unknown, c?: unknown) => void }).captureException(
       err,
       context ? { extra: context } : undefined,
@@ -71,7 +74,10 @@ export function captureError(err: unknown, context?: Record<string, unknown>): v
  * Capture a non-error event (useful for tracking unusual UI states).
  */
 export function captureMessage(message: string, context?: Record<string, unknown>): void {
-  if (sentryModule && typeof (sentryModule as { captureMessage?: unknown }).captureMessage === 'function') {
+  if (
+    sentryModule &&
+    typeof (sentryModule as { captureMessage?: unknown }).captureMessage === 'function'
+  ) {
     (sentryModule as { captureMessage: (m: string, c?: unknown) => void }).captureMessage(
       message,
       context ? { extra: context } : undefined,

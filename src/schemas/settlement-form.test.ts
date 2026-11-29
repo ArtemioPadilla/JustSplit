@@ -18,7 +18,10 @@ describe('RecordPaymentFormSchema', () => {
 
   it('rejects an empty amount, zero, a negative, more than 2 decimals and text', () => {
     for (const amount of ['', '0', '0.00', '-5', '10.999', 'abc', '1e3']) {
-      expect(RecordPaymentFormSchema.safeParse({ ...valid, amount }).success, `amount ${JSON.stringify(amount)}`).toBe(false);
+      expect(
+        RecordPaymentFormSchema.safeParse({ ...valid, amount }).success,
+        `amount ${JSON.stringify(amount)}`,
+      ).toBe(false);
     }
   });
 
@@ -27,19 +30,27 @@ describe('RecordPaymentFormSchema', () => {
     const many = RecordPaymentFormSchema.safeParse({ ...valid, amount: '1.234' });
     const zero = RecordPaymentFormSchema.safeParse({ ...valid, amount: '0' });
     expect(empty.success || empty.error.issues[0]?.message).toBe('Enter an amount.');
-    expect(many.success || many.error.issues[0]?.message).toBe('Enter an amount with up to 2 decimals.');
+    expect(many.success || many.error.issues[0]?.message).toBe(
+      'Enter an amount with up to 2 decimals.',
+    );
     expect(zero.success || zero.error.issues[0]?.message).toBe('The amount must be more than 0.');
   });
 
   it('rejects a currency that is not a three-letter uppercase code', () => {
     for (const currency of ['', 'us', 'usd', 'USDD']) {
-      expect(RecordPaymentFormSchema.safeParse({ ...valid, currency }).success, `currency ${JSON.stringify(currency)}`).toBe(false);
+      expect(
+        RecordPaymentFormSchema.safeParse({ ...valid, currency }).success,
+        `currency ${JSON.stringify(currency)}`,
+      ).toBe(false);
     }
   });
 
   it('rejects a date that is not a real calendar date', () => {
     for (const date of ['', '29/09/2026', '2026-13-01', '2026-02-30']) {
-      expect(RecordPaymentFormSchema.safeParse({ ...valid, date }).success, `date ${JSON.stringify(date)}`).toBe(false);
+      expect(
+        RecordPaymentFormSchema.safeParse({ ...valid, date }).success,
+        `date ${JSON.stringify(date)}`,
+      ).toBe(false);
     }
   });
 

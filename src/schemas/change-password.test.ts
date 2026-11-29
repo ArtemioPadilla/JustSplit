@@ -9,17 +9,26 @@ import { ChangePasswordSchema } from './change-password';
  */
 describe('ChangePasswordSchema', () => {
   it('accepts a matching pair of strong-enough passwords', () => {
-    const result = ChangePasswordSchema.safeParse({ newPassword: 'brandnewpw1', confirmPassword: 'brandnewpw1' });
+    const result = ChangePasswordSchema.safeParse({
+      newPassword: 'brandnewpw1',
+      confirmPassword: 'brandnewpw1',
+    });
     expect(result.success).toBe(true);
   });
 
   it('rejects a password shorter than 8 characters (same rule as sign-up)', () => {
-    const result = ChangePasswordSchema.safeParse({ newPassword: 'short1', confirmPassword: 'short1' });
+    const result = ChangePasswordSchema.safeParse({
+      newPassword: 'short1',
+      confirmPassword: 'short1',
+    });
     expect(result.success).toBe(false);
   });
 
   it('rejects a confirmPassword that does not match newPassword', () => {
-    const result = ChangePasswordSchema.safeParse({ newPassword: 'brandnewpw1', confirmPassword: 'somethingelse1' });
+    const result = ChangePasswordSchema.safeParse({
+      newPassword: 'brandnewpw1',
+      confirmPassword: 'somethingelse1',
+    });
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues[0]?.path).toEqual(['confirmPassword']);

@@ -41,7 +41,9 @@ function makeEvent(overrides: Partial<Event> & Pick<Event, 'id' | 'name'>): Even
   };
 }
 
-function makeSettlement(overrides: Partial<Settlement> & Pick<Settlement, 'fromUserId' | 'toUserId' | 'amount'>): Settlement {
+function makeSettlement(
+  overrides: Partial<Settlement> & Pick<Settlement, 'fromUserId' | 'toUserId' | 'amount'>,
+): Settlement {
   return {
     id: 's1',
     groupId: null,
@@ -55,7 +57,9 @@ function makeSettlement(overrides: Partial<Settlement> & Pick<Settlement, 'fromU
   };
 }
 
-function makeExpense(overrides: Partial<Expense> & Pick<Expense, 'id' | 'amount' | 'paidBy'>): Expense {
+function makeExpense(
+  overrides: Partial<Expense> & Pick<Expense, 'id' | 'amount' | 'paidBy'>,
+): Expense {
   return {
     groupId: null,
     description: 'Dinner',
@@ -74,8 +78,14 @@ function makeExpense(overrides: Partial<Expense> & Pick<Expense, 'id' | 'amount'
 
 describe('eventStartDate', () => {
   it('prefers startDate, falls back to date, and treats null (a DB column) like absent', () => {
-    expect(eventStartDate(makeEvent({ id: 'e', name: 'n', startDate: '2026-06-01', date: '2026-05-01' }))).toBe('2026-06-01');
-    expect(eventStartDate(makeEvent({ id: 'e', name: 'n', date: '2026-05-01' }))).toBe('2026-05-01');
+    expect(
+      eventStartDate(
+        makeEvent({ id: 'e', name: 'n', startDate: '2026-06-01', date: '2026-05-01' }),
+      ),
+    ).toBe('2026-06-01');
+    expect(eventStartDate(makeEvent({ id: 'e', name: 'n', date: '2026-05-01' }))).toBe(
+      '2026-05-01',
+    );
     expect(eventStartDate({ startDate: null, date: null } as unknown as Event)).toBeUndefined();
   });
 });
@@ -93,7 +103,9 @@ describe('years and the date filter', () => {
   });
 
   it('reads the year of a calendar date locally (Dec 31 stays 2025, Jan 1 is not shifted back a year)', () => {
-    expect(eventYears([makeEvent({ id: 'x', name: 'X', startDate: '2026-01-01' })])).toEqual([2026]);
+    expect(eventYears([makeEvent({ id: 'x', name: 'X', startDate: '2026-01-01' })])).toEqual([
+      2026,
+    ]);
   });
 
   it('filters to one year; "all" keeps everything, including undated events', () => {
@@ -113,24 +125,54 @@ describe('sortEvents', () => {
   const totals = { a: 10, b: 300, c: 0, d: 50 };
 
   it('sorts by date, newest first by default; an undated event is always last, in either order', () => {
-    expect(sortEvents(events, { field: 'date', order: 'desc' }, totals).map((e) => e.id)).toEqual(['b', 'a', 'd', 'c']);
-    expect(sortEvents(events, { field: 'date', order: 'asc' }, totals).map((e) => e.id)).toEqual(['d', 'a', 'b', 'c']);
+    expect(sortEvents(events, { field: 'date', order: 'desc' }, totals).map((e) => e.id)).toEqual([
+      'b',
+      'a',
+      'd',
+      'c',
+    ]);
+    expect(sortEvents(events, { field: 'date', order: 'asc' }, totals).map((e) => e.id)).toEqual([
+      'd',
+      'a',
+      'b',
+      'c',
+    ]);
   });
 
   it('sorts by name, ignoring case and accents', () => {
-    expect(sortEvents(events, { field: 'name', order: 'asc' }, totals).map((e) => e.name)).toEqual(['Álamo', 'beach', 'camp', 'dinner']);
-    expect(sortEvents(events, { field: 'name', order: 'desc' }, totals).map((e) => e.name)).toEqual(['dinner', 'camp', 'beach', 'Álamo']);
+    expect(sortEvents(events, { field: 'name', order: 'asc' }, totals).map((e) => e.name)).toEqual([
+      'Álamo',
+      'beach',
+      'camp',
+      'dinner',
+    ]);
+    expect(sortEvents(events, { field: 'name', order: 'desc' }, totals).map((e) => e.name)).toEqual(
+      ['dinner', 'camp', 'beach', 'Álamo'],
+    );
   });
 
   it('sorts by the given per-event total (a missing total counts as 0)', () => {
-    expect(sortEvents(events, { field: 'total', order: 'desc' }, totals).map((e) => e.id)).toEqual(['b', 'd', 'a', 'c']);
-    expect(sortEvents(events, { field: 'total', order: 'asc' }, { a: 5 }).map((e) => e.id)).toEqual(['b', 'c', 'd', 'a']);
+    expect(sortEvents(events, { field: 'total', order: 'desc' }, totals).map((e) => e.id)).toEqual([
+      'b',
+      'd',
+      'a',
+      'c',
+    ]);
+    expect(sortEvents(events, { field: 'total', order: 'asc' }, { a: 5 }).map((e) => e.id)).toEqual(
+      ['b', 'c', 'd', 'a'],
+    );
   });
 
   it('breaks ties by name so a re-sort never shuffles equal rows, and does not mutate its input', () => {
-    const tied = [makeEvent({ id: 'x', name: 'zeta', startDate: '2026-01-01' }), makeEvent({ id: 'y', name: 'alpha', startDate: '2026-01-01' })];
+    const tied = [
+      makeEvent({ id: 'x', name: 'zeta', startDate: '2026-01-01' }),
+      makeEvent({ id: 'y', name: 'alpha', startDate: '2026-01-01' }),
+    ];
     const copy = [...tied];
-    expect(sortEvents(tied, { field: 'date', order: 'desc' }, {}).map((e) => e.name)).toEqual(['alpha', 'zeta']);
+    expect(sortEvents(tied, { field: 'date', order: 'desc' }, {}).map((e) => e.name)).toEqual([
+      'alpha',
+      'zeta',
+    ]);
     expect(tied).toEqual(copy);
   });
 });
@@ -165,12 +207,29 @@ describe('settlementsByEvent', () => {
   });
 });
 
-describe('eventStats (over ALL the event\'s expenses and settlements, ADR 0013 + 0014 — no viewer argument)', () => {
+describe("eventStats (over ALL the event's expenses and settlements, ADR 0013 + 0014 — no viewer argument)", () => {
   // u1 paid 100 split 50/50 with u2 (u2 owes 50); u2 paid a legacy-settled 50 split 25/25 (u1's 25 was settled);
   // u2 paid 25 for u2 alone.
   const expenses = [
-    makeExpense({ id: '1', amount: 100, paidBy: 'u1', splits: [{ userId: 'u1', amount: 50 }, { userId: 'u2', amount: 50 }] }),
-    makeExpense({ id: '2', amount: 50, paidBy: 'u2', settledAt: '2026-06-03T00:00:00.000Z', splits: [{ userId: 'u1', amount: 25 }, { userId: 'u2', amount: 25 }] }),
+    makeExpense({
+      id: '1',
+      amount: 100,
+      paidBy: 'u1',
+      splits: [
+        { userId: 'u1', amount: 50 },
+        { userId: 'u2', amount: 50 },
+      ],
+    }),
+    makeExpense({
+      id: '2',
+      amount: 50,
+      paidBy: 'u2',
+      settledAt: '2026-06-03T00:00:00.000Z',
+      splits: [
+        { userId: 'u1', amount: 25 },
+        { userId: 'u2', amount: 25 },
+      ],
+    }),
     makeExpense({ id: '3', amount: 25, paidBy: 'u2', splits: [{ userId: 'u2', amount: 25 }] }),
   ];
 
@@ -186,35 +245,102 @@ describe('eventStats (over ALL the event\'s expenses and settlements, ADR 0013 +
   });
 
   it('a payment lowers what is still owed and raises the settled share by exactly its amount', () => {
-    const stats = eventStats(expenses, [makeSettlement({ fromUserId: 'u2', toUserId: 'u1', amount: 20 })], identity);
-    expect(stats).toMatchObject({ outstanding: 30, settled: 45, settledPercentage: 60, settledUp: false });
+    const stats = eventStats(
+      expenses,
+      [makeSettlement({ fromUserId: 'u2', toUserId: 'u1', amount: 20 })],
+      identity,
+    );
+    expect(stats).toMatchObject({
+      outstanding: 30,
+      settled: 45,
+      settledPercentage: 60,
+      settledUp: false,
+    });
   });
 
   it('is settled up (100) once every debt is paid', () => {
-    const stats = eventStats(expenses, [makeSettlement({ fromUserId: 'u2', toUserId: 'u1', amount: 50 })], identity);
-    expect(stats).toMatchObject({ outstanding: 0, settled: 75, settledPercentage: 100, settledUp: true });
+    const stats = eventStats(
+      expenses,
+      [makeSettlement({ fromUserId: 'u2', toUserId: 'u1', amount: 50 })],
+      identity,
+    );
+    expect(stats).toMatchObject({
+      outstanding: 0,
+      settled: 75,
+      settledPercentage: 100,
+      settledUp: true,
+    });
   });
 
   it('converts every amount and settlement into the display currency before summing, and rounds to cents', () => {
     const mixed = [
-      makeExpense({ id: '1', amount: 10, paidBy: 'u1', currency: 'EUR', splits: [{ userId: 'u1', amount: 5 }, { userId: 'u2', amount: 5 }] }),
-      makeExpense({ id: '2', amount: 10, paidBy: 'u1', currency: 'USD', splits: [{ userId: 'u1', amount: 5 }, { userId: 'u2', amount: 5 }] }),
+      makeExpense({
+        id: '1',
+        amount: 10,
+        paidBy: 'u1',
+        currency: 'EUR',
+        splits: [
+          { userId: 'u1', amount: 5 },
+          { userId: 'u2', amount: 5 },
+        ],
+      }),
+      makeExpense({
+        id: '2',
+        amount: 10,
+        paidBy: 'u1',
+        currency: 'USD',
+        splits: [
+          { userId: 'u1', amount: 5 },
+          { userId: 'u2', amount: 5 },
+        ],
+      }),
     ];
-    const stats = eventStats(mixed, [], (amount, currency) => (currency === 'EUR' ? amount * 1.111 : amount));
+    const stats = eventStats(mixed, [], (amount, currency) =>
+      currency === 'EUR' ? amount * 1.111 : amount,
+    );
     expect(stats.total).toBe(21.11);
     expect(Number.isInteger(Math.round(stats.outstanding * 100))).toBe(true);
     expect(stats.outstanding * 100).toBeCloseTo(Math.round(stats.outstanding * 100), 6); // whole cents, no float dust
   });
 
   it('reads "nothing to settle" (null percentage) for an event with nothing owed and nothing settled', () => {
-    expect(eventStats([], [], identity)).toEqual({ count: 0, total: 0, outstanding: 0, settled: 0, settledPercentage: null, settledUp: true });
-    const solo = [makeExpense({ id: '1', amount: 10, paidBy: 'u1', splits: [{ userId: 'u1', amount: 10 }] })];
-    expect(eventStats(solo, [], identity)).toMatchObject({ outstanding: 0, settled: 0, settledPercentage: null });
+    expect(eventStats([], [], identity)).toEqual({
+      count: 0,
+      total: 0,
+      outstanding: 0,
+      settled: 0,
+      settledPercentage: null,
+      settledUp: true,
+    });
+    const solo = [
+      makeExpense({ id: '1', amount: 10, paidBy: 'u1', splits: [{ userId: 'u1', amount: 10 }] }),
+    ];
+    expect(eventStats(solo, [], identity)).toMatchObject({
+      outstanding: 0,
+      settled: 0,
+      settledPercentage: null,
+    });
   });
 
   it('a legacy settled expense alone reads as fully settled', () => {
-    const legacy = [makeExpense({ id: '1', amount: 100, paidBy: 'u1', settledAt: '2026-06-03T00:00:00.000Z', splits: [{ userId: 'u1', amount: 50 }, { userId: 'u2', amount: 50 }] })];
-    expect(eventStats(legacy, [], identity)).toMatchObject({ outstanding: 0, settled: 50, settledPercentage: 100, settledUp: true });
+    const legacy = [
+      makeExpense({
+        id: '1',
+        amount: 100,
+        paidBy: 'u1',
+        settledAt: '2026-06-03T00:00:00.000Z',
+        splits: [
+          { userId: 'u1', amount: 50 },
+          { userId: 'u2', amount: 50 },
+        ],
+      }),
+    ];
+    expect(eventStats(legacy, [], identity)).toMatchObject({
+      outstanding: 0,
+      settled: 50,
+      settledPercentage: 100,
+      settledUp: true,
+    });
   });
 });
 
@@ -228,7 +354,7 @@ describe('settlementProgressPercent (what the bar shows)', () => {
   });
 });
 
-describe('eventBalances (the ledger: over splits[], net of the event\'s settlements)', () => {
+describe("eventBalances (the ledger: over splits[], net of the event's settlements)", () => {
   it('credits the payer the whole amount and debits each participant their own split', () => {
     const balances = eventBalances(
       [
@@ -250,16 +376,52 @@ describe('eventBalances (the ledger: over splits[], net of the event\'s settleme
   });
 
   it('counts a payer who is not in the split (they paid for the others)', () => {
-    const balances = eventBalances([makeExpense({ id: '1', amount: 30, paidBy: 'u3', splits: [{ userId: 'u1', amount: 15 }, { userId: 'u2', amount: 15 }] })], [], identity);
+    const balances = eventBalances(
+      [
+        makeExpense({
+          id: '1',
+          amount: 30,
+          paidBy: 'u3',
+          splits: [
+            { userId: 'u1', amount: 15 },
+            { userId: 'u2', amount: 15 },
+          ],
+        }),
+      ],
+      [],
+      identity,
+    );
     expect(balances).toEqual({ u3: 30, u1: -15, u2: -15 });
   });
 
   it('skips legacy settled expenses and nets several expenses together', () => {
     const balances = eventBalances(
       [
-        makeExpense({ id: '1', amount: 40, paidBy: 'u1', splits: [{ userId: 'u1', amount: 20 }, { userId: 'u2', amount: 20 }] }),
-        makeExpense({ id: '2', amount: 20, paidBy: 'u2', splits: [{ userId: 'u1', amount: 10 }, { userId: 'u2', amount: 10 }] }),
-        makeExpense({ id: '3', amount: 999, paidBy: 'u2', settledAt: '2026-06-03T00:00:00.000Z', splits: [{ userId: 'u1', amount: 999 }] }),
+        makeExpense({
+          id: '1',
+          amount: 40,
+          paidBy: 'u1',
+          splits: [
+            { userId: 'u1', amount: 20 },
+            { userId: 'u2', amount: 20 },
+          ],
+        }),
+        makeExpense({
+          id: '2',
+          amount: 20,
+          paidBy: 'u2',
+          splits: [
+            { userId: 'u1', amount: 10 },
+            { userId: 'u2', amount: 10 },
+          ],
+        }),
+        makeExpense({
+          id: '3',
+          amount: 999,
+          paidBy: 'u2',
+          settledAt: '2026-06-03T00:00:00.000Z',
+          splits: [{ userId: 'u1', amount: 999 }],
+        }),
       ],
       [],
       identity,
@@ -269,7 +431,18 @@ describe('eventBalances (the ledger: over splits[], net of the event\'s settleme
 
   it('converts each expense from its own currency, and rounds away float dust', () => {
     const balances = eventBalances(
-      [makeExpense({ id: '1', amount: 10, paidBy: 'u1', currency: 'EUR', splits: [{ userId: 'u1', amount: 3.3333 }, { userId: 'u2', amount: 6.6667 }] })],
+      [
+        makeExpense({
+          id: '1',
+          amount: 10,
+          paidBy: 'u1',
+          currency: 'EUR',
+          splits: [
+            { userId: 'u1', amount: 3.3333 },
+            { userId: 'u2', amount: 6.6667 },
+          ],
+        }),
+      ],
       [],
       (amount) => amount * 1.1,
     );
@@ -277,26 +450,63 @@ describe('eventBalances (the ledger: over splits[], net of the event\'s settleme
   });
 
   it('is empty when nothing is owed and nothing was paid', () => {
-    expect(eventBalances([makeExpense({ id: '1', amount: 5, paidBy: 'u1', settledAt: '2026-06-03T00:00:00.000Z' })], [], identity)).toEqual({});
+    expect(
+      eventBalances(
+        [makeExpense({ id: '1', amount: 5, paidBy: 'u1', settledAt: '2026-06-03T00:00:00.000Z' })],
+        [],
+        identity,
+      ),
+    ).toEqual({});
   });
 
-  it('three-person expense, one pair settles: the third person\'s debt is intact', () => {
-    const dinner = makeExpense({ id: '1', amount: 90, paidBy: 'u1', splits: [{ userId: 'u1', amount: 30 }, { userId: 'u2', amount: 30 }, { userId: 'u3', amount: 30 }] });
-    const balances = eventBalances([dinner], [makeSettlement({ fromUserId: 'u2', toUserId: 'u1', amount: 30 })], identity);
+  it("three-person expense, one pair settles: the third person's debt is intact", () => {
+    const dinner = makeExpense({
+      id: '1',
+      amount: 90,
+      paidBy: 'u1',
+      splits: [
+        { userId: 'u1', amount: 30 },
+        { userId: 'u2', amount: 30 },
+        { userId: 'u3', amount: 30 },
+      ],
+    });
+    const balances = eventBalances(
+      [dinner],
+      [makeSettlement({ fromUserId: 'u2', toUserId: 'u1', amount: 30 })],
+      identity,
+    );
     expect(balances).toEqual({ u1: 30, u2: 0, u3: -30 });
   });
 
   it('a partial payment, and a payment in another currency, move balances by the converted amount', () => {
-    const dinner = makeExpense({ id: '1', amount: 90, paidBy: 'u1', splits: [{ userId: 'u1', amount: 30 }, { userId: 'u2', amount: 30 }, { userId: 'u3', amount: 30 }] });
-    const eurToUsd = (amount: number, currency: string) => (currency === 'EUR' ? amount * 2 : amount);
-    const balances = eventBalances([dinner], [makeSettlement({ fromUserId: 'u2', toUserId: 'u1', amount: 10, currency: 'EUR' })], eurToUsd);
+    const dinner = makeExpense({
+      id: '1',
+      amount: 90,
+      paidBy: 'u1',
+      splits: [
+        { userId: 'u1', amount: 30 },
+        { userId: 'u2', amount: 30 },
+        { userId: 'u3', amount: 30 },
+      ],
+    });
+    const eurToUsd = (amount: number, currency: string) =>
+      currency === 'EUR' ? amount * 2 : amount;
+    const balances = eventBalances(
+      [dinner],
+      [makeSettlement({ fromUserId: 'u2', toUserId: 'u1', amount: 10, currency: 'EUR' })],
+      eurToUsd,
+    );
     expect(balances).toEqual({ u1: 40, u2: -10, u3: -30 });
   });
 });
 
 describe('eventCandidateIds (registered users only; the creator is always included)', () => {
   it('lists the caller first, then the pool, once each', () => {
-    expect(eventCandidateIds({ uid: 'me', poolIds: ['f1', 'f2', 'me', 'f1'] })).toEqual(['me', 'f1', 'f2']);
+    expect(eventCandidateIds({ uid: 'me', poolIds: ['f1', 'f2', 'me', 'f1'] })).toEqual([
+      'me',
+      'f1',
+      'f2',
+    ]);
   });
 
   it('is just the caller when the pool is empty (no friends yet, or a group of one)', () => {
@@ -304,7 +514,13 @@ describe('eventCandidateIds (registered users only; the creator is always includ
   });
 
   it('on edit keeps every CURRENT member visible, friend or not, so they can be seen and removed', () => {
-    expect(eventCandidateIds({ uid: 'me', poolIds: ['f1'], existingMemberIds: ['me', 'stranger', 'f1'] })).toEqual(['me', 'stranger', 'f1']);
+    expect(
+      eventCandidateIds({
+        uid: 'me',
+        poolIds: ['f1'],
+        existingMemberIds: ['me', 'stranger', 'f1'],
+      }),
+    ).toEqual(['me', 'stranger', 'f1']);
   });
 
   it('does not offer anyone outside the pool as an addition (no free-text, no non-friends)', () => {
@@ -325,12 +541,16 @@ describe('validateEventDates', () => {
   });
 
   it('rejects an end before the start', () => {
-    expect(validateEventDates('2026-06-10', '2026-06-01')).toBe('The end date can’t be before the start date.');
+    expect(validateEventDates('2026-06-10', '2026-06-01')).toBe(
+      'The end date can’t be before the start date.',
+    );
   });
 
   it('rejects a value that is not a calendar date', () => {
     expect(validateEventDates('June first', '')).toBe('Choose a start date.');
-    expect(validateEventDates('2026-06-01', 'soon')).toBe('Enter the end date as a real date, or leave it empty.');
+    expect(validateEventDates('2026-06-01', 'soon')).toBe(
+      'Enter the end date as a real date, or leave it empty.',
+    );
   });
 });
 
@@ -362,7 +582,10 @@ describe('buildCreateEventInput (RLS: created_by = uid, creator in member_ids, k
 
   it('adds the creator even when the picker did not include them, and never twice', () => {
     expect(buildCreateEventInput({ ...base, memberIds: [] }).memberIds).toEqual(['me']);
-    expect(buildCreateEventInput({ ...base, memberIds: ['me', 'f1', 'f1'] }).memberIds).toEqual(['me', 'f1']);
+    expect(buildCreateEventInput({ ...base, memberIds: ['me', 'f1', 'f1'] }).memberIds).toEqual([
+      'me',
+      'f1',
+    ]);
   });
 
   it('omits an empty description and end date instead of writing empty strings', () => {
@@ -403,26 +626,59 @@ describe('buildEventPatch(event, values, editorId) (only what changed; null clea
   });
 
   it('carries only the changed fields, trimmed', () => {
-    expect(buildEventPatch(event, { ...same, name: '  Cancún 2026 ' }, 'me')).toEqual({ name: 'Cancún 2026' });
-    expect(buildEventPatch(event, { ...same, preferredCurrency: 'USD' }, 'me')).toEqual({ preferredCurrency: 'USD' });
+    expect(buildEventPatch(event, { ...same, name: '  Cancún 2026 ' }, 'me')).toEqual({
+      name: 'Cancún 2026',
+    });
+    expect(buildEventPatch(event, { ...same, preferredCurrency: 'USD' }, 'me')).toEqual({
+      preferredCurrency: 'USD',
+    });
   });
 
   it('keeps date in step with startDate when the start moves', () => {
-    expect(buildEventPatch(event, { ...same, startDate: '2026-06-02' }, 'me')).toEqual({ startDate: '2026-06-02', date: '2026-06-02' });
+    expect(buildEventPatch(event, { ...same, startDate: '2026-06-02' }, 'me')).toEqual({
+      startDate: '2026-06-02',
+      date: '2026-06-02',
+    });
   });
 
   it('clears the description and the end date with null, not undefined', () => {
-    expect(buildEventPatch(event, { ...same, description: '  ', endDate: '' }, 'me')).toEqual({ description: null, endDate: null });
+    expect(buildEventPatch(event, { ...same, description: '  ', endDate: '' }, 'me')).toEqual({
+      description: null,
+      endDate: null,
+    });
   });
 
   it('treats a description or end date the row never had as unchanged when still empty', () => {
-    const bare = makeEvent({ id: 'e2', name: 'Bare', startDate: '2026-06-01', memberIds: ['me'], createdBy: 'me' });
-    expect(buildEventPatch(bare, { name: 'Bare', description: '', startDate: '2026-06-01', endDate: '', preferredCurrency: 'USD', memberIds: ['me'] }, 'me')).toEqual({ preferredCurrency: 'USD' });
+    const bare = makeEvent({
+      id: 'e2',
+      name: 'Bare',
+      startDate: '2026-06-01',
+      memberIds: ['me'],
+      createdBy: 'me',
+    });
+    expect(
+      buildEventPatch(
+        bare,
+        {
+          name: 'Bare',
+          description: '',
+          startDate: '2026-06-01',
+          endDate: '',
+          preferredCurrency: 'USD',
+          memberIds: ['me'],
+        },
+        'me',
+      ),
+    ).toEqual({ preferredCurrency: 'USD' });
   });
 
   it('writes memberIds when someone was added or removed, keeping the existing order and appending additions', () => {
-    expect(buildEventPatch(event, { ...same, memberIds: ['f1', 'me', 'f2'] }, 'me')).toEqual({ memberIds: ['me', 'f1', 'f2'] });
-    expect(buildEventPatch(event, { ...same, memberIds: ['me'] }, 'me')).toEqual({ memberIds: ['me'] });
+    expect(buildEventPatch(event, { ...same, memberIds: ['f1', 'me', 'f2'] }, 'me')).toEqual({
+      memberIds: ['me', 'f1', 'f2'],
+    });
+    expect(buildEventPatch(event, { ...same, memberIds: ['me'] }, 'me')).toEqual({
+      memberIds: ['me'],
+    });
   });
 
   it('does not write memberIds for a mere reordering', () => {

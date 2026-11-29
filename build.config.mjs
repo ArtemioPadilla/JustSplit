@@ -72,7 +72,8 @@ export function annotateAuthSchemas(code) {
   return code.slice(0, start) + region + code.slice(end);
 }
 
-const AUTH_PACKAGE_ENTRY = /[\\/]node_modules[\\/]@cyber-eco[\\/]auth[\\/]dist[\\/]index\.mjs(?:\?.*)?$/;
+const AUTH_PACKAGE_ENTRY =
+  /[\\/]node_modules[\\/]@cyber-eco[\\/]auth[\\/]dist[\\/]index\.mjs(?:\?.*)?$/;
 
 /**
  * Vite plugin applying `annotateAuthSchemas` to the installed

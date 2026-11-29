@@ -71,7 +71,9 @@ function stripBlockComments(src: string): string {
 export function storageAdapterCalls(rawSrc: string): string[] {
   const src = stripBlockComments(rawSrc);
   const calls: string[] = [];
-  for (const m of src.matchAll(new RegExp(`new\\s+(?:${STORAGE_ADAPTER_CLASS_RE})\\s*(?:<[^>]*>)?\\s*\\(`, 'g'))) {
+  for (const m of src.matchAll(
+    new RegExp(`new\\s+(?:${STORAGE_ADAPTER_CLASS_RE})\\s*(?:<[^>]*>)?\\s*\\(`, 'g'),
+  )) {
     let depth = 1;
     let i = m.index! + m[0].length;
     const start = i;
@@ -102,7 +104,10 @@ describe('storage adapter construction (CLAUDE.md rule 9)', () => {
   it('never constructs SupabaseStorageAdapter or RelationalSupabaseAdapter without a schemaMap', () => {
     for (const file of dataFiles) {
       for (const args of storageAdapterCalls(readFileSync(file, 'utf8'))) {
-        expect(args, `${relative(ROOT, file)}: storage adapter constructed without a schemaMap`).toMatch(/\bschemaMap\b/);
+        expect(
+          args,
+          `${relative(ROOT, file)}: storage adapter constructed without a schemaMap`,
+        ).toMatch(/\bschemaMap\b/);
       }
     }
   });
@@ -113,7 +118,11 @@ describe('storage adapter construction (CLAUDE.md rule 9)', () => {
   });
 
   it('adapter.ts is the only file that imports @cyber-eco/supabase', () => {
-    const importers = dataFiles.filter((f) => /['"]@cyber-eco\/supabase['"]/.test(readFileSync(f, 'utf8')));
-    expect(importers.map((f) => relative(ROOT, f))).toEqual([`src${sep}lib${sep}data${sep}adapter.ts`]);
+    const importers = dataFiles.filter((f) =>
+      /['"]@cyber-eco\/supabase['"]/.test(readFileSync(f, 'utf8')),
+    );
+    expect(importers.map((f) => relative(ROOT, f))).toEqual([
+      `src${sep}lib${sep}data${sep}adapter.ts`,
+    ]);
   });
 });

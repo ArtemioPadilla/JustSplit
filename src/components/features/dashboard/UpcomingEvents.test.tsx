@@ -24,7 +24,9 @@ function makeEvent(overrides: Partial<Event> & Pick<Event, 'id' | 'name'>): Even
 
 describe('UpcomingEvents', () => {
   it('renders event names and locations', () => {
-    const events = [makeEvent({ id: 'event1', name: 'Team Trip', location: 'Beach', startDate: '2026-06-15' })];
+    const events = [
+      makeEvent({ id: 'event1', name: 'Team Trip', location: 'Beach', startDate: '2026-06-15' }),
+    ];
     render(<UpcomingEvents events={events} />);
 
     expect(screen.getByText('Team Trip')).toBeInTheDocument();
@@ -35,7 +37,10 @@ describe('UpcomingEvents', () => {
     const events = [makeEvent({ id: 'event1', name: 'Team Trip', startDate: '2026-06-15' })];
     render(<UpcomingEvents events={events} />);
 
-    expect(screen.getByRole('link', { name: /Team Trip/ })).toHaveAttribute('href', withBase('/events/event1'));
+    expect(screen.getByRole('link', { name: /Team Trip/ })).toHaveAttribute(
+      'href',
+      withBase('/events/event1'),
+    );
   });
 
   it('renders an empty state with no upcoming events', () => {

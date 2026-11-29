@@ -74,7 +74,12 @@ describe('<RouteGuard>', () => {
 
   it('requireFlags denies when a flag is absent, even with the right role', () => {
     render(
-      <RouteGuard user={viewer} allow={['viewer']} requireFlags={['verified']} fallback={<p>verify first</p>}>
+      <RouteGuard
+        user={viewer}
+        allow={['viewer']}
+        requireFlags={['verified']}
+        fallback={<p>verify first</p>}
+      >
         <p>secret</p>
       </RouteGuard>,
     );

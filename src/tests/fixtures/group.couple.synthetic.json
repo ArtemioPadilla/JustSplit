@@ -4,8 +4,18 @@
   "type": "family",
   "currency": "USD",
   "members": [
-    { "userId": "fixture-user-ana", "displayName": "Ana", "role": "owner", "joinedAt": "2026-01-01T00:00:00.000Z" },
-    { "userId": "fixture-user-luis", "displayName": "Luis", "role": "member", "joinedAt": "2026-01-01T00:00:00.000Z" }
+    {
+      "userId": "fixture-user-ana",
+      "displayName": "Ana",
+      "role": "owner",
+      "joinedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "userId": "fixture-user-luis",
+      "displayName": "Luis",
+      "role": "member",
+      "joinedAt": "2026-01-01T00:00:00.000Z"
+    }
   ],
   "settings": {
     "defaultSplitType": "equal",
@@ -14,7 +24,13 @@
     "defaultShares": { "fixture-user-ana": 50, "fixture-user-luis": 50 }
   },
   "concepts": [
-    { "id": "fixture-concept-rent", "name": "Renta", "category": "rent", "defaultAmount": 1200, "currency": "USD" }
+    {
+      "id": "fixture-concept-rent",
+      "name": "Renta",
+      "category": "rent",
+      "defaultAmount": 1200,
+      "currency": "USD"
+    }
   ],
   "kind": "couple",
   "totalExpenses": 0,

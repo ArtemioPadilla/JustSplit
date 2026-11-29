@@ -11,8 +11,12 @@ import { render, screen } from '@testing-library/react';
  * wiring (sr-only `<h1>` outside the auth-gated subtree, `GroupForm`
  * mounted, wrapped in a named `ErrorBoundary`).
  */
-vi.mock('./AuthIsland', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock('./AuthGate', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+vi.mock('./AuthIsland', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock('./AuthGate', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 
 const { GroupForm } = vi.hoisted(() => ({
   GroupForm: vi.fn(() => <div data-testid="group-form" />),

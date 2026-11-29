@@ -26,7 +26,9 @@ function UpdateToastContent() {
       {updatedElsewhere ? (
         <div className="fixed top-4 right-4 z-50 max-w-sm rounded-lg border border-border bg-card text-card-foreground px-4 py-3 shadow-lg motion-preset-slide-down-md motion-duration-300">
           <p className="text-sm font-medium">Updated in another tab</p>
-          <p className="mt-1 text-xs text-muted-foreground">Reload when you are ready to continue with the new version.</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Reload when you are ready to continue with the new version.
+          </p>
           <button
             type="button"
             onClick={() => reloadThisTab()}

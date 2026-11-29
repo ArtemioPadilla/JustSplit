@@ -30,7 +30,8 @@ function walk(dir: string, keep: (path: string) => boolean, out: string[] = []):
   return out;
 }
 
-const isSource = (path: string) => /\.(ts|tsx)$/.test(path) && !/\.test\.(ts|tsx)$/.test(path) && !path.includes('/tests/');
+const isSource = (path: string) =>
+  /\.(ts|tsx)$/.test(path) && !/\.test\.(ts|tsx)$/.test(path) && !path.includes('/tests/');
 
 /** Calls that change something on the server. `.update(` / `.remove(` are only meaningful in the files scanned below. */
 const WRITE_PRIMITIVE =
@@ -68,7 +69,10 @@ function functionBodies(file: string): Array<{ name: string; body: string }> {
 
 const GUARDED_FIRST = /^\{\s*(\/\/[^\n]*\n\s*)*assertOnline\(\);/;
 const unguardedWriters = (fns: Array<{ name: string; body: string }>) =>
-  fns.filter((fn) => WRITE_PRIMITIVE.test(fn.body)).filter((fn) => !GUARDED_FIRST.test(fn.body)).map((fn) => fn.name);
+  fns
+    .filter((fn) => WRITE_PRIMITIVE.test(fn.body))
+    .filter((fn) => !GUARDED_FIRST.test(fn.body))
+    .map((fn) => fn.name);
 
 /**
  * Files that implement the primitives or only touch this device, so they are not
@@ -80,7 +84,8 @@ const NOT_SERVER_WRITERS: Record<string, string> = {
   'lib/data/relational-adapter.ts': 'implements the adapter primitives the repos call',
   'lib/data/adapter.ts': 'injects the adapter; no calls',
   'lib/data/require-adapter.ts': 'resolves the adapter; no calls',
-  'lib/data/client.ts': 'Supabase client + auth session plumbing (sign in/out is deliberately not blocked)',
+  'lib/data/client.ts':
+    'Supabase client + auth session plumbing (sign in/out is deliberately not blocked)',
   'lib/data/reset-local.ts': 'resets THIS device (ADR 0008); deliberately not blocked',
   'stores/theme.ts': 'toggles a CSS class / localStorage on this device',
 };
@@ -93,8 +98,21 @@ const DATA_LAYER_FILES = [
 
 describe('offline write coverage: data layer', () => {
   it('finds the write functions it is meant to guard (the scan itself works)', () => {
-    const writers = DATA_LAYER_FILES.flatMap((file) => functionBodies(file).filter((fn) => WRITE_PRIMITIVE.test(fn.body)).map((fn) => fn.name));
-    for (const expected of ['create', 'update', 'remove', 'uploadReceipt', 'uploadAvatar', 'removeReceipts', 'updateProfile', 'updatePassword']) {
+    const writers = DATA_LAYER_FILES.flatMap((file) =>
+      functionBodies(file)
+        .filter((fn) => WRITE_PRIMITIVE.test(fn.body))
+        .map((fn) => fn.name),
+    );
+    for (const expected of [
+      'create',
+      'update',
+      'remove',
+      'uploadReceipt',
+      'uploadAvatar',
+      'removeReceipts',
+      'updateProfile',
+      'updatePassword',
+    ]) {
       expect(writers, expected).toContain(expected);
     }
   });
@@ -111,10 +129,15 @@ describe('offline write coverage: data layer', () => {
       "export const guardedArrow = async (id: string) => { assertOnline(); await adapter.deleteDocument('x', id); };",
       "export const unguardedArrow = async (id: string) => { await adapter.deleteDocument('x', id); };",
       "export const exprArrow = (id: string) => adapter.updateDocument('x', id, {});",
-      "export const fnExpr = async function (id: string) { await storage.upload(id); };",
+      'export const fnExpr = async function (id: string) { await storage.upload(id); };',
       "export async function lateGuard(id: string) { await read(id); assertOnline(); await adapter.setDocument('x', id, {}); }",
     ].join('\n');
-    expect(unguardedWriters(functionBodiesFromText('synthetic.ts', src)).sort()).toEqual(['exprArrow', 'fnExpr', 'lateGuard', 'unguardedArrow']);
+    expect(unguardedWriters(functionBodiesFromText('synthetic.ts', src)).sort()).toEqual([
+      'exprArrow',
+      'fnExpr',
+      'lateGuard',
+      'unguardedArrow',
+    ]);
   });
 
   it('every excluded file is real and still justified (no stale exemptions)', () => {
@@ -133,11 +156,19 @@ describe('offline write coverage: UI', () => {
   const WRITE_HOOK_IMPORT = new RegExp(`from '@/lib/data/hooks/(${WRITE_HOOKS.join('|')})'`);
 
   it('derives the write hooks from useMutation (the derivation itself works)', () => {
-    expect(WRITE_HOOKS).toEqual(expect.arrayContaining(['useSettleUp', 'useCreateExpense', 'useRemoveFriendship', 'useUpdateFriendshipStatus']));
+    expect(WRITE_HOOKS).toEqual(
+      expect.arrayContaining([
+        'useSettleUp',
+        'useCreateExpense',
+        'useRemoveFriendship',
+        'useUpdateFriendshipStatus',
+      ]),
+    );
     expect(WRITE_HOOKS).not.toContain('useSettlements');
     expect(WRITE_HOOKS).not.toContain('useLiveQuery');
   });
-  const WRITE_CALL = /\b(updateProfile|updatePassword|updateDisplayProfile|uploadAvatar|removeAvatar|uploadReceipt)\(/;
+  const WRITE_CALL =
+    /\b(updateProfile|updatePassword|updateDisplayProfile|uploadAvatar|removeAvatar|uploadReceipt)\(/;
 
   const components = walk(join(SRC, 'components'), isSource);
 
@@ -178,7 +209,10 @@ describe('offline write coverage: UI', () => {
     const offenders = islands
       .filter((file) => {
         const text = readFileSync(file, 'utf8');
-        return /\b(updateProfile|updatePassword)\(/.test(text) && !/\buseCanWrite\b|\bWriteState\b/.test(text);
+        return (
+          /\b(updateProfile|updatePassword)\(/.test(text) &&
+          !/\buseCanWrite\b|\bWriteState\b/.test(text)
+        );
       })
       .map((file) => relative(SRC, file));
     expect(offenders).toEqual([]);

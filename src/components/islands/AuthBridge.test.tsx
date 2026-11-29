@@ -5,7 +5,12 @@ import { describe, expect, it, beforeEach } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
 import type { AuthAdapter, AuthUser, ProfileStore } from '@cyber-eco/types';
 import { vi } from 'vitest';
-import { AuthProvider, createJustSplitProfile, onProfileLoaded, type AuthProfile } from '@/lib/auth-context';
+import {
+  AuthProvider,
+  createJustSplitProfile,
+  onProfileLoaded,
+  type AuthProfile,
+} from '@/lib/auth-context';
 import { $authReady, $profile, $user } from '@/stores/auth';
 const { purgeOtherUsersQueryCache, clearPersistedQueryCache } = vi.hoisted(() => ({
   purgeOtherUsersQueryCache: vi.fn().mockResolvedValue(undefined),
@@ -34,7 +39,13 @@ class MemoryAuthAdapter implements AuthAdapter {
 
   /** Simulates a completed Google sign-in landing on this page. */
   signInWithGoogle(): void {
-    this.user = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
+    this.user = {
+      uid: 'u1',
+      email: 'ana@example.com',
+      displayName: 'Ana',
+      photoURL: null,
+      emailVerified: true,
+    };
     this.listeners.forEach((l) => l(this.user));
   }
 
@@ -137,7 +148,7 @@ describe('AuthBridge (plan B4 test 1)', () => {
     expect($profile.get()).toBeNull();
   });
 
-  it('removes other users\' persisted caches when a user signs in, and wipes everything when the session ends without sign-out', async () => {
+  it("removes other users' persisted caches when a user signs in, and wipes everything when the session ends without sign-out", async () => {
     const adapter = new MemoryAuthAdapter();
     render(
       <AuthProvider
@@ -155,7 +166,9 @@ describe('AuthBridge (plan B4 test 1)', () => {
     await waitFor(() => expect(purgeOtherUsersQueryCache).toHaveBeenCalledWith('u1'));
 
     // Token expired / revoked / storage cleared: the listener reports no user, signOut() never ran.
-    (adapter as unknown as { listeners: Array<(u: AuthUser | null) => void> }).listeners.forEach((l) => l(null));
+    (adapter as unknown as { listeners: Array<(u: AuthUser | null) => void> }).listeners.forEach(
+      (l) => l(null),
+    );
     await waitFor(() => expect(clearPersistedQueryCache).toHaveBeenCalled());
   });
 });

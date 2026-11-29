@@ -5,7 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 const { resetPassword, updatePassword, onPasswordRecovery, recoveryCallbacks } = vi.hoisted(() => {
   const callbacks: Array<() => void> = [];
@@ -85,7 +92,10 @@ describe('ResetPasswordIsland — offline (plan B19c)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     recoveryCallbacks.length = 0;
-    Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, assign: vi.fn() } });
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...window.location, assign: vi.fn() },
+    });
   });
 
   afterEach(() => {

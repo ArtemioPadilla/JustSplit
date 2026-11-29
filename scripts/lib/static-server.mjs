@@ -47,7 +47,8 @@ export const MIME = {
  * (after percent-decoding) never resolves.
  */
 export async function resolveFile(dist, base, urlPath) {
-  const withoutBase = base && urlPath.startsWith(base) ? urlPath.slice(base.length) || '/' : urlPath;
+  const withoutBase =
+    base && urlPath.startsWith(base) ? urlPath.slice(base.length) || '/' : urlPath;
   let decoded;
   try {
     decoded = decodeURIComponent(withoutBase);
@@ -67,7 +68,8 @@ export async function resolveFile(dist, base, urlPath) {
 }
 
 /** The path below the deploy base (what a root-hosted Pages site would see). */
-const belowBase = (base, pathname) => (base && pathname.startsWith(base) ? pathname.slice(base.length) || '/' : pathname);
+const belowBase = (base, pathname) =>
+  base && pathname.startsWith(base) ? pathname.slice(base.length) || '/' : pathname;
 
 /**
  * The canonical URL Pages redirects `pathname` to, or null. Only for a path that
@@ -76,7 +78,8 @@ const belowBase = (base, pathname) => (base && pathname.startsWith(base) ? pathn
 async function canonicalPath(dist, base, pathname) {
   const rel = belowBase(base, pathname);
   let target = null;
-  if (rel === '/index.html' || rel.endsWith('/index.html')) target = rel.slice(0, -'index.html'.length);
+  if (rel === '/index.html' || rel.endsWith('/index.html'))
+    target = rel.slice(0, -'index.html'.length);
   else if (rel.endsWith('.html')) target = rel.slice(0, -'.html'.length);
   else if (!rel.endsWith('/')) {
     const file = await resolveFile(dist, base, pathname);
@@ -87,10 +90,17 @@ async function canonicalPath(dist, base, pathname) {
 }
 
 /** Resolves with the listening `http.Server` on a free 127.0.0.1 port. */
-export function startStaticServer({ dist, base = '', notFoundShell = false, headers = true, redirects = true }) {
+export function startStaticServer({
+  dist,
+  base = '',
+  notFoundShell = false,
+  headers = true,
+  redirects = true,
+}) {
   const shell = join(dist, '404.html');
   const headersPath = join(dist, '_headers');
-  const rules = headers && existsSync(headersPath) ? parseHeadersFile(readFileSync(headersPath, 'utf8')) : [];
+  const rules =
+    headers && existsSync(headersPath) ? parseHeadersFile(readFileSync(headersPath, 'utf8')) : [];
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     const extra = headersFor(rules, belowBase(base, url.pathname));
@@ -108,7 +118,8 @@ export function startStaticServer({ dist, base = '', notFoundShell = false, head
     }
     const file = await resolveFile(dist, base, url.pathname);
     if (!file) {
-      if (notFoundShell && existsSync(shell)) return send(404, MIME['.html'], await readFile(shell));
+      if (notFoundShell && existsSync(shell))
+        return send(404, MIME['.html'], await readFile(shell));
       return send(404, 'text/plain', 'not found');
     }
     return send(200, MIME[extname(file)] ?? 'application/octet-stream', await readFile(file));

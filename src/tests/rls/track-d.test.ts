@@ -23,7 +23,11 @@ const cases = () => [
     row: groupRow(A, [C], {
       extra: {
         kind: 'couple',
-        settings: { defaultSplitType: 'percentage', defaultShares: { [A.id]: 60, [C.id]: 40 }, budget: { amount: 5000, currency: 'MXN', period: 'monthly' } },
+        settings: {
+          defaultSplitType: 'percentage',
+          defaultShares: { [A.id]: 60, [C.id]: 40 },
+          budget: { amount: 5000, currency: 'MXN', period: 'monthly' },
+        },
         concepts: [{ id: 'k1', name: 'Súper', emoji: '🛒' }],
       },
     }),
@@ -53,12 +57,19 @@ describe('Track D overflow keys (no migration needed)', () => {
     const merged = { ...(row.extra as object), ...patch };
     // Group-level overflow keys are admin-only since B21a (guard_expense_groups); A is the group's admin.
     const writer = table === 'expense_groups' ? A : C;
-    const upd = await writer.db.from(table).update({ extra: merged }).eq('id', row.id).select('extra').single();
+    const upd = await writer.db
+      .from(table)
+      .update({ extra: merged })
+      .eq('id', row.id)
+      .select('extra')
+      .single();
     expect(upd.error).toBeNull();
     expect(upd.data!.extra).toEqual(merged);
 
     expect((await B.db.from(table).select('extra').eq('id', row.id)).data).toEqual([]);
-    expect((await B.db.from(table).update({ extra: {} }).eq('id', row.id).select('id')).data).toEqual([]);
+    expect(
+      (await B.db.from(table).update({ extra: {} }).eq('id', row.id).select('id')).data,
+    ).toEqual([]);
   });
 
   // `eventId` left this list in B2d (ADR 0013): it is the `event_id` column

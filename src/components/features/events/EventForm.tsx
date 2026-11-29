@@ -7,7 +7,14 @@ import { UserAvatar } from '@/components/features/profile/UserAvatar';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ErrorState } from '@/components/ui/error-state';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
@@ -46,7 +53,8 @@ function readGroupParam(mode: EventFormProps['mode']): string | undefined {
   return new URLSearchParams(window.location.search).get('group') ?? undefined;
 }
 
-const RETRY_HINT = 'Please try again in a moment. If this keeps happening, you can report it with the "Report an issue" button.';
+const RETRY_HINT =
+  'Please try again in a moment. If this keeps happening, you can report it with the "Report an issue" button.';
 
 function FormSkeleton() {
   // Same width and roughly the same rhythm as the loaded form, so nothing jumps when it arrives.
@@ -112,7 +120,12 @@ export function EventForm({ mode, event }: EventFormProps) {
         title="Something went wrong loading your friends"
         hint={RETRY_HINT}
         action={
-          <Button type="button" onClick={() => friendsQuery.refetch()} disabled={friendsQuery.isRetrying} aria-busy={friendsQuery.isRetrying}>
+          <Button
+            type="button"
+            onClick={() => friendsQuery.refetch()}
+            disabled={friendsQuery.isRetrying}
+            aria-busy={friendsQuery.isRetrying}
+          >
             Retry
           </Button>
         }
@@ -121,7 +134,8 @@ export function EventForm({ mode, event }: EventFormProps) {
   }
   if (friendsNeeded && friendsQuery.data === undefined) return <FormSkeleton />;
 
-  const friendIds = uid && friendsQuery.data ? computeAcceptedFriendIds(friendsQuery.data, uid) : [];
+  const friendIds =
+    uid && friendsQuery.data ? computeAcceptedFriendIds(friendsQuery.data, uid) : [];
   // A group event picks from its group; a group event whose group this member can no longer see can add nobody.
   const poolIds = group ? group.memberIds : mode === 'edit' && event?.groupId ? [] : friendIds;
 
@@ -154,19 +168,34 @@ interface EventFormFieldsProps {
   groupIgnored: boolean;
 }
 
-function EventFormFields({ mode, event, uid, poolIds, friendIds, group, groupHidden, groupIgnored }: EventFormFieldsProps) {
+function EventFormFields({
+  mode,
+  event,
+  uid,
+  poolIds,
+  friendIds,
+  group,
+  groupHidden,
+  groupIgnored,
+}: EventFormFieldsProps) {
   const user = useStore($user);
   const profile = useStore($profile);
   const preferredCurrency = useStore($preferredCurrency);
 
   const candidateIds = React.useMemo(
-    () => eventCandidateIds({ uid, poolIds, existingMemberIds: mode === 'edit' ? event?.memberIds : undefined }),
+    () =>
+      eventCandidateIds({
+        uid,
+        poolIds,
+        existingMemberIds: mode === 'edit' ? event?.memberIds : undefined,
+      }),
     [uid, poolIds, mode, event?.memberIds],
   );
   const profilesQuery = useProfiles(candidateIds);
   const profileById = React.useMemo(() => {
     const map: Record<string, { name: string | null; avatarUrl: string | null }> = {};
-    for (const row of profilesQuery.data ?? []) map[row.id] = { name: row.name, avatarUrl: row.avatarUrl };
+    for (const row of profilesQuery.data ?? [])
+      map[row.id] = { name: row.name, avatarUrl: row.avatarUrl };
     return map;
   }, [profilesQuery.data]);
   const nameOf = (id: string): string => {
@@ -221,7 +250,11 @@ function EventFormFields({ mode, event, uid, poolIds, friendIds, group, groupHid
       acceptedFriendIds: friendIds,
       groupMemberIds: group ? group.memberIds : undefined,
     });
-    setInvariantError(violates ? "Something about who's on this event changed. Please review the participants and try again." : null);
+    setInvariantError(
+      violates
+        ? "Something about who's on this event changed. Please review the participants and try again."
+        : null,
+    );
     return violates;
   }
 
@@ -279,10 +312,15 @@ function EventFormFields({ mode, event, uid, poolIds, friendIds, group, groupHid
       >
         {/* Not an <h1> on purpose: the mounting island/route view owns the page's ONE <h1>, sr-only and
             OUTSIDE the auth-gated subtree, so axe's `page-has-heading-one` passes in every auth state. */}
-        <p className="font-display text-2xl font-semibold text-foreground">{mode === 'create' ? 'New event' : 'Edit event'}</p>
+        <p className="font-display text-2xl font-semibold text-foreground">
+          {mode === 'create' ? 'New event' : 'Edit event'}
+        </p>
 
         {groupIgnored && (
-          <p role="status" className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-muted-foreground">
+          <p
+            role="status"
+            className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-muted-foreground"
+          >
             We couldn&apos;t find that group — showing your friends instead.
           </p>
         )}
@@ -299,7 +337,12 @@ function EventFormFields({ mode, event, uid, poolIds, friendIds, group, groupHid
             <FormItem>
               <FormLabel htmlFor="event-form-name">Event name</FormLabel>
               <FormControl>
-                <Input id="event-form-name" placeholder="e.g., Trip to Paris" autoComplete="off" {...field} />
+                <Input
+                  id="event-form-name"
+                  placeholder="e.g., Trip to Paris"
+                  autoComplete="off"
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -313,7 +356,12 @@ function EventFormFields({ mode, event, uid, poolIds, friendIds, group, groupHid
             <FormItem>
               <FormLabel htmlFor="event-form-description">Description (optional)</FormLabel>
               <FormControl>
-                <Textarea id="event-form-description" rows={3} placeholder="Add any details about the event" {...field} />
+                <Textarea
+                  id="event-form-description"
+                  rows={3}
+                  placeholder="Add any details about the event"
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -343,7 +391,12 @@ function EventFormFields({ mode, event, uid, poolIds, friendIds, group, groupHid
               <FormItem>
                 <FormLabel htmlFor="event-form-end-date">End date (optional)</FormLabel>
                 <FormControl>
-                  <Input id="event-form-end-date" type="date" min={startDate || undefined} {...field} />
+                  <Input
+                    id="event-form-end-date"
+                    type="date"
+                    min={startDate || undefined}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -357,9 +410,16 @@ function EventFormFields({ mode, event, uid, poolIds, friendIds, group, groupHid
           render={({ field }) => (
             <FormItem>
               <FormControl>
-                <CurrencySelector id="event-form-currency" label="Currency" value={field.value} onChange={field.onChange} />
+                <CurrencySelector
+                  id="event-form-currency"
+                  label="Currency"
+                  value={field.value}
+                  onChange={field.onChange}
+                />
               </FormControl>
-              <p className="text-xs text-muted-foreground">Used as the default when viewing this event&apos;s totals.</p>
+              <p className="text-xs text-muted-foreground">
+                Used as the default when viewing this event&apos;s totals.
+              </p>
               <FormMessage />
             </FormItem>
           )}
@@ -373,7 +433,8 @@ function EventFormFields({ mode, event, uid, poolIds, friendIds, group, groupHid
               : groupHidden
                 ? 'You can’t add people to this event because you’re no longer in its group.'
                 : 'Pick from your accepted friends. You’re always part of the event.'}
-            {mode === 'edit' && ' People you remove stop seeing this event’s expenses, except any expense that names them.'}
+            {mode === 'edit' &&
+              ' People you remove stop seeing this event’s expenses, except any expense that names them.'}
           </p>
           {candidateIds.map((id) => {
             const isMe = id === uid;
@@ -382,7 +443,10 @@ function EventFormFields({ mode, event, uid, poolIds, friendIds, group, groupHid
             return (
               <label
                 key={id}
-                className={cn('flex items-center gap-2 text-sm text-foreground', isMe ? 'cursor-default' : 'cursor-pointer')}
+                className={cn(
+                  'flex items-center gap-2 text-sm text-foreground',
+                  isMe ? 'cursor-default' : 'cursor-pointer',
+                )}
               >
                 <Checkbox
                   checked={isMe || memberIds.includes(id)}
@@ -390,14 +454,20 @@ function EventFormFields({ mode, event, uid, poolIds, friendIds, group, groupHid
                   onCheckedChange={(checked) => toggle(id, checked === true)}
                   aria-label={label}
                 />
-                <UserAvatar src={profileById[id]?.avatarUrl} name={name} alt="" className="size-6" />
+                <UserAvatar
+                  src={profileById[id]?.avatarUrl}
+                  name={name}
+                  alt=""
+                  className="size-6"
+                />
                 {label}
               </label>
             );
           })}
           {nobodyToAdd && (
             <p className="text-sm text-muted-foreground">
-              No friends to add yet. You can still create the event and add people later from Edit, or{' '}
+              No friends to add yet. You can still create the event and add people later from Edit,
+              or{' '}
               <a href={withBase('/friends')} className="underline underline-offset-2">
                 add a friend
               </a>{' '}
@@ -420,7 +490,13 @@ function EventFormFields({ mode, event, uid, poolIds, friendIds, group, groupHid
         <OfflineWriteNotice write={write} />
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={pending} aria-busy={pending} {...write.blocked}>
-            {pending ? (mode === 'create' ? 'Creating…' : 'Saving…') : mode === 'create' ? 'Create event' : 'Save changes'}
+            {pending
+              ? mode === 'create'
+                ? 'Creating…'
+                : 'Saving…'
+              : mode === 'create'
+                ? 'Create event'
+                : 'Save changes'}
           </Button>
           <a href={cancelHref} className={cn(buttonVariants({ variant: 'ghost' }))}>
             Cancel

@@ -16,11 +16,17 @@ import { render, screen } from '@testing-library/react';
  * `mounted-island-error-boundary.test.ts` also asserts this, generically,
  * for every mounted island file).
  */
-vi.mock('./AuthIsland', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock('./AuthGate', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+vi.mock('./AuthIsland', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock('./AuthGate', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 
 const { ExpenseForm } = vi.hoisted(() => ({
-  ExpenseForm: vi.fn(({ mode }: { mode: string }) => <div data-testid="expense-form" data-mode={mode} />),
+  ExpenseForm: vi.fn(({ mode }: { mode: string }) => (
+    <div data-testid="expense-form" data-mode={mode} />
+  )),
 }));
 vi.mock('@/components/features/expenses/ExpenseForm', () => ({ ExpenseForm }));
 

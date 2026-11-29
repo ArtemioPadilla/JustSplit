@@ -34,7 +34,11 @@ Alert.displayName = 'Alert';
 // violations on pages whose surrounding structure never reaches an <h4>.
 const AlertTitle = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('mb-1 font-medium leading-none tracking-tight', className)} {...props} />
+    <div
+      ref={ref}
+      className={cn('mb-1 font-medium leading-none tracking-tight', className)}
+      {...props}
+    />
   ),
 );
 AlertTitle.displayName = 'AlertTitle';

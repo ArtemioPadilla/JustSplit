@@ -57,19 +57,33 @@ describe('validateSplit messages', () => {
     expect(v.message).toBe('0.01% left to assign');
   });
   it('names the expense currency instead of a hard-coded dollar sign', () => {
-    expect(validateSplit('exact', 10, ['a', 'b'], { a: 2, b: 3 }, 'EUR').message).toBe('EUR 5.00 left to assign');
-    expect(validateSplit('exact', 10, ['a', 'b'], { a: 8, b: 5 }, 'MXN').message).toBe('MXN 3.00 over the total');
-    expect(validateSplit('exact', 10, ['a', 'b'], { a: 2, b: 3 }, 'JPY').message).toBe('JPY 5 left to assign');
+    expect(validateSplit('exact', 10, ['a', 'b'], { a: 2, b: 3 }, 'EUR').message).toBe(
+      'EUR 5.00 left to assign',
+    );
+    expect(validateSplit('exact', 10, ['a', 'b'], { a: 8, b: 5 }, 'MXN').message).toBe(
+      'MXN 3.00 over the total',
+    );
+    expect(validateSplit('exact', 10, ['a', 'b'], { a: 2, b: 3 }, 'JPY').message).toBe(
+      'JPY 5 left to assign',
+    );
   });
 });
 
 describe('materializeSplits honours the currency minor unit', () => {
   it('splits JPY into whole yen, remainder on the payer', () => {
-    const splits = materializeSplits(100, { splitType: 'equal', participantIds: ['a', 'b', 'c'], payerId: 'a' }, 'JPY');
+    const splits = materializeSplits(
+      100,
+      { splitType: 'equal', participantIds: ['a', 'b', 'c'], payerId: 'a' },
+      'JPY',
+    );
     expect(splits.map((s) => s.amount)).toEqual([34, 33, 33]);
   });
   it('keeps two decimals for USD', () => {
-    const splits = materializeSplits(100, { splitType: 'equal', participantIds: ['a', 'b', 'c'], payerId: 'a' }, 'USD');
+    const splits = materializeSplits(
+      100,
+      { splitType: 'equal', participantIds: ['a', 'b', 'c'], payerId: 'a' },
+      'USD',
+    );
     expect(splits.map((s) => s.amount)).toEqual([33.34, 33.33, 33.33]);
   });
 });

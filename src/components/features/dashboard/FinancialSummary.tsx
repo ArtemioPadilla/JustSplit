@@ -21,7 +21,12 @@ export interface FinancialSummaryProps {
  * `avgPerDay`) was fed a hardcoded default by `page.tsx` and never reflected
  * real state (spec §6), so it is not ported.
  */
-export function FinancialSummary({ netBalance, totalSpent, openBalanceCount, currency }: FinancialSummaryProps) {
+export function FinancialSummary({
+  netBalance,
+  totalSpent,
+  openBalanceCount,
+  currency,
+}: FinancialSummaryProps) {
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -35,16 +40,23 @@ export function FinancialSummary({ netBalance, totalSpent, openBalanceCount, cur
           ) : (
             <>
               <p className="text-3xl font-semibold text-foreground">
-                {netBalance > 0 ? `You are owed ${formatCurrency(netBalance, currency)}` : `You owe ${formatCurrency(-netBalance, currency)}`}
+                {netBalance > 0
+                  ? `You are owed ${formatCurrency(netBalance, currency)}`
+                  : `You owe ${formatCurrency(-netBalance, currency)}`}
               </p>
-              <a href={withBase('/settlements/')} className="text-sm font-medium text-primary underline underline-offset-4">
+              <a
+                href={withBase('/settlements/')}
+                className="text-sm font-medium text-primary underline underline-offset-4"
+              >
                 Settle up
               </a>
             </>
           )}
         </div>
         <div>
-          <p className="text-2xl font-semibold text-foreground">{formatCurrency(totalSpent, currency)}</p>
+          <p className="text-2xl font-semibold text-foreground">
+            {formatCurrency(totalSpent, currency)}
+          </p>
           <p className="text-sm text-muted-foreground">Total of expenses you are in</p>
         </div>
         <div>
@@ -57,7 +69,9 @@ export function FinancialSummary({ netBalance, totalSpent, openBalanceCount, cur
           ) : (
             <>
               <p className="text-2xl font-semibold text-foreground">{openBalanceCount}</p>
-              <p className="text-sm text-muted-foreground">{openBalanceCount === 1 ? 'Person' : 'People'} to settle up with</p>
+              <p className="text-sm text-muted-foreground">
+                {openBalanceCount === 1 ? 'Person' : 'People'} to settle up with
+              </p>
             </>
           )}
         </div>

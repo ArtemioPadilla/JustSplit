@@ -22,7 +22,9 @@ describe('find_profile_by_email', () => {
   });
 
   it('finds a confirmed user by exact email, case-insensitively', async () => {
-    const { data, error } = await B.db.rpc('find_profile_by_email', { p_email: A.email.toUpperCase() });
+    const { data, error } = await B.db.rpc('find_profile_by_email', {
+      p_email: A.email.toUpperCase(),
+    });
     expect(error).toBeNull();
     expect(data).toEqual([{ id: A.id, name: 'A', avatarUrl: null }]);
   });

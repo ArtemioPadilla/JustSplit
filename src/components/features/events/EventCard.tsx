@@ -45,12 +45,24 @@ function dateRange(event: Event): string {
  * disclosure and the link to the detail page. Purely presentational — the
  * island owns the data, the display currency and the rates.
  */
-export function EventCard({ event, expenses, settlements, names, avatars, displayCurrency, convert, ready }: EventCardProps) {
+export function EventCard({
+  event,
+  expenses,
+  settlements,
+  names,
+  avatars,
+  displayCurrency,
+  convert,
+  ready,
+}: EventCardProps) {
   const [showParticipants, setShowParticipants] = React.useState(false);
   const headingId = React.useId();
   const participantsId = React.useId();
 
-  const stats = React.useMemo(() => eventStats(expenses, settlements, convert), [expenses, settlements, convert]);
+  const stats = React.useMemo(
+    () => eventStats(expenses, settlements, convert),
+    [expenses, settlements, convert],
+  );
   const progressPercent = settlementProgressPercent(stats);
   const money = (amount: number) => `${displayCurrency} ${amount.toFixed(2)}`;
   const participantCount = event.memberIds.length;
@@ -70,7 +82,10 @@ export function EventCard({ event, expenses, settlements, names, avatars, displa
   );
 
   return (
-    <article aria-labelledby={headingId} className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
+    <article
+      aria-labelledby={headingId}
+      className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id={headingId} className="font-display text-xl font-semibold text-foreground">
           <a href={withBase(`/events/${event.id}`)} className="underline-offset-2 hover:underline">
@@ -100,7 +115,9 @@ export function EventCard({ event, expenses, settlements, names, avatars, displa
       <dl className="grid grid-cols-3 gap-4 text-sm">
         <div>
           <dt className="text-muted-foreground">Total</dt>
-          <dd className="font-semibold text-foreground">{ready ? money(stats.total) : <Skeleton className="h-5 w-24" />}</dd>
+          <dd className="font-semibold text-foreground">
+            {ready ? money(stats.total) : <Skeleton className="h-5 w-24" />}
+          </dd>
         </div>
         <div>
           <dt className="text-muted-foreground">Participants</dt>
@@ -110,7 +127,9 @@ export function EventCard({ event, expenses, settlements, names, avatars, displa
         </div>
         <div>
           <dt className="text-muted-foreground">Still owed</dt>
-          <dd className="font-semibold text-foreground">{ready ? money(stats.outstanding) : <Skeleton className="h-5 w-24" />}</dd>
+          <dd className="font-semibold text-foreground">
+            {ready ? money(stats.outstanding) : <Skeleton className="h-5 w-24" />}
+          </dd>
         </div>
       </dl>
 
@@ -119,10 +138,20 @@ export function EventCard({ event, expenses, settlements, names, avatars, displa
           <span className="text-muted-foreground">Settlement progress</span>
           {/* Not 0% and not 100% when there is nothing to settle: that would claim something happened. */}
           <span className="text-foreground">
-            {!ready ? <Skeleton className="h-4 w-20" /> : progressPercent === null ? 'Nothing to settle' : progressPercent === 100 ? 'Settled up' : `${progressPercent}% settled`}
+            {!ready ? (
+              <Skeleton className="h-4 w-20" />
+            ) : progressPercent === null ? (
+              'Nothing to settle'
+            ) : progressPercent === 100 ? (
+              'Settled up'
+            ) : (
+              `${progressPercent}% settled`
+            )}
           </span>
         </div>
-        {ready && progressPercent !== null && <ProgressBar value={progressPercent} label="Settlement progress" />}
+        {ready && progressPercent !== null && (
+          <ProgressBar value={progressPercent} label="Settlement progress" />
+        )}
       </div>
 
       <div className="flex flex-col gap-2">
@@ -149,7 +178,10 @@ export function EventCard({ event, expenses, settlements, names, avatars, displa
         </ul>
       </div>
 
-      <a href={withBase(`/events/${event.id}`)} className={cn(buttonVariants({ variant: 'outline' }), 'self-start')}>
+      <a
+        href={withBase(`/events/${event.id}`)}
+        className={cn(buttonVariants({ variant: 'outline' }), 'self-start')}
+      >
         View details
         <span className="sr-only"> for {event.name}</span>
       </a>

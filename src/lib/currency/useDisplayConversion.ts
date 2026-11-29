@@ -54,7 +54,10 @@ interface ResolvedRates {
   unavailable: string[];
 }
 
-export function useDisplayConversion(currencies: string[], targetOverride?: string): DisplayConversion {
+export function useDisplayConversion(
+  currencies: string[],
+  targetOverride?: string,
+): DisplayConversion {
   const preferredCurrency = useStore($preferredCurrency);
   const target = targetOverride ?? preferredCurrency;
   const [resolved, setResolved] = React.useState<ResolvedRates | null>(null);
@@ -68,7 +71,10 @@ export function useDisplayConversion(currencies: string[], targetOverride?: stri
   const currenciesKey = currencies.join(',');
 
   const distinct = React.useMemo(
-    () => Array.from(new Set(currencies)).filter((code) => code !== target).sort(),
+    () =>
+      Array.from(new Set(currencies))
+        .filter((code) => code !== target)
+        .sort(),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- currenciesKey is currencies' real identity
     [currenciesKey, target],
   );
@@ -103,7 +109,10 @@ export function useDisplayConversion(currencies: string[], targetOverride?: stri
       }),
     ).then((entries) => {
       if (cancelled) return;
-      const found = entries.filter((entry): entry is readonly [string, { rate: number; isFallback: boolean }] => entry[1] !== null);
+      const found = entries.filter(
+        (entry): entry is readonly [string, { rate: number; isFallback: boolean }] =>
+          entry[1] !== null,
+      );
       setResolved({
         key: currentKey,
         rates: Object.fromEntries(found),
@@ -121,7 +130,10 @@ export function useDisplayConversion(currencies: string[], targetOverride?: stri
   const ready = resolved?.key === currentKey;
   // Memoized (not a bare ternary): an inline `{}` fallback would get a new
   // identity every render while `!ready`, defeating the `useCallback` below.
-  const emptyRates = React.useMemo<Record<string, { rate: number; isFallback: boolean }>>(() => ({}), []);
+  const emptyRates = React.useMemo<Record<string, { rate: number; isFallback: boolean }>>(
+    () => ({}),
+    [],
+  );
   const emptyUnavailable = React.useMemo<string[]>(() => [], []);
   const rates = ready ? resolved!.rates : emptyRates;
 

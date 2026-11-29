@@ -10,7 +10,10 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CurrencySelector, useWarmCurrencyCombobox } from '@/components/features/currency/CurrencySelector';
+import {
+  CurrencySelector,
+  useWarmCurrencyCombobox,
+} from '@/components/features/currency/CurrencySelector';
 import { ExportCsvButton } from '@/components/features/export/ExportCsvButton';
 import { parseCalendarDate } from '@/domain/dates';
 import { isLegacySettled } from '@/domain/ledger';
@@ -56,7 +59,9 @@ export default function ExpenseListIsland() {
   return (
     <PageContainer>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Expenses</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+          Expenses
+        </h1>
         <AddExpenseLink />
       </div>
       <ErrorBoundary name="ExpenseListIsland">
@@ -103,7 +108,9 @@ function ExpenseListContent() {
   // only feeds the stale notice. `isError` from the live hooks already means "failed AND nothing cached".
   const isError = Boolean(expensesQuery.isError || eventsQuery.isError);
   const isStale = Boolean(expensesQuery.isStale || eventsQuery.isStale || profilesQuery.isError);
-  const isRetrying = Boolean(expensesQuery.isRetrying || eventsQuery.isRetrying || profilesQuery.isFetching);
+  const isRetrying = Boolean(
+    expensesQuery.isRetrying || eventsQuery.isRetrying || profilesQuery.isFetching,
+  );
   function handleRetry() {
     expensesQuery.refetch();
     eventsQuery.refetch();
@@ -133,8 +140,14 @@ function ExpenseListContent() {
     [userNames, events, convert, displayCurrency, showStatus],
   );
 
-  const csvUsers = React.useMemo(() => Object.entries(userNames).map(([id, name]) => ({ id, name })), [userNames]);
-  const csvEvents = React.useMemo(() => events.map((event) => ({ id: event.id, name: event.name })), [events]);
+  const csvUsers = React.useMemo(
+    () => Object.entries(userNames).map(([id, name]) => ({ id, name })),
+    [userNames],
+  );
+  const csvEvents = React.useMemo(
+    () => events.map((event) => ({ id: event.id, name: event.name })),
+    [events],
+  );
   const csvFilename = selectedEvent ? `${selectedEvent.name}-expenses.csv` : 'all-expenses.csv';
 
   if (isError) {
@@ -170,9 +183,17 @@ function ExpenseListContent() {
       {isStale && <StaleDataNotice />}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-wrap items-end gap-4">
-          <CurrencySelector value={displayCurrency} onChange={setDisplayCurrency} label="Display currency" id="expense-list-currency" />
+          <CurrencySelector
+            value={displayCurrency}
+            onChange={setDisplayCurrency}
+            label="Display currency"
+            id="expense-list-currency"
+          />
           <div className="flex flex-col gap-1">
-            <label htmlFor="expense-list-event-filter" className="text-sm font-medium text-foreground">
+            <label
+              htmlFor="expense-list-event-filter"
+              className="text-sm font-medium text-foreground"
+            >
               Filter by event
             </label>
             <select
@@ -191,17 +212,32 @@ function ExpenseListContent() {
             </select>
           </div>
         </div>
-        <ExportCsvButton expenses={filteredExpenses} users={csvUsers} events={csvEvents} filename={csvFilename} />
+        <ExportCsvButton
+          expenses={filteredExpenses}
+          users={csvUsers}
+          events={csvEvents}
+          filename={csvFilename}
+        />
       </div>
 
-      {approximate && <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>}
+      {approximate && (
+        <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>
+      )}
 
       {!ready ? (
         <Skeleton className="h-64 w-full" aria-label="Loading" />
       ) : filteredExpenses.length === 0 ? (
-        <EmptyState title="No expenses match this filter" description="Try a different event filter." />
+        <EmptyState
+          title="No expenses match this filter"
+          description="Try a different event filter."
+        />
       ) : (
-        <DataTable columns={columns} data={filteredExpenses} syncToUrl={{ key: 'expenses' }} getRowId={(row) => row.id} />
+        <DataTable
+          columns={columns}
+          data={filteredExpenses}
+          syncToUrl={{ key: 'expenses' }}
+          getRowId={(row) => row.id}
+        />
       )}
     </div>
   );
@@ -215,14 +251,23 @@ interface BuildColumnsArgs {
   showStatus: boolean;
 }
 
-function buildColumns({ names: userNames, events, convert, displayCurrency, showStatus }: BuildColumnsArgs): ColumnDef<Expense>[] {
+function buildColumns({
+  names: userNames,
+  events,
+  convert,
+  displayCurrency,
+  showStatus,
+}: BuildColumnsArgs): ColumnDef<Expense>[] {
   const columns: ColumnDef<Expense>[] = [
     {
       id: 'description',
       accessorKey: 'description',
       header: 'Description',
       cell: ({ row }) => (
-        <a href={withBase(`/expenses/${row.original.id}`)} className="underline underline-offset-2 wrap-anywhere">
+        <a
+          href={withBase(`/expenses/${row.original.id}`)}
+          className="underline underline-offset-2 wrap-anywhere"
+        >
           {row.original.description}
         </a>
       ),

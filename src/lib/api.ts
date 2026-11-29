@@ -17,9 +17,7 @@
  */
 
 /** Trimmed, trailing-slash-free API origin, or '' when no backend is wired. */
-export const apiBase: string = (
-  (import.meta.env.PUBLIC_API_BASE as string | undefined) ?? ''
-)
+export const apiBase: string = ((import.meta.env.PUBLIC_API_BASE as string | undefined) ?? '')
   .trim()
   .replace(/\/+$/, '');
 

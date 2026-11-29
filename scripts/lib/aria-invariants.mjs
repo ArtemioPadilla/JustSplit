@@ -88,23 +88,34 @@ export function checkAriaInvariants(tree, { focus = null } = {}) {
 
   const mains = nodes.filter(({ node }) => node.role === 'main');
   if (mains.length < minimum || mains.length > 1) {
-    fail('one-main', `${mains.length} main landmarks (expected ${modalOpen ? 'at most one while a dialog is open' : 'exactly one'})`);
+    fail(
+      'one-main',
+      `${mains.length} main landmarks (expected ${modalOpen ? 'at most one while a dialog is open' : 'exactly one'})`,
+    );
   }
 
   const h1s = nodes.filter(({ node }) => node.role === 'heading' && node.level === 1);
   if (h1s.length < minimum || h1s.length > 1) {
     const which = h1s.map(({ node }) => `"${(node.name ?? '').trim()}"`).join(', ');
-    fail('one-h1', `${h1s.length} level-1 headings (expected ${modalOpen ? 'at most one while a dialog is open' : 'exactly one'})${which ? `: ${which}` : ''}`);
+    fail(
+      'one-h1',
+      `${h1s.length} level-1 headings (expected ${modalOpen ? 'at most one while a dialog is open' : 'exactly one'})${which ? `: ${which}` : ''}`,
+    );
   }
 
   for (const { node, path } of nodes) {
-    if (NAMED_ROLES.has(node.role) && !hasName(node)) fail('named-controls', `${node.role} has no accessible name (${path})`);
+    if (NAMED_ROLES.has(node.role) && !hasName(node))
+      fail('named-controls', `${node.role} has no accessible name (${path})`);
   }
 
   const navigations = nodes.filter(({ node }) => node.role === 'navigation');
   if (navigations.length > 1) {
     for (const { path, node } of navigations) {
-      if (!hasName(node)) fail('distinct-navigation', `navigation has no label while the page has ${navigations.length} (${path}): give each a distinct label`);
+      if (!hasName(node))
+        fail(
+          'distinct-navigation',
+          `navigation has no label while the page has ${navigations.length} (${path}): give each a distinct label`,
+        );
     }
     const seen = new Map();
     for (const { node } of navigations) {
@@ -113,16 +124,24 @@ export function checkAriaInvariants(tree, { focus = null } = {}) {
       seen.set(name, (seen.get(name) ?? 0) + 1);
     }
     for (const [name, count] of seen) {
-      if (count > 1) fail('distinct-navigation', `${count} navigation landmarks share the label "${name}": give each a distinct label`);
+      if (count > 1)
+        fail(
+          'distinct-navigation',
+          `${count} navigation landmarks share the label "${name}": give each a distinct label`,
+        );
     }
   }
 
   for (const { node, path } of nodes) {
-    if (DIALOG_ROLES.has(node.role) && !hasName(node)) fail('named-dialogs', `${node.role} has no accessible name (${path})`);
+    if (DIALOG_ROLES.has(node.role) && !hasName(node))
+      fail('named-dialogs', `${node.role} has no accessible name (${path})`);
   }
 
   if (focus && focus.hiddenBy) {
-    fail('focus-visible-to-at', `focus is on ${focus.description}, inside ${focus.hiddenBy}: assistive technology cannot reach what has focus`);
+    fail(
+      'focus-visible-to-at',
+      `focus is on ${focus.description}, inside ${focus.hiddenBy}: assistive technology cannot reach what has focus`,
+    );
   }
 
   return violations;
@@ -167,8 +186,10 @@ export function readFocusFacts(win = window) {
   const description = `${el.getAttribute('role') || el.localName}${name ? ` "${name}"` : ''}`;
 
   for (let node = el; node; node = node.parentElement) {
-    if (node.getAttribute('aria-hidden') === 'true') return { description, hiddenBy: `${describeElement(node)}[aria-hidden="true"]` };
-    if (node.hasAttribute('inert')) return { description, hiddenBy: `${describeElement(node)}[inert]` };
+    if (node.getAttribute('aria-hidden') === 'true')
+      return { description, hiddenBy: `${describeElement(node)}[aria-hidden="true"]` };
+    if (node.hasAttribute('inert'))
+      return { description, hiddenBy: `${describeElement(node)}[inert]` };
   }
   return { description, hiddenBy: null };
 }

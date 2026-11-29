@@ -68,17 +68,21 @@ function signIn(uid: string) {
 
 describe('repos.expenses.remove', () => {
   it('calls removeReceipts(id) before deleting the row, for the creator', async () => {
-    const created = await expenses.create(base({ createdBy: 'u1', paidBy: 'u1', memberIds: ['u1'] }));
+    const created = await expenses.create(
+      base({ createdBy: 'u1', paidBy: 'u1', memberIds: ['u1'] }),
+    );
     signIn('u1');
     const calls: string[] = [];
     removeReceipts.mockImplementation(async (id: string) => {
       expect(id).toBe(created.id);
       calls.push('removeReceipts');
     });
-    const deleteSpy = vi.spyOn(storageAdapter!, 'deleteDocument').mockImplementation(async (_collection, docId) => {
-      calls.push('deleteDocument');
-      return { id: docId, success: true };
-    });
+    const deleteSpy = vi
+      .spyOn(storageAdapter!, 'deleteDocument')
+      .mockImplementation(async (_collection, docId) => {
+        calls.push('deleteDocument');
+        return { id: docId, success: true };
+      });
 
     await expenses.remove(created.id);
 
@@ -88,17 +92,24 @@ describe('repos.expenses.remove', () => {
 
   it('the payer (not the creator) may also delete, in the same order', async () => {
     const created = await expenses.create(
-      base({ createdBy: 'u1', paidBy: 'u2', memberIds: ['u1', 'u2'], splits: [{ userId: 'u1', amount: 100 }] }),
+      base({
+        createdBy: 'u1',
+        paidBy: 'u2',
+        memberIds: ['u1', 'u2'],
+        splits: [{ userId: 'u1', amount: 100 }],
+      }),
     );
     signIn('u2');
     const calls: string[] = [];
     removeReceipts.mockImplementation(async () => {
       calls.push('removeReceipts');
     });
-    const deleteSpy = vi.spyOn(storageAdapter!, 'deleteDocument').mockImplementation(async (_collection, docId) => {
-      calls.push('deleteDocument');
-      return { id: docId, success: true };
-    });
+    const deleteSpy = vi
+      .spyOn(storageAdapter!, 'deleteDocument')
+      .mockImplementation(async (_collection, docId) => {
+        calls.push('deleteDocument');
+        return { id: docId, success: true };
+      });
 
     await expenses.remove(created.id);
 
@@ -107,7 +118,9 @@ describe('repos.expenses.remove', () => {
   });
 
   it('stops the row delete when removeReceipts fails, so objects are never orphaned unreachable', async () => {
-    const created = await expenses.create(base({ createdBy: 'u1', paidBy: 'u1', memberIds: ['u1'] }));
+    const created = await expenses.create(
+      base({ createdBy: 'u1', paidBy: 'u1', memberIds: ['u1'] }),
+    );
     signIn('u1');
     removeReceipts.mockRejectedValue(new Error('storage down'));
     const deleteSpy = vi.spyOn(storageAdapter!, 'deleteDocument');
@@ -122,12 +135,19 @@ describe('repos.expenses.remove', () => {
 
   it('a member who is neither creator nor payer never touches storage, and gets a typed error', async () => {
     const created = await expenses.create(
-      base({ createdBy: 'u1', paidBy: 'u1', memberIds: ['u1', 'u3'], splits: [{ userId: 'u1', amount: 100 }] }),
+      base({
+        createdBy: 'u1',
+        paidBy: 'u1',
+        memberIds: ['u1', 'u3'],
+        splits: [{ userId: 'u1', amount: 100 }],
+      }),
     );
     signIn('u3');
     const deleteSpy = vi.spyOn(storageAdapter!, 'deleteDocument');
 
-    await expect(expenses.remove(created.id)).rejects.toMatchObject({ name: 'ExpenseDeleteNotAllowedError' });
+    await expect(expenses.remove(created.id)).rejects.toMatchObject({
+      name: 'ExpenseDeleteNotAllowedError',
+    });
 
     expect(removeReceipts).not.toHaveBeenCalled();
     expect(deleteSpy).not.toHaveBeenCalled();
@@ -139,7 +159,9 @@ describe('repos.expenses.remove', () => {
     signIn('u1');
     const deleteSpy = vi.spyOn(storageAdapter!, 'deleteDocument');
 
-    await expect(expenses.remove('does-not-exist')).rejects.toMatchObject({ name: 'ExpenseNotFoundError' });
+    await expect(expenses.remove('does-not-exist')).rejects.toMatchObject({
+      name: 'ExpenseNotFoundError',
+    });
 
     expect(removeReceipts).not.toHaveBeenCalled();
     expect(deleteSpy).not.toHaveBeenCalled();

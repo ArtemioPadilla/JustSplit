@@ -77,7 +77,7 @@ describe('Toaster topology — one shared manager across independent React roots
     expect(await screen.findByText('Fired before any Toaster mounted')).toBeInTheDocument();
   });
 
-  it('a destructive-variant toast (notifyError\'s data.variant) renders with destructive styling', async () => {
+  it("a destructive-variant toast (notifyError's data.variant) renders with destructive styling", async () => {
     act(() => {
       rootB.render(<Toaster />);
     });

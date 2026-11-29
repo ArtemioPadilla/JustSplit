@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import UpdateToast from '@/components/islands/UpdateToast';
 import { $needsRefresh, $updatedInOtherTab, activateUpdate } from '@/stores/install';
 
-const registerOptions = vi.hoisted(() => ({ current: null as null | { onNeedReload?: () => void; onNeedRefresh?: () => void } }));
+const registerOptions = vi.hoisted(() => ({
+  current: null as null | { onNeedReload?: () => void; onNeedRefresh?: () => void },
+}));
 const updateSW = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock('virtual:pwa-register', () => ({
   registerSW: (opts: { onNeedReload?: () => void; onNeedRefresh?: () => void }) => {
@@ -27,7 +29,10 @@ describe('service worker update across tabs (B21e)', () => {
     updateSW.mockClear();
     $needsRefresh.set(false);
     $updatedInOtherTab.set(false);
-    Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, reload } });
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...window.location, reload },
+    });
     initPwaRegister();
   });
   afterEach(() => cleanup());

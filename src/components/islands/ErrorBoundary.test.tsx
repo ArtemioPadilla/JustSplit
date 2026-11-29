@@ -29,13 +29,17 @@ describe('ErrorBoundary default fallback (B21e)', () => {
   });
 
   it('a failed chunk shows "app was updated" copy with a Reload button, not the raw error', () => {
-    shouldThrow = new TypeError('Failed to fetch dynamically imported module: http://x/_astro/ExpenseDetailView.js');
+    shouldThrow = new TypeError(
+      'Failed to fetch dynamically imported module: http://x/_astro/ExpenseDetailView.js',
+    );
     render(
       <ErrorBoundary name="Route">
         <Bomb />
       </ErrorBoundary>,
     );
-    expect(screen.getByRole('alert')).toHaveTextContent(/app was updated or the connection dropped/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /app was updated or the connection dropped/i,
+    );
     expect(screen.getByRole('button', { name: /reload/i })).toBeInTheDocument();
     expect(screen.getByRole('alert')).not.toHaveTextContent(/dynamically imported/i);
   });

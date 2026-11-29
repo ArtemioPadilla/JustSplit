@@ -1,4 +1,5 @@
 ![JustSplit](./design/brand/logo.png)
+
 > **Fair expense splitting, made simple.** Track, divide, and settle shared expenses effortlessly — for trips, events, or daily life.
 
 ## About JustSplit
@@ -21,11 +22,12 @@ Designed for quick deployments on static hosting platforms (production runs on C
 
 ## Example Use Case
 
-> 🎒 **Trip to Paris**:  
-> - Alice pays $500 for the hotel.  
-> - Bob covers $200 for dinners.  
-> - Charlie books a $100 tour.  
-> 
+> 🎒 **Trip to Paris**:
+>
+> - Alice pays $500 for the hotel.
+> - Bob covers $200 for dinners.
+> - Charlie books a $100 tour.
+>
 > JustSplit calculates the balance automatically: Bob and Charlie owe Alice, with minimal payments needed.
 
 ## Get Involved

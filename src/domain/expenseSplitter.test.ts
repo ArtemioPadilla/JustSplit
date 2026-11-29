@@ -11,7 +11,10 @@ import { buildSplits, validateSplit } from './expenseSplitter';
  */
 describe('validateSplit', () => {
   it('equal: valid whenever at least one participant is selected', () => {
-    expect(validateSplit('equal', 100, ['u1', 'u2'], {})).toMatchObject({ valid: true, remaining: 0 });
+    expect(validateSplit('equal', 100, ['u1', 'u2'], {})).toMatchObject({
+      valid: true,
+      remaining: 0,
+    });
   });
 
   it('equal: invalid with zero participants', () => {
@@ -81,7 +84,11 @@ describe('buildSplits', () => {
   });
 
   it('percentage: materializes amounts from percentages, remainder on the payer', () => {
-    const splits = buildSplits('percentage', 10, ['u1', 'u2', 'u3'], 'u1', { u1: 34, u2: 33, u3: 33 });
+    const splits = buildSplits('percentage', 10, ['u1', 'u2', 'u3'], 'u1', {
+      u1: 34,
+      u2: 33,
+      u3: 33,
+    });
     expect(splits.reduce((sum, s) => sum + s.amount, 0)).toBeCloseTo(10);
     expect(splits.find((s) => s.userId === 'u1')?.percentage).toBe(34);
   });

@@ -24,5 +24,8 @@ const kept = existsSync(file)
       .split('\n')
       .filter((line) => line && !Object.keys(managed).some((k) => line.startsWith(`${k}=`)))
   : [];
-writeFileSync(file, [...kept, ...Object.entries(managed).map(([k, v]) => `${k}=${v}`)].join('\n') + '\n');
+writeFileSync(
+  file,
+  [...kept, ...Object.entries(managed).map(([k, v]) => `${k}=${v}`)].join('\n') + '\n',
+);
 console.log(`wrote ${Object.keys(managed).join(', ')} to ${file}`);

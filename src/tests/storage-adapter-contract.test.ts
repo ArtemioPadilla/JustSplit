@@ -1,5 +1,8 @@
 import { createMemoryAdapter } from './memory-adapter';
-import { runStorageAdapterContractSuite, type ContractHarness } from './storage-adapter-contract.shared';
+import {
+  runStorageAdapterContractSuite,
+  type ContractHarness,
+} from './storage-adapter-contract.shared';
 
 /**
  * Plan B5a: the contract suite against the in-memory adapter — always runs

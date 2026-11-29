@@ -80,9 +80,7 @@ function ToastList() {
           >
             <div className="grid gap-1">
               {toast.title && (
-                <BaseToast.Title className="text-sm font-semibold">
-                  {toast.title}
-                </BaseToast.Title>
+                <BaseToast.Title className="text-sm font-semibold">{toast.title}</BaseToast.Title>
               )}
               {toast.description && (
                 <BaseToast.Description className="text-sm opacity-90">

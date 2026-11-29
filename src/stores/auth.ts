@@ -5,7 +5,11 @@ import { authAdapter, profileStore } from '@/lib/data/adapter';
 import { SupabaseDisabledError, signInWithOAuthRedirect, waitForSession } from '@/lib/data/client';
 import { safeNext, withBase } from '@/lib/href';
 import { assertOnline } from '@/lib/offline-write';
-import { clearAuthLogTraces, clearPersistedQueryCache, clearSupabaseSessionTokens } from '@/lib/query-cache-key';
+import {
+  clearAuthLogTraces,
+  clearPersistedQueryCache,
+  clearSupabaseSessionTokens,
+} from '@/lib/query-cache-key';
 
 /**
  * Cross-island session state (plan B4, spec D3: Nano Stores, never React
@@ -83,7 +87,10 @@ export async function updatePassword(newPassword: string): Promise<void> {
   await requireAuthAdapter().updatePassword(newPassword);
 }
 
-export async function updateDisplayProfile(update: { displayName?: string; photoURL?: string }): Promise<void> {
+export async function updateDisplayProfile(update: {
+  displayName?: string;
+  photoURL?: string;
+}): Promise<void> {
   assertOnline(); // plan B19c: profile and credential writes need a connection (ADR 0015)
   await requireAuthAdapter().updateDisplayProfile(update);
 }
@@ -165,7 +172,10 @@ export function consumeGoogleNext(): string {
  * through for display data (name, avatar) alongside the guard check; it is
  * not read here.
  */
-export function toGuardUser(user: AuthUser | null, _profile: JustSplitProfile | null): GuardUser | null {
+export function toGuardUser(
+  user: AuthUser | null,
+  _profile: JustSplitProfile | null,
+): GuardUser | null {
   if (!user) return null;
   return { id: user.uid, roles: ['user'], flags: {} };
 }

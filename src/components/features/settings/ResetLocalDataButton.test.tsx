@@ -4,7 +4,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-const { resetLocalData } = vi.hoisted(() => ({ resetLocalData: vi.fn().mockResolvedValue({ ok: true, failures: [] }) }));
+const { resetLocalData } = vi.hoisted(() => ({
+  resetLocalData: vi.fn().mockResolvedValue({ ok: true, failures: [] }),
+}));
 vi.mock('@/lib/data/reset-local', () => ({ resetLocalData }));
 
 const { ResetLocalDataButton } = await import('./ResetLocalDataButton');
@@ -68,6 +70,8 @@ describe('ResetLocalDataButton', () => {
     await user.keyboard('{Escape}');
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByRole('button', { name: /reset local data/i })).toHaveFocus());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /reset local data/i })).toHaveFocus(),
+    );
   });
 });

@@ -13,7 +13,10 @@ import { RecentSettlements } from './RecentSettlements';
  * wording (ADR 0002, plan B14): never says "paid" — a settlement row is an
  * attestation by whoever created it, not a verified payment.
  */
-function makeSettlement(overrides: Partial<Settlement> & Pick<Settlement, 'id' | 'amount' | 'currency' | 'fromUserId' | 'toUserId' | 'date'>): Settlement {
+function makeSettlement(
+  overrides: Partial<Settlement> &
+    Pick<Settlement, 'id' | 'amount' | 'currency' | 'fromUserId' | 'toUserId' | 'date'>,
+): Settlement {
   return {
     groupId: null,
     memberIds: [overrides.fromUserId, overrides.toUserId],
@@ -29,9 +32,23 @@ const identity = (amount: number) => amount;
 describe('RecentSettlements', () => {
   it("renders both parties' names and the amount", () => {
     const settlements = [
-      makeSettlement({ id: 's1', amount: 50, currency: 'USD', fromUserId: 'user1', toUserId: 'user2', date: '2026-05-11' }),
+      makeSettlement({
+        id: 's1',
+        amount: 50,
+        currency: 'USD',
+        fromUserId: 'user1',
+        toUserId: 'user2',
+        date: '2026-05-11',
+      }),
     ];
-    render(<RecentSettlements settlements={settlements} names={names} convert={identity} currency="USD" />);
+    render(
+      <RecentSettlements
+        settlements={settlements}
+        names={names}
+        convert={identity}
+        currency="USD"
+      />,
+    );
 
     expect(screen.getByText(/Alice/)).toBeInTheDocument();
     expect(screen.getByText(/Bob/)).toBeInTheDocument();
@@ -40,9 +57,23 @@ describe('RecentSettlements', () => {
 
   it('never claims the settlement was "paid" (ADR 0002 trust statement)', () => {
     const settlements = [
-      makeSettlement({ id: 's1', amount: 50, currency: 'USD', fromUserId: 'user1', toUserId: 'user2', date: '2026-05-11' }),
+      makeSettlement({
+        id: 's1',
+        amount: 50,
+        currency: 'USD',
+        fromUserId: 'user1',
+        toUserId: 'user2',
+        date: '2026-05-11',
+      }),
     ];
-    render(<RecentSettlements settlements={settlements} names={names} convert={identity} currency="USD" />);
+    render(
+      <RecentSettlements
+        settlements={settlements}
+        names={names}
+        convert={identity}
+        currency="USD"
+      />,
+    );
 
     expect(screen.queryByText(/\bpaid\b/i)).not.toBeInTheDocument();
   });
@@ -54,9 +85,23 @@ describe('RecentSettlements', () => {
 
   it('falls back to Unknown for a party with no resolved name', () => {
     const settlements = [
-      makeSettlement({ id: 's1', amount: 50, currency: 'USD', fromUserId: 'user1', toUserId: 'ghost', date: '2026-05-11' }),
+      makeSettlement({
+        id: 's1',
+        amount: 50,
+        currency: 'USD',
+        fromUserId: 'user1',
+        toUserId: 'ghost',
+        date: '2026-05-11',
+      }),
     ];
-    render(<RecentSettlements settlements={settlements} names={names} convert={identity} currency="USD" />);
+    render(
+      <RecentSettlements
+        settlements={settlements}
+        names={names}
+        convert={identity}
+        currency="USD"
+      />,
+    );
     expect(screen.getByText(/Unknown/)).toBeInTheDocument();
   });
 });

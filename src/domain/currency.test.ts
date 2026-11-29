@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { convertCurrency, createRateCache, getExchangeRate, SUPPORTED_CURRENCIES } from './currency';
+import {
+  convertCurrency,
+  createRateCache,
+  getExchangeRate,
+  SUPPORTED_CURRENCIES,
+} from './currency';
 
 /**
  * Ported from the legacy Next tree's `src/utils/__tests__/currencyExchange.test.ts`
@@ -40,7 +45,9 @@ describe('getExchangeRate', () => {
   });
 
   it('caches a rate and does not re-fetch on the second call', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ result: 'success', rates: { USD: 1.2, GBP: 0.85 } }));
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ result: 'success', rates: { USD: 1.2, GBP: 0.85 } }));
     const cache = createRateCache();
 
     await getExchangeRate('EUR', 'USD', { fetchImpl, cache });
@@ -51,7 +58,9 @@ describe('getExchangeRate', () => {
   });
 
   it('re-fetches once the cache entry has expired', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ result: 'success', rates: { USD: 1.2 } }));
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ result: 'success', rates: { USD: 1.2 } }));
     const cache = createRateCache();
     let now = 0;
 
@@ -94,13 +103,19 @@ describe('getExchangeRate', () => {
     const fetchImpl = vi.fn().mockRejectedValue(new Error('API Error'));
     const cache = createRateCache();
     cache.set('USD', { rates: { JPY: 158.2 }, timestamp: 0 });
-    const result = await getExchangeRate('USD', 'JPY', { fetchImpl, cache, now: () => 7 * 60 * 60 * 1000 });
+    const result = await getExchangeRate('USD', 'JPY', {
+      fetchImpl,
+      cache,
+      now: () => 7 * 60 * 60 * 1000,
+    });
     expect(result).toEqual({ rate: 158.2, isFallback: true });
   });
 
   it('rejects a zero, negative or non-finite rate from the API', async () => {
     for (const bad of [0, -2, Number.NaN]) {
-      const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ result: 'success', rates: { USD: bad } }));
+      const fetchImpl = vi
+        .fn()
+        .mockResolvedValue(jsonResponse({ result: 'success', rates: { USD: bad } }));
       const result = await getExchangeRate('EUR', 'USD', { fetchImpl, cache: createRateCache() });
       expect(result?.isFallback).toBe(true);
       expect(result?.rate).toBeCloseTo(1.08, 5);
@@ -108,7 +123,9 @@ describe('getExchangeRate', () => {
   });
 
   it('treats a successful response without the target currency as a fallback, not 1:1', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ result: 'success', rates: { GBP: 0.85 } }));
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ result: 'success', rates: { GBP: 0.85 } }));
     expect(await getExchangeRate('XXX', 'YYY', { fetchImpl, cache: createRateCache() })).toBeNull();
   });
 });
@@ -120,7 +137,9 @@ describe('convertCurrency', () => {
   });
 
   it('converts using the fetched rate', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ result: 'success', rates: { USD: 1.5, GBP: 0.85 } }));
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ result: 'success', rates: { USD: 1.5, GBP: 0.85 } }));
     const result = await convertCurrency(100, 'EUR', 'USD', { fetchImpl });
 
     expect(result).toEqual({ convertedAmount: 150, isFallback: false });
@@ -136,6 +155,8 @@ describe('convertCurrency', () => {
 
   it('throws when no rate is available instead of returning the unconverted amount', async () => {
     const fetchImpl = vi.fn().mockRejectedValue(new Error('Network Error'));
-    await expect(convertCurrency(100, 'XXX', 'YYY', { fetchImpl })).rejects.toThrow(/exchange rate/i);
+    await expect(convertCurrency(100, 'XXX', 'YYY', { fetchImpl })).rejects.toThrow(
+      /exchange rate/i,
+    );
   });
 });

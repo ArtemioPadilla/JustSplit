@@ -6,7 +6,14 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ExpenseGroup } from '@/schemas/group';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 /**
  * `MembersSection` (plan B12, risk:high) — the group detail island's
@@ -18,7 +25,10 @@ import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLi
  * removing a member no longer locks the rows that still name them, so there is
  * no "still part of N expenses" block and the component takes no rows.
  */
-const { notifySuccess, notifyError } = vi.hoisted(() => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
+const { notifySuccess, notifyError } = vi.hoisted(() => ({
+  notifySuccess: vi.fn(),
+  notifyError: vi.fn(),
+}));
 vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 
 const { useUpdateGroup } = vi.hoisted(() => ({ useUpdateGroup: vi.fn() }));
@@ -113,11 +123,22 @@ describe('MembersSection', () => {
   it('a member list that changed since it was loaded is not overwritten: the admin is told to review it (plan B21f)', async () => {
     const { GroupConflictError } = await import('@/lib/data/repos/groups');
     updateMutateAsync.mockRejectedValueOnce(new GroupConflictError('g1'));
-    render(<MembersSection group={group()} names={{ u1: 'Ana', u2: 'Beto' }} uid="u1" friendCandidates={[]} />);
+    render(
+      <MembersSection
+        group={group()}
+        names={{ u1: 'Ana', u2: 'Beto' }}
+        uid="u1"
+        friendCandidates={[]}
+      />,
+    );
     await userEvent.click(screen.getByRole('button', { name: /remove beto/i }));
     await userEvent.click(screen.getByRole('button', { name: /^remove$/i }));
 
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith(expect.stringMatching(/changed since you opened it/i)));
+    await waitFor(() =>
+      expect(notifyError).toHaveBeenCalledWith(
+        expect.stringMatching(/changed since you opened it/i),
+      ),
+    );
     expect(notifySuccess).not.toHaveBeenCalled();
   });
 
@@ -164,7 +185,12 @@ describe('MembersSection', () => {
     const call = updateMutateAsync.mock.calls[0][0];
     expect(call.id).toBe('g1');
     expect(call.patch.memberIds).toEqual(['u1', 'u2', 'u3']);
-    expect(call.patch.members[2]).toMatchObject({ userId: 'u3', displayName: 'Caro', role: 'member', invitedBy: 'u1' });
+    expect(call.patch.members[2]).toMatchObject({
+      userId: 'u3',
+      displayName: 'Caro',
+      role: 'member',
+      invitedBy: 'u1',
+    });
   });
 });
 
@@ -176,7 +202,12 @@ describe('MembersSection — offline (plan B19c)', () => {
 
   function renderAdmin() {
     return render(
-      <MembersSection group={group()} names={{ u1: 'Ana', u2: 'Beto' }} uid="u1" friendCandidates={[{ id: 'u3', name: 'Caro' }]} />,
+      <MembersSection
+        group={group()}
+        names={{ u1: 'Ana', u2: 'Beto' }}
+        uid="u1"
+        friendCandidates={[{ id: 'u3', name: 'Caro' }]}
+      />,
     );
   }
 

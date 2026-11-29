@@ -10,7 +10,8 @@ const RELOADED_AT_KEY = 'chunk-recovery.reloaded-at';
 /** A reload this recent that still ends in a chunk failure must not loop. */
 const GUARD_WINDOW_MS = 60_000;
 
-const CHUNK_MESSAGE = /dynamically imported module|Loading chunk [\w-]+ failed|Importing a module script failed/i;
+const CHUNK_MESSAGE =
+  /dynamically imported module|Loading chunk [\w-]+ failed|Importing a module script failed/i;
 
 export function isChunkLoadError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;

@@ -48,7 +48,9 @@ describe('QueryProvider persister-restore-failure recovery', () => {
       // Simulate the async restore-failure path attachPersister's own
       // onRestoreError callback takes (queryClient.ts fires it once the
       // persistQueryClient restore promise rejects).
-      queueMicrotask(() => options.onRestoreError(new QueryCacheRestoreError(new Error('idb blocked'))));
+      queueMicrotask(() =>
+        options.onRestoreError(new QueryCacheRestoreError(new Error('idb blocked'))),
+      );
       return () => {};
     });
 

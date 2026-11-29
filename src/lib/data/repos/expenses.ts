@@ -1,5 +1,10 @@
 import type { QueryFilter } from '@cyber-eco/types';
-import { CreateExpenseInputSchema, ExpenseSchema, type CreateExpenseInput, type Expense } from '@/schemas/expense';
+import {
+  CreateExpenseInputSchema,
+  ExpenseSchema,
+  type CreateExpenseInput,
+  type Expense,
+} from '@/schemas/expense';
 import { assertOnline, requireStorageAdapter, requireUid } from '../require-adapter';
 import { removeReceipts, removeReceiptObject, uploadReceipt } from '../storage';
 
@@ -90,7 +95,11 @@ export async function create(input: CreateExpenseInput): Promise<Expense> {
  * `settledAt`) merges into `extra` without erasing another overflow key
  * already on the row (e.g. `eventId`) — never a full-row replace.
  */
-export async function update(id: string, patch: Partial<Expense>, options: UpdateOptions = {}): Promise<Expense | null> {
+export async function update(
+  id: string,
+  patch: Partial<Expense>,
+  options: UpdateOptions = {},
+): Promise<Expense | null> {
   assertOnline();
   if (options.expectedUpdatedAt !== undefined) {
     // Plan B21f: refuse to overwrite a change the caller has not seen. A fresh read, so this narrows the window
@@ -152,7 +161,11 @@ export interface ReceiptWriteResult {
 }
 
 /** Uploads `files` under `expenseId`, appending each successful path onto `existingImages`; a failed upload is skipped, not thrown. */
-async function uploadAll(expenseId: string, existingImages: string[], files: Blob[]): Promise<{ images: string[]; failedUploadCount: number }> {
+async function uploadAll(
+  expenseId: string,
+  existingImages: string[],
+  files: Blob[],
+): Promise<{ images: string[]; failedUploadCount: number }> {
   const images = [...existingImages];
   let failedUploadCount = 0;
   for (const file of files) {
@@ -189,7 +202,11 @@ async function uploadAll(expenseId: string, existingImages: string[], files: Blo
  * really uploaded. Only the INSERT step can reject this promise; once the
  * row exists, this call always resolves.
  */
-export async function createWithReceipts(id: string, input: CreateExpenseInput, files: Blob[]): Promise<ReceiptWriteResult> {
+export async function createWithReceipts(
+  id: string,
+  input: CreateExpenseInput,
+  files: Blob[],
+): Promise<ReceiptWriteResult> {
   assertOnline();
   let expense = await get(id);
   if (!expense) {
@@ -201,12 +218,15 @@ export async function createWithReceipts(id: string, input: CreateExpenseInput, 
       updatedAt: adapter.serverTimestamp(),
     });
     expense = await get(id);
-    if (!expense) throw new Error(`repos.expenses.createWithReceipts: row ${id} not found after insert`);
+    if (!expense)
+      throw new Error(`repos.expenses.createWithReceipts: row ${id} not found after insert`);
   }
 
   const { images, failedUploadCount } = await uploadAll(id, expense.images ?? [], files);
   const changed = images.length !== (expense.images?.length ?? 0);
-  const withReceipts = changed ? ((await update(id, { images })) ?? expense) : { ...expense, images };
+  const withReceipts = changed
+    ? ((await update(id, { images })) ?? expense)
+    : { ...expense, images };
   return { expense: withReceipts, failedUploadCount };
 }
 

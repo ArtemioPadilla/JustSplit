@@ -13,7 +13,10 @@ import { restoreOnLine, setOnLine } from '@/tests/offline-helpers';
  * the authority (CLAUDE.md rule 8), and a `true` from `onLine` never blocks.
  */
 const { requireSupabase } = vi.hoisted(() => ({ requireSupabase: vi.fn() }));
-vi.mock('@/lib/data/client', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/data/client')>()), requireSupabase }));
+vi.mock('@/lib/data/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/data/client')>()),
+  requireSupabase,
+}));
 
 const auth = vi.hoisted(() => ({
   authAdapter: { updatePassword: vi.fn(), updateDisplayProfile: vi.fn(), signOut: vi.fn() },
@@ -22,7 +25,11 @@ const auth = vi.hoisted(() => ({
 
 vi.mock('@/lib/data/adapter', async () => {
   const { createMemoryAdapter } = await import('@/tests/memory-adapter');
-  return { storageAdapter: createMemoryAdapter(), authAdapter: auth.authAdapter, profileStore: auth.profileStore };
+  return {
+    storageAdapter: createMemoryAdapter(),
+    authAdapter: auth.authAdapter,
+    profileStore: auth.profileStore,
+  };
 });
 
 const { OfflineWriteError } = await import('@/lib/offline-write');
@@ -36,7 +43,14 @@ const storage = await import('./storage');
 const authStore = await import('@/stores/auth');
 
 const adapter = storageAdapter!;
-const ADAPTER_METHODS = ['getDocument', 'query', 'setDocument', 'updateDocument', 'deleteDocument', 'batchWrite'] as const;
+const ADAPTER_METHODS = [
+  'getDocument',
+  'query',
+  'setDocument',
+  'updateDocument',
+  'deleteDocument',
+  'batchWrite',
+] as const;
 
 /** Deliberately invalid inputs: the guard runs first, so parsing never gets a say. */
 const junk = {} as never;
@@ -113,7 +127,9 @@ describe('the data layer refuses a write while offline', () => {
   it('a multi-step write (receipts then row) never starts its first step', async () => {
     const spies = spyEverything();
     setOnLine(false);
-    await expect(expenses.createWithReceipts('e1', junk, [blob, blob])).rejects.toBeInstanceOf(OfflineWriteError);
+    await expect(expenses.createWithReceipts('e1', junk, [blob, blob])).rejects.toBeInstanceOf(
+      OfflineWriteError,
+    );
     // Not even the "does the row already exist?" read that would precede the insert.
     for (const spy of spies) expect(spy).not.toHaveBeenCalled();
     expect(requireSupabase).not.toHaveBeenCalled();

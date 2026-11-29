@@ -12,7 +12,11 @@ import type { StorageAdapter } from '@cyber-eco/types';
  * `subscribeToQuery` subscriptions the way the memory/relational adapters'
  * channels would be counted, per the plan's listener-leak test.
  */
-function createCountingAdapter(): { adapter: StorageAdapter; activeCount: () => number; queryCalls: () => number } {
+function createCountingAdapter(): {
+  adapter: StorageAdapter;
+  activeCount: () => number;
+  queryCalls: () => number;
+} {
   let active = 0;
   let queryCalls = 0;
   const adapter: Partial<StorageAdapter> = {
@@ -29,7 +33,11 @@ function createCountingAdapter(): { adapter: StorageAdapter; activeCount: () => 
       };
     },
   };
-  return { adapter: adapter as StorageAdapter, activeCount: () => active, queryCalls: () => queryCalls };
+  return {
+    adapter: adapter as StorageAdapter,
+    activeCount: () => active,
+    queryCalls: () => queryCalls,
+  };
 }
 
 const { storageAdapter, setAdapter } = vi.hoisted(() => {
@@ -53,9 +61,14 @@ vi.mock('@/lib/data/adapter', () => ({ storageAdapter }));
 const { useLiveQuery } = await import('./useLiveQuery');
 
 function Harness({ uid }: { uid: string | null }) {
-  useLiveQuery(['expenses', uid], 'expenses', uid ? [{ field: 'memberIds', operator: 'array-contains', value: uid }] : [], {
-    enabled: Boolean(uid),
-  });
+  useLiveQuery(
+    ['expenses', uid],
+    'expenses',
+    uid ? [{ field: 'memberIds', operator: 'array-contains', value: uid }] : [],
+    {
+      enabled: Boolean(uid),
+    },
+  );
   return null;
 }
 
@@ -134,7 +147,11 @@ describe('useLiveQuery (plan B5a, spec D3: single network source)', () => {
   it('writes every emission into the Query cache under the given key (setQueryData), never running its own queryFn', async () => {
     const rows = [{ id: 'e1' }];
     const adapter: Partial<StorageAdapter> = {
-      subscribeToQuery: <T,>(_collection: string, _filters: unknown, callback: (data: T[]) => void) => {
+      subscribeToQuery: <T,>(
+        _collection: string,
+        _filters: unknown,
+        callback: (data: T[]) => void,
+      ) => {
         queueMicrotask(() => callback(rows as unknown as T[]));
         return () => {};
       },
@@ -154,7 +171,11 @@ describe('useLiveQuery (plan B5a, spec D3: single network source)', () => {
     async () => {
       let subscribeCalls = 0;
       const adapter: Partial<StorageAdapter> = {
-        subscribeToQuery: <T,>(_collection: string, _filters: unknown, callback: (data: T[], error?: unknown) => void) => {
+        subscribeToQuery: <T,>(
+          _collection: string,
+          _filters: unknown,
+          callback: (data: T[], error?: unknown) => void,
+        ) => {
           subscribeCalls += 1;
           if (subscribeCalls === 1) {
             queueMicrotask(() => callback([], new Error('permission denied for table expenses')));
@@ -268,7 +289,11 @@ describe('useLiveQuery (plan B5a, spec D3: single network source)', () => {
   describe('offline boot (B21e)', () => {
     it('keeps cached rows visible when the subscription then fails: isStale, not isError', async () => {
       setAdapter({
-        subscribeToQuery: <T,>(_c: string, _f: unknown, callback: (data: T[], error?: unknown) => void) => {
+        subscribeToQuery: <T,>(
+          _c: string,
+          _f: unknown,
+          callback: (data: T[], error?: unknown) => void,
+        ) => {
           queueMicrotask(() => callback([], new Error('Failed to fetch')));
           return () => {};
         },
@@ -293,10 +318,18 @@ describe('useLiveQuery (plan B5a, spec D3: single network source)', () => {
     it('re-subscribes by itself when the browser comes back online after a failure', async () => {
       let calls = 0;
       setAdapter({
-        subscribeToQuery: <T,>(_c: string, _f: unknown, callback: (data: T[], error?: unknown) => void) => {
+        subscribeToQuery: <T,>(
+          _c: string,
+          _f: unknown,
+          callback: (data: T[], error?: unknown) => void,
+        ) => {
           calls += 1;
           const n = calls;
-          queueMicrotask(() => (n === 1 ? callback([], new Error('Failed to fetch')) : callback([{ id: 'fresh' }] as unknown as T[])));
+          queueMicrotask(() =>
+            n === 1
+              ? callback([], new Error('Failed to fetch'))
+              : callback([{ id: 'fresh' }] as unknown as T[]),
+          );
           return () => {};
         },
       });

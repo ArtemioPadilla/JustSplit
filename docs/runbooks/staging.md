@@ -5,16 +5,16 @@ staging site of plan B2a / spec D2. Until the cutover (B20) the Astro tree lives
 branch; its **preview** is the staging site that B18 audits. There is no staging workflow any more: every push
 to a branch `ci.yml` builds is a preview.
 
-| | Value |
-|---|---|
-| Production origin | `https://split.cybere.co` (the `main` deployment; empty until the cutover) |
-| Staging (until cutover) | `https://inceptor.justsplit.pages.dev` |
-| Any branch's preview | `https://<branch>.justsplit.pages.dev` (Cloudflare lowercases the name and turns `/` and other punctuation into `-`; the exact URL is in the job summary) |
-| Base path | `/` (no `ASTRO_BASE`) |
-| OAuth callbacks | `https://split.cybere.co/auth/callback/`, `https://*.justsplit.pages.dev/auth/callback/` (Supabase Redirect URLs) |
-| Workflow | `.github/workflows/deploy.yml`, called by `ci.yml`'s `deploy` job after `Build & Check` and `RLS & contract` pass |
-| Supabase config | repository variables `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY` |
-| Google sign-in | off; `PUBLIC_AUTH_GOOGLE` unset |
+|                         | Value                                                                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Production origin       | `https://split.cybere.co` (the `main` deployment; empty until the cutover)                                                                                |
+| Staging (until cutover) | `https://inceptor.justsplit.pages.dev`                                                                                                                    |
+| Any branch's preview    | `https://<branch>.justsplit.pages.dev` (Cloudflare lowercases the name and turns `/` and other punctuation into `-`; the exact URL is in the job summary) |
+| Base path               | `/` (no `ASTRO_BASE`)                                                                                                                                     |
+| OAuth callbacks         | `https://split.cybere.co/auth/callback/`, `https://*.justsplit.pages.dev/auth/callback/` (Supabase Redirect URLs)                                         |
+| Workflow                | `.github/workflows/deploy.yml`, called by `ci.yml`'s `deploy` job after `Build & Check` and `RLS & contract` pass                                         |
+| Supabase config         | repository variables `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY`                                                                                         |
+| Google sign-in          | off; `PUBLIC_AUTH_GOOGLE` unset                                                                                                                           |
 
 **After the cutover** (plan B20, [`cutover.md`](./cutover.md)) the `inceptor` branch and its preview are deleted in
 B22 (owner decision, [ADR 0009](../decisions/0009-cutover-and-firebase-retirement.md)); every other branch keeps getting

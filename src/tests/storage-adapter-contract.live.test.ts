@@ -2,7 +2,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { RelationalSupabaseAdapter } from '@/lib/data/relational-adapter';
 import { schemaMap } from '@/lib/data/schema-map';
 import { admin, cast, type Actor } from './rls/fixtures';
-import { runStorageAdapterContractSuite, type ContractHarness } from './storage-adapter-contract.shared';
+import {
+  runStorageAdapterContractSuite,
+  type ContractHarness,
+} from './storage-adapter-contract.shared';
 
 /**
  * Plan B5a: the real-adapter half of the contract suite. Runs ONLY against
@@ -57,7 +60,14 @@ function liveHarness(): ContractHarness {
       type: 'friends',
       currency: 'MXN',
       // members[] must name exactly member_ids (expense_groups_members_match_ids, migration 018, B21a).
-      members: [{ userId: actor.id, displayName: 'Actor', role: 'admin', joinedAt: new Date().toISOString() }],
+      members: [
+        {
+          userId: actor.id,
+          displayName: 'Actor',
+          role: 'admin',
+          joinedAt: new Date().toISOString(),
+        },
+      ],
       totalExpenses: 0,
       memberIds: [actor.id],
       adminIds: [actor.id],
@@ -119,7 +129,10 @@ describe('subscribeToQuery Realtime push (plan B5a acceptance: "updates when a s
       expect(error).toBeNull();
 
       await vi.waitFor(
-        () => expect(emissions[emissions.length - 1]!.some((row) => (row as { id: string }).id === id)).toBe(true),
+        () =>
+          expect(
+            emissions[emissions.length - 1]!.some((row) => (row as { id: string }).id === id),
+          ).toBe(true),
         { timeout: 10_000 },
       );
     } finally {

@@ -17,7 +17,10 @@ export function otherUser(friendship: Pick<Friendship, 'users'>, uid: string): s
 }
 
 /** uids of every user with an ACCEPTED friendship with `uid` — the shared "candidate pool" input for both the expense form's participant picker (B10) and the friends islands (B13). */
-export function acceptedFriendIds(friendships: Pick<Friendship, 'users' | 'status'>[], uid: string): string[] {
+export function acceptedFriendIds(
+  friendships: Pick<Friendship, 'users' | 'status'>[],
+  uid: string,
+): string[] {
   return friendships
     .filter((f) => f.status === 'accepted')
     .map((f) => otherUser(f, uid))
@@ -49,7 +52,10 @@ export interface PartitionedFriendships {
  * no partial predicate and blocks a fresh insert for as long as ANY row
  * for that pair exists (ADR 0006).
  */
-export function partitionFriendships(friendships: Friendship[], uid: string): PartitionedFriendships {
+export function partitionFriendships(
+  friendships: Friendship[],
+  uid: string,
+): PartitionedFriendships {
   const accepted: Friendship[] = [];
   const received: Friendship[] = [];
   const sent: Friendship[] = [];

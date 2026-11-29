@@ -7,6 +7,7 @@ plan's milestones.
 ## [Unreleased]
 
 ### Added
+
 - **Astro tree (Track B, branch `inceptor`)**: Inceptor scaffold grafted — Astro 5 + React 19 islands +
   Tailwind v4 + Base UI/shadcn, TanStack Query, Nano Stores, PWA, GitHub Pages deploy workflow,
   the Inceptor component/lib manifest with its tests, `/showcase`, `/llms.txt`; `npm run check` is
@@ -20,13 +21,16 @@ plan's milestones.
 - `docs/INDEX.md`, `ROADMAP.md`, this changelog, `SECURITY.md`, `CODE_OF_CONDUCT.md`.
 
 ### Changed
+
 - `npm run check` is the umbrella gate (lint → type-check → test → build) and runs without any
   secret; the production build gate uses placeholder Firebase config (#4).
 - Migration spec and plan re-platformed on Supabase via the CyberEco data layer (#2).
 
 ### Removed
+
 - The Next.js tree (`src/`, Jest, `next.config.js`) on the `inceptor` branch; `main` keeps it frozen until cutover (B1).
 - Firebase Hosting deploy workflows; committed junk files, shadow pages and duplicate modules (#2).
 
 ### Known
+
 - 7 Jest suites that already failed on `main` are skipped with the Track B issue that rewrites them (#4).

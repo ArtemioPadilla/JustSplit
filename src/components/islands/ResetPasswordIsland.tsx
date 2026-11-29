@@ -93,7 +93,10 @@ function RequestResetForm() {
 
   if (status === 'success') {
     return (
-      <div role="status" className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-300">
+      <div
+        role="status"
+        className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-300"
+      >
         Check your email for a password reset link.
       </div>
     );
@@ -184,7 +187,12 @@ function UpdatePasswordForm() {
           </p>
         )}
         <OfflineWriteNotice write={write} />
-        <Button type="submit" className="w-full" disabled={status === 'submitting'} {...write.blocked}>
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={status === 'submitting'}
+          {...write.blocked}
+        >
           {status === 'submitting' ? 'Updating…' : 'Update password'}
         </Button>
       </form>

@@ -9,7 +9,13 @@ import type { Event } from '@/schemas/event';
 import type { ExpenseGroup } from '@/schemas/group';
 import { $authReady, $profile, $user } from '@/stores/session';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+} from '@/tests/offline-helpers';
 
 /**
  * `EventForm` (plan B11b): `/events/new` and `/events/edit/<id>` share it.
@@ -58,7 +64,10 @@ const { atom } = await import('nanostores');
 const $preferredCurrency = atom('USD');
 vi.mock('@/stores/preferences', () => ({ $preferredCurrency }));
 
-const { notifySuccess, notifyError } = vi.hoisted(() => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
+const { notifySuccess, notifyError } = vi.hoisted(() => ({
+  notifySuccess: vi.fn(),
+  notifyError: vi.fn(),
+}));
 vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 
 const { useFriends, useProfiles, useGroup, useCreateEvent, useUpdateEvent } = vi.hoisted(() => ({
@@ -77,8 +86,20 @@ vi.mock('@/lib/data/hooks/useUpdateEvent', () => ({ useUpdateEvent }));
 const { EventForm } = await import('./EventForm');
 const { EventNotFoundError } = await import('@/lib/data/repos/events');
 
-const USER: AuthUser = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
-const NAMES: Record<string, string> = { u1: 'Ana', u2: 'Beto', u3: 'Caro', u4: 'Dani', stranger: 'Sam Stranger' };
+const USER: AuthUser = {
+  uid: 'u1',
+  email: 'ana@example.com',
+  displayName: 'Ana',
+  photoURL: null,
+  emailVerified: true,
+};
+const NAMES: Record<string, string> = {
+  u1: 'Ana',
+  u2: 'Beto',
+  u3: 'Caro',
+  u4: 'Dani',
+  stranger: 'Sam Stranger',
+};
 const NOW = '2026-09-28T00:00:00.000Z';
 
 function friendship(id: string, other: string, status: 'accepted' | 'pending') {
@@ -119,7 +140,11 @@ function makeEvent(overrides: Partial<Event> = {}): Event {
 }
 
 function profilesFor(ids: string[]) {
-  return { data: ids.map((id) => ({ id, name: NAMES[id] ?? id, avatarUrl: null })), isError: false, isPending: false };
+  return {
+    data: ids.map((id) => ({ id, name: NAMES[id] ?? id, avatarUrl: null })),
+    isError: false,
+    isPending: false,
+  };
 }
 
 let createMutateAsync: ReturnType<typeof vi.fn>;
@@ -128,20 +153,36 @@ let location: ReturnType<typeof stubLocationAssign>;
 
 beforeEach(() => {
   $user.set(USER);
-  $profile.set({ id: 'u1', name: 'Ana', apps: ['justsplit'], permissions: [], preferences: { preferredCurrency: 'USD' } });
+  $profile.set({
+    id: 'u1',
+    name: 'Ana',
+    apps: ['justsplit'],
+    permissions: [],
+    preferences: { preferredCurrency: 'USD' },
+  });
   $authReady.set(true);
   $preferredCurrency.set('USD');
   location = stubLocationAssign();
   window.history.replaceState(null, '', '/events/new');
 
   useFriends.mockReturnValue({
-    data: [friendship('f1', 'u2', 'accepted'), friendship('f2', 'u3', 'pending'), friendship('f3', 'u4', 'accepted')],
+    data: [
+      friendship('f1', 'u2', 'accepted'),
+      friendship('f2', 'u3', 'pending'),
+      friendship('f3', 'u4', 'accepted'),
+    ],
     isError: false,
     isRetrying: false,
     refetch: vi.fn(),
   });
   useProfiles.mockImplementation((ids: string[]) => profilesFor(ids));
-  useGroup.mockReturnValue({ data: undefined, isLoading: false, isSuccess: false, isError: false, refetch: vi.fn() });
+  useGroup.mockReturnValue({
+    data: undefined,
+    isLoading: false,
+    isSuccess: false,
+    isError: false,
+    refetch: vi.fn(),
+  });
 
   createMutateAsync = vi.fn().mockResolvedValue({ id: 'ev1' });
   updateMutateAsync = vi.fn().mockResolvedValue({ id: 'e1' });
@@ -177,9 +218,15 @@ describe('EventForm — create: who can be picked (registered users only)', () =
     expect(screen.queryByRole('button', { name: /^add$/i })).not.toBeInTheDocument();
   });
 
-  it('with ?group=, offers that group\'s members instead of friends (RLS: member_ids must be a subset of the group)', () => {
+  it("with ?group=, offers that group's members instead of friends (RLS: member_ids must be a subset of the group)", () => {
     window.history.replaceState(null, '', '/events/new?group=g1');
-    useGroup.mockReturnValue({ data: makeGroup(), isLoading: false, isSuccess: true, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: makeGroup(),
+      isLoading: false,
+      isSuccess: true,
+      isError: false,
+      refetch: vi.fn(),
+    });
     render(<EventForm mode="create" />);
     expect(screen.getByRole('checkbox', { name: 'Caro' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Dani' })).toBeInTheDocument();
@@ -190,7 +237,13 @@ describe('EventForm — create: who can be picked (registered users only)', () =
 
   it('with ?group=, says which group the event belongs to and seeds the currency from it', () => {
     window.history.replaceState(null, '', '/events/new?group=g1');
-    useGroup.mockReturnValue({ data: makeGroup({ currency: 'EUR' }), isLoading: false, isSuccess: true, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: makeGroup({ currency: 'EUR' }),
+      isLoading: false,
+      isSuccess: true,
+      isError: false,
+      refetch: vi.fn(),
+    });
     render(<EventForm mode="create" />);
     expect(screen.getByText('Roommates', { selector: 'span' })).toBeInTheDocument();
     expect(screen.getByLabelText(/^currency/i)).toHaveValue('EUR');
@@ -198,7 +251,13 @@ describe('EventForm — create: who can be picked (registered users only)', () =
 
   it('with a ?group= that resolves to nothing, says so and falls back to friends (and writes no group)', async () => {
     window.history.replaceState(null, '', '/events/new?group=ghost');
-    useGroup.mockReturnValue({ data: null, isLoading: false, isSuccess: true, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: null,
+      isLoading: false,
+      isSuccess: true,
+      isError: false,
+      refetch: vi.fn(),
+    });
     render(<EventForm mode="create" />);
     expect(screen.getByRole('status')).toHaveTextContent(/couldn.t find that group/i);
     expect(screen.getByRole('checkbox', { name: 'Beto' })).toBeInTheDocument();
@@ -211,7 +270,13 @@ describe('EventForm — create: who can be picked (registered users only)', () =
 
   it('shows a skeleton while ?group= is still loading (never a half-resolved pool)', () => {
     window.history.replaceState(null, '', '/events/new?group=g1');
-    useGroup.mockReturnValue({ data: undefined, isLoading: true, isSuccess: false, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isSuccess: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
     const { container } = render(<EventForm mode="create" />);
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
@@ -228,7 +293,12 @@ describe('EventForm — create: who can be picked (registered users only)', () =
 
 describe('EventForm — create: loading and errors', () => {
   it('shows a busy skeleton while the friends list loads', () => {
-    useFriends.mockReturnValue({ data: undefined, isError: false, isRetrying: false, refetch: vi.fn() });
+    useFriends.mockReturnValue({
+      data: undefined,
+      isError: false,
+      isRetrying: false,
+      refetch: vi.fn(),
+    });
     const { container } = render(<EventForm mode="create" />);
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
     expect(screen.queryByLabelText(/event name/i)).not.toBeInTheDocument();
@@ -245,7 +315,13 @@ describe('EventForm — create: loading and errors', () => {
   it('shows an error state with a retry when the ?group= lookup itself fails', async () => {
     window.history.replaceState(null, '', '/events/new?group=g1');
     const refetch = vi.fn();
-    useGroup.mockReturnValue({ data: undefined, isLoading: false, isSuccess: false, isError: true, refetch });
+    useGroup.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isSuccess: false,
+      isError: true,
+      refetch,
+    });
     render(<EventForm mode="create" />);
     await userEvent.click(screen.getByRole('button', { name: /retry/i }));
     expect(refetch).toHaveBeenCalled();
@@ -304,12 +380,21 @@ describe('EventForm — create: validation and submit', () => {
       id: expect.any(String),
     });
     await waitFor(() => expect(location.assign).toHaveBeenCalledWith('/events/ev1'));
-    expect(notifySuccess).toHaveBeenCalledWith('Event created', expect.objectContaining({ afterNavigation: true }));
+    expect(notifySuccess).toHaveBeenCalledWith(
+      'Event created',
+      expect.objectContaining({ afterNavigation: true }),
+    );
   });
 
   it('a group event carries groupId and only group members', async () => {
     window.history.replaceState(null, '', '/events/new?group=g1');
-    useGroup.mockReturnValue({ data: makeGroup(), isLoading: false, isSuccess: true, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: makeGroup(),
+      isLoading: false,
+      isSuccess: true,
+      isError: false,
+      refetch: vi.fn(),
+    });
     render(<EventForm mode="create" />);
     await fillName('Flat dinner');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Caro' }));
@@ -378,14 +463,21 @@ describe('EventForm — edit', () => {
     render(<EventForm mode="edit" event={makeEvent({ memberIds: ['u1', 'stranger'] })} />);
     await userEvent.click(screen.getByRole('checkbox', { name: 'Sam Stranger' }));
     await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
-    await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledWith({ id: 'e1', patch: { memberIds: ['u1'] } }));
+    await waitFor(() =>
+      expect(updateMutateAsync).toHaveBeenCalledWith({ id: 'e1', patch: { memberIds: ['u1'] } }),
+    );
   });
 
   it('adding a friend patches memberIds with the existing members first', async () => {
     render(<EventForm mode="edit" event={makeEvent()} />);
     await userEvent.click(screen.getByRole('checkbox', { name: 'Dani' }));
     await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
-    await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledWith({ id: 'e1', patch: { memberIds: ['u1', 'u2', 'u4'] } }));
+    await waitFor(() =>
+      expect(updateMutateAsync).toHaveBeenCalledWith({
+        id: 'e1',
+        patch: { memberIds: ['u1', 'u2', 'u4'] },
+      }),
+    );
   });
 
   it('the editor cannot untick themselves (RLS requires the actor to remain a member)', async () => {
@@ -401,7 +493,12 @@ describe('EventForm — edit', () => {
     fireEvent.change(screen.getByLabelText(/end date/i), { target: { value: '' } });
     await userEvent.clear(screen.getByLabelText(/description/i));
     await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
-    await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledWith({ id: 'e1', patch: { description: null, endDate: null } }));
+    await waitFor(() =>
+      expect(updateMutateAsync).toHaveBeenCalledWith({
+        id: 'e1',
+        patch: { description: null, endDate: null },
+      }),
+    );
   });
 
   it('saving with nothing changed sends no request and simply returns to the event', async () => {
@@ -416,7 +513,10 @@ describe('EventForm — edit', () => {
     await fillName('Renamed');
     await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
     await waitFor(() => expect(location.assign).toHaveBeenCalledWith('/events/e1'));
-    expect(notifySuccess).toHaveBeenCalledWith('Event updated', expect.objectContaining({ afterNavigation: true }));
+    expect(notifySuccess).toHaveBeenCalledWith(
+      'Event updated',
+      expect.objectContaining({ afterNavigation: true }),
+    );
   });
 
   it('says so when the event was deleted underneath the edit, instead of a generic failure', async () => {
@@ -424,7 +524,11 @@ describe('EventForm — edit', () => {
     render(<EventForm mode="edit" event={makeEvent()} />);
     await fillName('Renamed');
     await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith(expect.stringMatching(/no longer exists|can.t be edited/i)));
+    await waitFor(() =>
+      expect(notifyError).toHaveBeenCalledWith(
+        expect.stringMatching(/no longer exists|can.t be edited/i),
+      ),
+    );
     expect(location.assign).not.toHaveBeenCalled();
   });
 
@@ -438,22 +542,44 @@ describe('EventForm — edit', () => {
     expect(screen.getByLabelText(/event name/i)).toHaveValue('Renamed');
   });
 
-  it('a GROUP event offers the group\'s members as additions (not friends), waits for the group, and cannot add anyone if the group is not visible', () => {
+  it("a GROUP event offers the group's members as additions (not friends), waits for the group, and cannot add anyone if the group is not visible", () => {
     // Loading: a skeleton, never a half-resolved pool.
-    useGroup.mockReturnValue({ data: undefined, isLoading: true, isSuccess: false, isError: false, refetch: vi.fn() });
-    const { container, unmount } = render(<EventForm mode="edit" event={makeEvent({ groupId: 'g1', memberIds: ['u1'] })} />);
+    useGroup.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isSuccess: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    const { container, unmount } = render(
+      <EventForm mode="edit" event={makeEvent({ groupId: 'g1', memberIds: ['u1'] })} />,
+    );
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
     unmount();
 
     // Loaded: the group's members.
-    useGroup.mockReturnValue({ data: makeGroup(), isLoading: false, isSuccess: true, isError: false, refetch: vi.fn() });
-    const loaded = render(<EventForm mode="edit" event={makeEvent({ groupId: 'g1', memberIds: ['u1'] })} />);
+    useGroup.mockReturnValue({
+      data: makeGroup(),
+      isLoading: false,
+      isSuccess: true,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    const loaded = render(
+      <EventForm mode="edit" event={makeEvent({ groupId: 'g1', memberIds: ['u1'] })} />,
+    );
     expect(screen.getByRole('checkbox', { name: 'Caro' })).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Beto' })).not.toBeInTheDocument();
     loaded.unmount();
 
     // Not visible to this member any more: only who is already on the event.
-    useGroup.mockReturnValue({ data: null, isLoading: false, isSuccess: true, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: null,
+      isLoading: false,
+      isSuccess: true,
+      isError: false,
+      refetch: vi.fn(),
+    });
     render(<EventForm mode="edit" event={makeEvent({ groupId: 'g1', memberIds: ['u1', 'u2'] })} />);
     expect(screen.getByRole('checkbox', { name: 'Beto' })).toBeChecked();
     expect(screen.queryByRole('checkbox', { name: 'Caro' })).not.toBeInTheDocument();
@@ -478,7 +604,7 @@ describe('EventForm — accessibility', () => {
     expect(screen.getByRole('link', { name: /cancel/i })).toHaveAttribute('href', '/events/list');
   });
 
-  it('the edit form\'s Cancel goes back to the event, not the list', () => {
+  it("the edit form's Cancel goes back to the event, not the list", () => {
     render(<EventForm mode="edit" event={makeEvent()} />);
     expect(screen.getByRole('link', { name: /cancel/i })).toHaveAttribute('href', '/events/e1');
   });
@@ -520,7 +646,9 @@ describe('EventForm — offline (plan B19c)', () => {
     render(<EventForm mode="create" />);
     await fillName('Trip');
     await userEvent.click(screen.getByRole('button', { name: /create event/i }));
-    await waitFor(() => expect(notifyError).toHaveBeenCalledWith('Could not create this event. Please try again.'));
+    await waitFor(() =>
+      expect(notifyError).toHaveBeenCalledWith('Could not create this event. Please try again.'),
+    );
     expect(notifySuccess).not.toHaveBeenCalled();
     expect(location.assign).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/event name/i)).toHaveValue('Trip');

@@ -17,17 +17,25 @@ function urlOf(input: RequestInfo | URL): string {
   return input.url;
 }
 
-export function createTimeoutFetch(timeoutMs: number = REQUEST_TIMEOUT_MS, base: typeof fetch = (...args) => fetch(...args)): typeof fetch {
+export function createTimeoutFetch(
+  timeoutMs: number = REQUEST_TIMEOUT_MS,
+  base: typeof fetch = (...args) => fetch(...args),
+): typeof fetch {
   return async (input, init) => {
     if (EXEMPT_PATH.test(urlOf(input))) return base(input, init);
 
     const controller = new AbortController();
-    const callerSignal = init?.signal ?? (typeof Request !== 'undefined' && input instanceof Request ? input.signal : undefined);
+    const callerSignal =
+      init?.signal ??
+      (typeof Request !== 'undefined' && input instanceof Request ? input.signal : undefined);
     const onCallerAbort = () => controller.abort(callerSignal?.reason);
     if (callerSignal?.aborted) onCallerAbort();
     else callerSignal?.addEventListener('abort', onCallerAbort, { once: true });
 
-    const timer = setTimeout(() => controller.abort(new DOMException('The request timed out.', 'TimeoutError')), timeoutMs);
+    const timer = setTimeout(
+      () => controller.abort(new DOMException('The request timed out.', 'TimeoutError')),
+      timeoutMs,
+    );
     try {
       return await base(input, { ...init, signal: controller.signal });
     } finally {

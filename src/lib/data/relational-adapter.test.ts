@@ -27,7 +27,9 @@ interface MockBuilder {
   update: Mock;
   delete: Mock;
   maybeSingle: Mock;
-  then: (onFulfilled: (v: { data: unknown; error: { message: string } | null }) => unknown) => Promise<unknown>;
+  then: (
+    onFulfilled: (v: { data: unknown; error: { message: string } | null }) => unknown,
+  ) => Promise<unknown>;
   result: { data: unknown; error: { message: string } | null };
   singleResults: Array<{ data: unknown; error: { message: string } | null }>;
   /** Consumed one per awaited query (a paged read awaits several); falls back to `result` once empty. */
@@ -39,10 +41,31 @@ function createMockBuilder(): MockBuilder {
   builder.result = { data: [], error: null };
   builder.singleResults = [];
   builder.pages = [];
-  const chainMethods = ['select', 'eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'in', 'contains', 'order', 'limit', 'range', 'upsert', 'update', 'delete'] as const;
+  const chainMethods = [
+    'select',
+    'eq',
+    'neq',
+    'lt',
+    'lte',
+    'gt',
+    'gte',
+    'in',
+    'contains',
+    'order',
+    'limit',
+    'range',
+    'upsert',
+    'update',
+    'delete',
+  ] as const;
   for (const method of chainMethods) builder[method] = vi.fn(() => builder);
-  builder.maybeSingle = vi.fn(() => Promise.resolve(builder.singleResults.shift() ?? builder.result));
-  builder.then = (onFulfilled) => Promise.resolve(builder.pages.length > 0 ? builder.pages.shift()! : builder.result).then(onFulfilled);
+  builder.maybeSingle = vi.fn(() =>
+    Promise.resolve(builder.singleResults.shift() ?? builder.result),
+  );
+  builder.then = (onFulfilled) =>
+    Promise.resolve(builder.pages.length > 0 ? builder.pages.shift()! : builder.result).then(
+      onFulfilled,
+    );
   return builder;
 }
 
@@ -81,7 +104,9 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
     const mocks = createMockClient(builder);
     client = mocks.client;
     channel = mocks.channel;
-    adapter = new RelationalSupabaseAdapter(() => client as unknown as SupabaseClient, { schemaMap });
+    adapter = new RelationalSupabaseAdapter(() => client as unknown as SupabaseClient, {
+      schemaMap,
+    });
   });
 
   it('throws on an unmapped collection', async () => {
@@ -110,7 +135,15 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
       expect(client.from).toHaveBeenCalledWith('expenses');
       expect(builder.select).toHaveBeenCalledWith('*');
       expect(builder.eq).toHaveBeenCalledWith('id', 'e1');
-      expect(doc).toMatchObject({ id: 'e1', description: 'Tacos', amount: 100, memberIds: ['a', 'b'], paidBy: 'a', eventId: 'trip-1', conceptId: 'k1' });
+      expect(doc).toMatchObject({
+        id: 'e1',
+        description: 'Tacos',
+        amount: 100,
+        memberIds: ['a', 'b'],
+        paidBy: 'a',
+        eventId: 'trip-1',
+        conceptId: 'k1',
+      });
     });
 
     it('returns null when no row matches', async () => {
@@ -131,11 +164,24 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
 
       expect(result).toEqual({ id: 'e1', success: true });
       expect(client.rpc).toHaveBeenCalledTimes(1);
-      const [fn, args] = client.rpc.mock.calls[0] as unknown as [string, { ops: Array<Record<string, unknown>> }];
+      const [fn, args] = client.rpc.mock.calls[0] as unknown as [
+        string,
+        { ops: Array<Record<string, unknown>> },
+      ];
       expect(fn).toBe('batch_write');
       expect(args.ops).toHaveLength(1);
-      expect(args.ops[0]).toMatchObject({ type: 'set', collection: 'expenses', id: 'e1', merge: false });
-      expect(args.ops[0]!.data).toMatchObject({ description: 'Tacos', amount: 100, member_ids: ['a'], paid_by: 'a' });
+      expect(args.ops[0]).toMatchObject({
+        type: 'set',
+        collection: 'expenses',
+        id: 'e1',
+        merge: false,
+      });
+      expect(args.ops[0]!.data).toMatchObject({
+        description: 'Tacos',
+        amount: 100,
+        member_ids: ['a'],
+        paid_by: 'a',
+      });
       expect((args.ops[0]!.data as Record<string, unknown>).extra).toEqual({ conceptId: 'k1' });
       // No client-side upsert: an INSERT … ON CONFLICT is checked against the
       // INSERT policy even when the row exists, which denies a non-creator
@@ -148,15 +194,28 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
       await adapter.setDocument('expenses', 'e1', { description: 'Tacos', eventId: 'trip-1' });
       await adapter.updateDocument('settlements', 's1', { eventId: null });
 
-      const calls = (client.rpc as Mock).mock.calls as unknown as Array<[string, { ops: Array<{ data: Record<string, unknown> }> }]>;
-      expect(calls[0]![1].ops[0]!.data).toEqual({ description: 'Tacos', event_id: 'trip-1', extra: {} });
+      const calls = (client.rpc as Mock).mock.calls as unknown as Array<
+        [string, { ops: Array<{ data: Record<string, unknown> }> }]
+      >;
+      expect(calls[0]![1].ops[0]!.data).toEqual({
+        description: 'Tacos',
+        event_id: 'trip-1',
+        extra: {},
+      });
       expect(calls[1]![1].ops[0]!.data).toEqual({ event_id: null, extra: {} });
     });
 
     it('merge: true is passed to the server; extra is never read and merged client-side', async () => {
       await adapter.setDocument('expenses', 'e1', { conceptId: 'k1' }, { merge: true });
-      const [, args] = client.rpc.mock.calls[0] as unknown as [string, { ops: Array<Record<string, unknown>> }];
-      expect(args.ops[0]).toMatchObject({ type: 'set', merge: true, data: { extra: { conceptId: 'k1' } } });
+      const [, args] = client.rpc.mock.calls[0] as unknown as [
+        string,
+        { ops: Array<Record<string, unknown>> },
+      ];
+      expect(args.ops[0]).toMatchObject({
+        type: 'set',
+        merge: true,
+        data: { extra: { conceptId: 'k1' } },
+      });
       expect(builder.maybeSingle).not.toHaveBeenCalled();
     });
 
@@ -166,14 +225,22 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
         createdAt: adapter.serverTimestamp(),
         updatedAt: adapter.serverTimestamp(),
       });
-      const [, args] = client.rpc.mock.calls[0] as unknown as [string, { ops: Array<{ data: Record<string, unknown> }> }];
+      const [, args] = client.rpc.mock.calls[0] as unknown as [
+        string,
+        { ops: Array<{ data: Record<string, unknown> }> },
+      ];
       expect(args.ops[0]!.data).not.toHaveProperty('created_at');
       expect(args.ops[0]!.data).not.toHaveProperty('updated_at');
     });
 
     it('throws with the database message when the write is rejected', async () => {
-      client.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'new row violates row-level security policy' } } as never);
-      await expect(adapter.setDocument('expenses', 'e1', { description: 'x' })).rejects.toThrow(/row-level security/);
+      client.rpc.mockResolvedValueOnce({
+        data: null,
+        error: { code: '42501', message: 'new row violates row-level security policy' },
+      } as never);
+      await expect(adapter.setDocument('expenses', 'e1', { description: 'x' })).rejects.toThrow(
+        /row-level security/,
+      );
     });
   });
 
@@ -181,28 +248,56 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
     it('sends one update op; a column-only patch carries an empty extra (a no-op merge)', async () => {
       const result = await adapter.updateDocument('expenses', 'e1', { amount: 50 });
       expect(result).toEqual({ id: 'e1', success: true });
-      const [fn, args] = client.rpc.mock.calls[0] as unknown as [string, { ops: Array<Record<string, unknown>> }];
+      const [fn, args] = client.rpc.mock.calls[0] as unknown as [
+        string,
+        { ops: Array<Record<string, unknown>> },
+      ];
       expect(fn).toBe('batch_write');
-      expect(args.ops[0]).toMatchObject({ type: 'update', collection: 'expenses', id: 'e1', data: { amount: 50, extra: {} } });
+      expect(args.ops[0]).toMatchObject({
+        type: 'update',
+        collection: 'expenses',
+        id: 'e1',
+        data: { amount: 50, extra: {} },
+      });
       expect(builder.update).not.toHaveBeenCalled();
     });
 
     it('overflow keys go to the server as extra, merged there (extra = extra || patch) — never read-modify-written here', async () => {
       await adapter.updateDocument('expenses', 'e1', { settledAt: '2026-09-28T00:00:00.000Z' });
-      const [, args] = client.rpc.mock.calls[0] as unknown as [string, { ops: Array<Record<string, unknown>> }];
-      expect(args.ops[0]).toMatchObject({ type: 'update', data: { extra: { settledAt: '2026-09-28T00:00:00.000Z' } } });
+      const [, args] = client.rpc.mock.calls[0] as unknown as [
+        string,
+        { ops: Array<Record<string, unknown>> },
+      ];
+      expect(args.ops[0]).toMatchObject({
+        type: 'update',
+        data: { extra: { settledAt: '2026-09-28T00:00:00.000Z' } },
+      });
       expect(builder.maybeSingle).not.toHaveBeenCalled();
       expect(builder.update).not.toHaveBeenCalled();
     });
 
     it('reports success: false when no visible row matches (batch_write raises no_data_found)', async () => {
-      client.rpc.mockResolvedValueOnce({ data: null, error: { code: 'P0002', message: 'batch_write: update target expenses/e1 does not exist (op 0)' } } as never);
-      expect(await adapter.updateDocument('expenses', 'e1', { amount: 50 })).toEqual({ id: 'e1', success: false });
+      client.rpc.mockResolvedValueOnce({
+        data: null,
+        error: {
+          code: 'P0002',
+          message: 'batch_write: update target expenses/e1 does not exist (op 0)',
+        },
+      } as never);
+      expect(await adapter.updateDocument('expenses', 'e1', { amount: 50 })).toEqual({
+        id: 'e1',
+        success: false,
+      });
     });
 
     it('throws on any other database error', async () => {
-      client.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'new row violates row-level security policy' } } as never);
-      await expect(adapter.updateDocument('expenses', 'e1', { amount: 50 })).rejects.toThrow(/row-level security/);
+      client.rpc.mockResolvedValueOnce({
+        data: null,
+        error: { code: '42501', message: 'new row violates row-level security policy' },
+      } as never);
+      await expect(adapter.updateDocument('expenses', 'e1', { amount: 50 })).rejects.toThrow(
+        /row-level security/,
+      );
     });
   });
 
@@ -227,7 +322,13 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
     });
 
     describe('without an explicit limit (ADR 0013: PostgREST caps a response at max_rows = 1000)', () => {
-      const rowsOf = (n: number, from = 0) => Array.from({ length: n }, (_, i) => ({ id: `e${from + i}`, description: 'x', member_ids: ['a'], extra: {} }));
+      const rowsOf = (n: number, from = 0) =>
+        Array.from({ length: n }, (_, i) => ({
+          id: `e${from + i}`,
+          description: 'x',
+          member_ids: ['a'],
+          extra: {},
+        }));
 
       it('pages with .range() in pages of 1000 until a short page: 2 full pages + a short one are all returned', async () => {
         builder.pages.push(
@@ -236,21 +337,30 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
           { data: rowsOf(5, 2000), error: null },
         );
 
-        const result = await adapter.query<{ id: string }>('expenses', [{ field: 'groupId', operator: '==', value: 'g1' }]);
+        const result = await adapter.query<{ id: string }>('expenses', [
+          { field: 'groupId', operator: '==', value: 'g1' },
+        ]);
 
         expect(result.data).toHaveLength(2005);
         expect(result.data[0]!.id).toBe('e0');
         expect(result.data[2004]!.id).toBe('e2004');
         expect(result.hasMore).toBe(false);
-        expect(builder.range.mock.calls).toEqual([[0, 999], [1000, 1999], [2000, 2999]]);
+        expect(builder.range.mock.calls).toEqual([
+          [0, 999],
+          [1000, 1999],
+          [2000, 2999],
+        ]);
         // A fresh query is built per page (a reused builder would stack filters/params).
         expect(client.from).toHaveBeenCalledTimes(3);
         expect(builder.eq).toHaveBeenCalledTimes(3);
         expect(builder.limit).not.toHaveBeenCalled();
       });
 
-      it('keeps the caller\'s sort and adds the id as the final tie-breaker on every page, so pages neither overlap nor skip', async () => {
-        builder.pages.push({ data: rowsOf(1000), error: null }, { data: rowsOf(1, 1000), error: null });
+      it("keeps the caller's sort and adds the id as the final tie-breaker on every page, so pages neither overlap nor skip", async () => {
+        builder.pages.push(
+          { data: rowsOf(1000), error: null },
+          { data: rowsOf(1, 1000), error: null },
+        );
 
         await adapter.query('expenses', [], { sort: [{ field: 'date', direction: 'desc' }] });
 
@@ -276,11 +386,17 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
         builder.pages.push({ data: rowsOf(1000), error: null }, { data: [], error: null });
         const result = await adapter.query('expenses', []);
         expect(result.data).toHaveLength(1000);
-        expect(builder.range.mock.calls).toEqual([[0, 999], [1000, 1999]]);
+        expect(builder.range.mock.calls).toEqual([
+          [0, 999],
+          [1000, 1999],
+        ]);
       });
 
       it('a failure on any page rejects instead of returning a silently short list', async () => {
-        builder.pages.push({ data: rowsOf(1000), error: null }, { data: null, error: { message: 'boom' } });
+        builder.pages.push(
+          { data: rowsOf(1000), error: null },
+          { data: null, error: { message: 'boom' } },
+        );
         await expect(adapter.query('expenses', [])).rejects.toThrow(/boom/);
       });
 
@@ -297,7 +413,10 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
       });
 
       it('fetch-then-listen reuses the same paged fetch: the first emission carries every page', async () => {
-        builder.pages.push({ data: rowsOf(1000), error: null }, { data: rowsOf(3, 1000), error: null });
+        builder.pages.push(
+          { data: rowsOf(1000), error: null },
+          { data: rowsOf(3, 1000), error: null },
+        );
         const cb = vi.fn();
         adapter.subscribeToQuery('expenses', [], cb);
         await flush();
@@ -307,13 +426,17 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
     });
 
     it('translates array-contains on a real column to .contains', async () => {
-      await adapter.query('expenses', [{ field: 'memberIds', operator: 'array-contains', value: 'u1' }]);
+      await adapter.query('expenses', [
+        { field: 'memberIds', operator: 'array-contains', value: 'u1' },
+      ]);
       expect(builder.contains).toHaveBeenCalledWith('member_ids', ['u1']);
     });
 
     it('throws on array-contains-any (spec D10: unsupported, unused)', async () => {
       await expect(
-        adapter.query('expenses', [{ field: 'memberIds', operator: 'array-contains-any', value: ['u1'] }]),
+        adapter.query('expenses', [
+          { field: 'memberIds', operator: 'array-contains-any', value: ['u1'] },
+        ]),
       ).rejects.toThrow(/array-contains-any/);
     });
 
@@ -323,7 +446,9 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
         error: null,
       };
       const result = await adapter.query<Record<string, unknown>>('expenses', []);
-      expect(result.data).toEqual([{ id: 'e1', description: 'Tacos', memberIds: ['a'], conceptId: 'k1' }]);
+      expect(result.data).toEqual([
+        { id: 'e1', description: 'Tacos', memberIds: ['a'], conceptId: 'k1' },
+      ]);
     });
   });
 
@@ -332,14 +457,25 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
       (client.rpc as Mock).mockResolvedValueOnce({ data: 2, error: null });
 
       const result = await adapter.batchWrite([
-        { type: 'set', collection: 'expenses', id: 'e1', data: { description: 'Tacos', conceptId: 'k1' } },
+        {
+          type: 'set',
+          collection: 'expenses',
+          id: 'e1',
+          data: { description: 'Tacos', conceptId: 'k1' },
+        },
         { type: 'delete', collection: 'expenses', id: 'e2' },
       ]);
 
       expect(result).toEqual({ success: true, count: 2 });
       expect(client.rpc).toHaveBeenCalledWith('batch_write', {
         ops: [
-          { type: 'set', collection: 'expenses', id: 'e1', data: { description: 'Tacos', extra: { conceptId: 'k1' } }, merge: false },
+          {
+            type: 'set',
+            collection: 'expenses',
+            id: 'e1',
+            data: { description: 'Tacos', extra: { conceptId: 'k1' } },
+            merge: false,
+          },
           { type: 'delete', collection: 'expenses', id: 'e2' },
         ],
       });
@@ -362,7 +498,9 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
 
     it('reports failure without applying anything when the RPC rejects (transactional rollback)', async () => {
       (client.rpc as Mock).mockResolvedValueOnce({ data: null, error: { message: 'boom' } });
-      const result = await adapter.batchWrite([{ type: 'set', collection: 'expenses', id: 'e1', data: {} }]);
+      const result = await adapter.batchWrite([
+        { type: 'set', collection: 'expenses', id: 'e1', data: {} },
+      ]);
       expect(result).toEqual({ success: false, count: 0, errors: [{ index: -1, error: 'boom' }] });
     });
   });
@@ -384,7 +522,11 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
       await flush();
       cb.mockClear();
 
-      expect(channel.on).toHaveBeenCalledWith('postgres_changes', expect.objectContaining({ event: '*', table: 'expenses' }), expect.any(Function));
+      expect(channel.on).toHaveBeenCalledWith(
+        'postgres_changes',
+        expect.objectContaining({ event: '*', table: 'expenses' }),
+        expect.any(Function),
+      );
 
       // INSERT
       channel._handler!({ eventType: 'INSERT', new: { id: 'e1' }, old: {} });
@@ -405,7 +547,7 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
       expect(client.removeChannel).toHaveBeenCalledWith(channel);
     });
 
-    it('forwards a query failure as the callback\'s second (error) argument instead of silently emitting [] (coordinator review, plan B8b)', async () => {
+    it("forwards a query failure as the callback's second (error) argument instead of silently emitting [] (coordinator review, plan B8b)", async () => {
       builder.result = { data: null, error: { message: 'permission denied for table expenses' } };
       const cb = vi.fn();
       adapter.subscribeToQuery('expenses', [], cb);

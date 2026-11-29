@@ -83,7 +83,10 @@ describe('ColumnsMenu', () => {
       await user.click(screen.getByRole('button', { name: 'Columns' }));
       await user.click(await screen.findByRole('menuitemcheckbox', { name: 'Note' }, WAIT));
 
-      await waitFor(() => expect(screen.getByTestId('visible')).toHaveTextContent('description,amount'), WAIT);
+      await waitFor(
+        () => expect(screen.getByTestId('visible')).toHaveTextContent('description,amount'),
+        WAIT,
+      );
     },
     TEST_TIMEOUT,
   );
@@ -99,7 +102,10 @@ describe('ColumnsMenu', () => {
       await user.keyboard('{Escape}');
 
       await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument(), WAIT);
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Columns' })).toHaveFocus(), WAIT);
+      await waitFor(
+        () => expect(screen.getByRole('button', { name: 'Columns' })).toHaveFocus(),
+        WAIT,
+      );
     },
     TEST_TIMEOUT,
   );

@@ -1,5 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { formatCurrency, formatDate, formatPercentage, getCurrencySymbol, truncateText } from './formatters';
+import {
+  formatCurrency,
+  formatDate,
+  formatPercentage,
+  getCurrencySymbol,
+  truncateText,
+} from './formatters';
 
 /** New suite (plan B3): `domain/formatters.ts` had no dedicated Jest suite in the legacy tree. */
 describe('formatCurrency (the symbol-based, consolidated implementation)', () => {

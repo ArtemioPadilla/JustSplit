@@ -8,6 +8,12 @@
  * currently exports.
  */
 
-export const LEGACY_CATEGORY_KEYS = ['food', 'transportation', 'accommodation', 'entertainment', 'other'] as const;
+export const LEGACY_CATEGORY_KEYS = [
+  'food',
+  'transportation',
+  'accommodation',
+  'entertainment',
+  'other',
+] as const;
 
 export type LegacyCategoryKey = (typeof LEGACY_CATEGORY_KEYS)[number];

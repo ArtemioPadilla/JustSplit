@@ -35,7 +35,11 @@ describe('buildErrorReportBody', () => {
   afterEach(() => window.history.replaceState({}, '', '/'));
 
   it('reports the current URL without its query or fragment', () => {
-    window.history.replaceState({}, '', '/settlements/?event=EVT-SECRET&token=SECRET#access_token=SECRET2');
+    window.history.replaceState(
+      {},
+      '',
+      '/settlements/?event=EVT-SECRET&token=SECRET#access_token=SECRET2',
+    );
     const body = buildErrorReportBody({ error: new Error('boom') });
     expect(body).not.toContain('SECRET');
     expect(body).toContain('/settlements/?[redacted]#[redacted]');

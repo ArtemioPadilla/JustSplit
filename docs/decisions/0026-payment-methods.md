@@ -10,7 +10,7 @@ Open questions (spec F4 §11), none resolved:
 
 1. **Ship at all, and which providers** for v1 (proposed: PayPal, Revolut, Wise, IBAN, CLABE, Other;
    Venmo, Monzo, Pix, UPI as add-ons).
-2. **Default visibility** for new methods: *Only me* (recommended) or *People I share expenses with*.
+2. **Default visibility** for new methods: _Only me_ (recommended) or _People I share expenses with_.
 3. **SchemaMap or dedicated repo** for `payment_methods`.
 4. **Legal review** of displaying bank details in the EU and Mexico.
 
@@ -54,7 +54,7 @@ hidden" signal. Rate-limited per caller at 60 calls per hour (the [ADR 0013](./0
 §E pattern; its table holds uid and time only). It mutates nothing except that rate-limit table.
 
 The scope is wider than strictly needed: someone who owes you nothing but shares any group can see
-your *contacts* methods. Narrowing it to "people with a non-zero balance with me" would put the
+your _contacts_ methods. Narrowing it to "people with a non-zero balance with me" would put the
 ledger in SQL, which spec D10 rejects as business logic in the database; the per-method visibility
 choice is the user's control instead, and the Profile copy states the scope in plain words.
 
@@ -97,7 +97,7 @@ because D10 lists functions by name **this ADR amends D10's list to add it** (an
 people the owner already shares something with, and only per method they opt in.
 
 **Negative** — JustSplit stores sensitive data (an IBAN reveals the bank, a CLABE the bank and
-branch); any co-member, not only a debtor, can read *contacts* methods; provider URL formats can
+branch); any co-member, not only a debtor, can read _contacts_ methods; provider URL formats can
 change (a broken link degrades to Copy); legal confirmation is pending (question 4).
 
 **Neutral** — account deletion removes the rows by cascade; F1's "include my payment details" toggle
@@ -105,15 +105,15 @@ reads only the viewer's own row and needs no part of section 2.
 
 ## Stakeholder Analysis
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| Creditor (owner of the methods) | Their bank details become readable by co-members for methods marked *contacts*. | Default *Only me* (question 2); per-method choice; scope stated in the Profile copy; immediate delete; cascade on account deletion; DB-level format checks. |
-| Debtor | Can pay accurately with Copy and pay links; recording stays explicit. | "JustSplit doesn't process payments" on every sheet; the record step is a separate button. |
-| A co-member who owes nothing | Can read *contacts* methods through any shared group, event, expense or friendship. | Stated scope; opt-in visibility; 60-per-hour rate limit; no list or search endpoint. |
-| An ex-partner still in a shared group | Keeps read access to *contacts* methods while the group is shared. | The owner can switch a method to *Only me* or remove it at once. |
-| Someone harvesting details across many groups | Could enumerate methods of many users. | Rate limit, zero rows for non-co-members with no existence signal, no list endpoint. |
-| A would-be phisher in the group | Could try to publish a fake pay link. | Fixed URL templates; `other` never linkified; methods come only from the creditor's own row. |
-| The owner (legal) | Displaying bank data in the EU and Mexico. | Question 4 (counsel); the spec's position is that no payment is initiated. |
+| Stakeholder                                   | Impact                                                                              | Mitigation                                                                                                                                                  |
+| --------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Creditor (owner of the methods)               | Their bank details become readable by co-members for methods marked _contacts_.     | Default _Only me_ (question 2); per-method choice; scope stated in the Profile copy; immediate delete; cascade on account deletion; DB-level format checks. |
+| Debtor                                        | Can pay accurately with Copy and pay links; recording stays explicit.               | "JustSplit doesn't process payments" on every sheet; the record step is a separate button.                                                                  |
+| A co-member who owes nothing                  | Can read _contacts_ methods through any shared group, event, expense or friendship. | Stated scope; opt-in visibility; 60-per-hour rate limit; no list or search endpoint.                                                                        |
+| An ex-partner still in a shared group         | Keeps read access to _contacts_ methods while the group is shared.                  | The owner can switch a method to _Only me_ or remove it at once.                                                                                            |
+| Someone harvesting details across many groups | Could enumerate methods of many users.                                              | Rate limit, zero rows for non-co-members with no existence signal, no list endpoint.                                                                        |
+| A would-be phisher in the group               | Could try to publish a fake pay link.                                               | Fixed URL templates; `other` never linkified; methods come only from the creditor's own row.                                                                |
+| The owner (legal)                             | Displaying bank data in the EU and Mexico.                                          | Question 4 (counsel); the spec's position is that no payment is initiated.                                                                                  |
 
 ## Supersedes
 

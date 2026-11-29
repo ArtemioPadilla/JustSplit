@@ -18,7 +18,7 @@ turned out to be the same one:
 1. **ADR 0002, B12 amendment** — removing a member from a group made every old
    row that still named them uneditable forever (the `expenses_update` /
    `events_update` group branch required `member_ids ⊆ group.member_ids` on the
-   *whole new row*); deleting a group ungrouped its rows into the no-group
+   _whole new row_); deleting a group ungrouped its rows into the no-group
    branch, which needs every member to be the acting admin's friend, so such a
    group could never be deleted; a `group_id` could dangle after a delete (rows
    the admin could not select were never ungrouped); and `batch_write`'s delete
@@ -33,7 +33,7 @@ turned out to be the same one:
 3. **ADR 0006** — `find_profile_by_email` had no rate limit: any signed-in user
    could enumerate candidate addresses with a script.
 
-The common cause: `member_ids`-based RLS fixes *who may see and edit a row* at
+The common cause: `member_ids`-based RLS fixes _who may see and edit a row_ at
 write time, and the update rule re-validated people who were already on the
 row. Group and event membership are live facts; rows must follow them.
 
@@ -93,11 +93,11 @@ split user ∈ `member_ids`). The membership rules move into
 `guard_expenses` / `guard_events` (security invoker, under the actor's own RLS),
 comparing `NEW.member_ids` with `OLD.member_ids`. Only **added** members are checked:
 
-| Row | An added member must be |
-|---|---|
-| `group_id` set | a member of the group |
+| Row                            | An added member must be                                |
+| ------------------------------ | ------------------------------------------------------ |
+| `group_id` set                 | a member of the group                                  |
 | else `event_id` set (expenses) | an event member **or** an accepted friend of the actor |
-| else | an accepted friend of the actor |
+| else                           | an accepted friend of the actor                        |
 
 `events_update` gets the same rule (group member, else accepted friend) and its
 WITH CHECK is only "still a member". `expenses_insert`: group expenses unchanged;
@@ -105,16 +105,16 @@ an event expense without a group takes event members or the creator's friends, a
 the creator must belong to the event; `settlements_insert` gets the same
 `event_id is null or is_event_member(event_id)` clause (event members see an
 event's settlements and their amounts, so a stranger's event must not accept
-one). `created_by` stays immutable everywhere. *Amended by [0014](./0014-settlements-ledger.md) /
+one). `created_by` stays immutable everywhere. _Amended by [0014](./0014-settlements-ledger.md) /
 migration 015: a settlement with an `event_id` and no group may now name an event
 co-member too, matching the event expense rule above; with neither it stays
-friends-only.*
+friends-only._
 
 **Leaving a group or event is privileged like joining one.** Visibility follows
 `group_id`/`event_id`, so nulling (or moving away from) the link pulls the row out
 of every member's feed and changes their balances. A direct write therefore needs
 `is_group_member(old.group_id)` / `is_event_member(old.event_id)` — the group or
-event the row is *leaving* — else `guard_expenses` / `guard_events` raise
+event the row is _leaving_ — else `guard_expenses` / `guard_events` raise
 `insufficient_privilege`. A removed member who is still named on a row, and an
 event-only viewer of a group expense, can no longer ungroup it (they can still edit
 it); a current member can. Moving a row from one group straight to another counts as
@@ -133,10 +133,10 @@ Deviations from the brief, all in the direction of consistency or safety:
 - An event expense's added members may also be **friends** on update, exactly as on
   insert (the brief allowed only event members on update; the asymmetry would let
   a form create a row it could not then edit).
-- **Pointing a row at a different group/event** needs the actor to be *named on the
-  row* (`old.member_ids`) as well as a member of the target, and a group target
+- **Pointing a row at a different group/event** needs the actor to be _named on the
+  row_ (`old.member_ids`) as well as a member of the target, and a group target
   also needs `member_ids ⊆ group` (the B12 attach rule). Otherwise anyone who can
-  merely *see* an expense (through an event) could re-point it into any group they
+  merely _see_ an expense (through an event) could re-point it into any group they
   belong to and expose it there.
 - On insert, `event_id` requires the creator to be an event member (expenses and
   settlements): rows appear in every event member's feed now, so an outsider must
@@ -150,7 +150,7 @@ unreadable and unwritable by clients. The definer function takes a per-caller
 advisory lock, counts the caller's attempts in the last hour, raises SQLSTATE
 `P0429` / `rate_limited` at the named constant `lookup_limit := 30`, otherwise
 records the attempt and prunes that caller's rows older than a day. Every call
-counts (found or not); a blocked call is *not* recorded, so the window slides
+counts (found or not); a blocked call is _not_ recorded, so the window slides
 instead of extending; a call without a JWT (service role) is not limited. The
 function is no longer `stable`. Client: `rpc()` maps the error to a typed
 `LookupRateLimitedError`; `AddFriendForm` shows "You've looked up a lot of emails
@@ -161,7 +161,7 @@ limit is never stated.
 
 - Hooks: `useExpenses` / `useSettlements` subscribe with **no** `memberIds` filter
   (`repos.*.visibleFilters()` is `[]`, `listVisible()` replaces `listForUser(uid)`);
-  groups, events and friendships keep theirs (their membership *is* the array).
+  groups, events and friendships keep theirs (their membership _is_ the array).
   The relational adapter, the memory adapter and Realtime already supported an
   empty filter list. Personal figures (dashboard totals, friend balances, group
   attach candidates) narrow client-side with `involvingUser(rows, uid)`; the expense
@@ -215,7 +215,7 @@ admin's friendships and whichever rows they can see, in one statement; the clien
 lost three preflights and two notices; the friend-search enumeration is bounded.
 
 **Negative** — anyone added to a group or event sees its whole history (intended,
-recorded in the Stakeholder Analysis); Realtime does not signal a row that *becomes invisible* to a
+recorded in the Stakeholder Analysis); Realtime does not signal a row that _becomes invisible_ to a
 subscriber (a group deleted, a member removed, an event deleted), so another
 member's open tab keeps the stale row until its next fetch; an unfiltered
 `select *` now returns a whole visible feed, which the adapter pages (more requests
@@ -240,14 +240,14 @@ statements between the `-- backfill:begin` / `-- backfill:end` markers of migrat
 
 ## Stakeholder Analysis
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| Members of a group or event | They now see **every** expense and settlement of that group/event, including rows created before they joined, and rows that never name them. That is the intent (one shared ledger, identical totals), but it is a wider disclosure of past spending than `member_ids` gave. | Joining is controlled: only a group admin adds group members (each an accepted friend of the admin), and only an existing event member adds event members (each a group member or an accepted friend). Personal figures still count only rows that name the viewer. The disclosure is stated here and in the test names, not hidden. |
-| A removed member | Keeps the history that names them (rows still list them in `member_ids`, so they stay readable, editable and their receipts reachable) and loses the group's feed and every row that never named them; they can no longer see the group itself. They can still edit rows that name them, but can no longer ungroup them. | Nothing they are part of is locked or lost; what they lose is exactly what they were only seeing as a member, and they cannot pull a shared row out of the group's feed or balances (`guard_expenses` requires membership of the group being left). |
-| A non-friend co-member | Can now see, create and edit event/group rows without being friends with everyone on them, and is no longer told "you can view this but not edit". They cannot be added to a row by someone who is neither their friend nor a co-member of the group/event, and cannot push rows into a feed they do not belong to. | The added-members guard, the creator-must-belong-to-the-event insert rule and the participant-must-be-named re-pointing rule; all proven in the RLS suite. |
-| Someone whose email is looked up | Registered-vs-not remains inherently revealing to a signed-in user, but a script can now try at most 30 addresses per hour per account; their address is never revealed to the caller beyond that outcome. | The per-caller limit, no policy or grant on the counter table (clients cannot read or reset it), the fixed client sentence that never states the limit, and `auth.users` cascade so deleting an account removes its history. An attacker with many accounts is bounded by Auth's own sign-up limits. |
-| The group admin | Deleting a group always works and never leaves half-ungrouped or dangling rows, even when they are not friends with a member or cannot see a row; removing a member can no longer lock rows. | Group delete stays admin-only (`expense_groups_delete`), the client still preflights admin and re-reads after the delete; the last-admin guard stays. |
-| Future contributors | The membership rules live in two guard triggers and four helper functions instead of in policy text, and a policy can no longer be read on its own. New tables that reference groups/events must use the same foreign key and helper pattern. | The coverage guard fails CI on a table with RLS and no policy that is not on the closed list, on a helper reachable by `anon`, on a private `member_ids` clause in the expense/receipt policies, or on a `group_id`/`event_id` reference without `ON DELETE SET NULL`; `npm run test:rls:mutation` kills 49/49 mutations, including each helper and foreign key. |
+| Stakeholder                      | Impact                                                                                                                                                                                                                                                                                                                   | Mitigation                                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Members of a group or event      | They now see **every** expense and settlement of that group/event, including rows created before they joined, and rows that never name them. That is the intent (one shared ledger, identical totals), but it is a wider disclosure of past spending than `member_ids` gave.                                             | Joining is controlled: only a group admin adds group members (each an accepted friend of the admin), and only an existing event member adds event members (each a group member or an accepted friend). Personal figures still count only rows that name the viewer. The disclosure is stated here and in the test names, not hidden.                             |
+| A removed member                 | Keeps the history that names them (rows still list them in `member_ids`, so they stay readable, editable and their receipts reachable) and loses the group's feed and every row that never named them; they can no longer see the group itself. They can still edit rows that name them, but can no longer ungroup them. | Nothing they are part of is locked or lost; what they lose is exactly what they were only seeing as a member, and they cannot pull a shared row out of the group's feed or balances (`guard_expenses` requires membership of the group being left).                                                                                                              |
+| A non-friend co-member           | Can now see, create and edit event/group rows without being friends with everyone on them, and is no longer told "you can view this but not edit". They cannot be added to a row by someone who is neither their friend nor a co-member of the group/event, and cannot push rows into a feed they do not belong to.      | The added-members guard, the creator-must-belong-to-the-event insert rule and the participant-must-be-named re-pointing rule; all proven in the RLS suite.                                                                                                                                                                                                       |
+| Someone whose email is looked up | Registered-vs-not remains inherently revealing to a signed-in user, but a script can now try at most 30 addresses per hour per account; their address is never revealed to the caller beyond that outcome.                                                                                                               | The per-caller limit, no policy or grant on the counter table (clients cannot read or reset it), the fixed client sentence that never states the limit, and `auth.users` cascade so deleting an account removes its history. An attacker with many accounts is bounded by Auth's own sign-up limits.                                                             |
+| The group admin                  | Deleting a group always works and never leaves half-ungrouped or dangling rows, even when they are not friends with a member or cannot see a row; removing a member can no longer lock rows.                                                                                                                             | Group delete stays admin-only (`expense_groups_delete`), the client still preflights admin and re-reads after the delete; the last-admin guard stays.                                                                                                                                                                                                            |
+| Future contributors              | The membership rules live in two guard triggers and four helper functions instead of in policy text, and a policy can no longer be read on its own. New tables that reference groups/events must use the same foreign key and helper pattern.                                                                            | The coverage guard fails CI on a table with RLS and no policy that is not on the closed list, on a helper reachable by `anon`, on a private `member_ids` clause in the expense/receipt policies, or on a `group_id`/`event_id` reference without `ON DELETE SET NULL`; `npm run test:rls:mutation` kills 49/49 mutations, including each helper and foreign key. |
 
 ## Supersedes
 

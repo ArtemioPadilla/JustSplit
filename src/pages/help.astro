@@ -29,8 +29,12 @@ const supportHref = `${REPO_URL}/issues`;
 >
   <main id="main-content">
     {/* Hero */}
-    <section class="border-b border-border bg-card/40 px-5 py-16 text-center motion-preset-fade motion-duration-500">
-      <h1 class="font-display text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">How can we help you?</h1>
+    <section
+      class="border-b border-border bg-card/40 px-5 py-16 text-center motion-preset-fade motion-duration-500"
+    >
+      <h1 class="font-display text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+        How can we help you?
+      </h1>
       <p class="mt-3 text-muted-foreground">
         Browse a topic below, or use your browser's find-in-page (Ctrl/Cmd+F) to search this page.
       </p>
@@ -41,19 +45,28 @@ const supportHref = `${REPO_URL}/issues`;
       <aside class="lg:w-56 lg:shrink-0">
         <h2 class="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Topics</h2>
         <nav aria-label="Help topics" class="mt-3 flex flex-wrap gap-2 lg:flex-col lg:gap-1">
-          {categories.map((c) => (
-            <a
-              href={`#${c.id}`}
-              class="rounded-md px-2 py-1 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-            >
-              {c.name}
-            </a>
-          ))}
+          {
+            categories.map((c) => (
+              <a
+                href={`#${c.id}`}
+                class="rounded-md px-2 py-1 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              >
+                {c.name}
+              </a>
+            ))
+          }
         </nav>
         <div class="mt-8 rounded-xl border border-border bg-card p-4">
           <h3 class="font-medium text-foreground">Need more help?</h3>
-          <p class="mt-1 text-sm text-muted-foreground">Ask a question or report a problem on GitHub, or use the feedback button on any page. Issues are public, so leave out personal and financial details.</p>
-          <a href={supportHref} rel="noopener" class="mt-2 inline-block text-sm font-medium text-primary hover:underline">
+          <p class="mt-1 text-sm text-muted-foreground">
+            Ask a question or report a problem on GitHub, or use the feedback button on any page.
+            Issues are public, so leave out personal and financial details.
+          </p>
+          <a
+            href={supportHref}
+            rel="noopener"
+            class="mt-2 inline-block text-sm font-medium text-primary hover:underline"
+          >
             Open an issue
           </a>
         </div>
@@ -61,30 +74,43 @@ const supportHref = `${REPO_URL}/issues`;
 
       {/* Content */}
       <div class="min-w-0 flex-1 space-y-12">
-        {categories.map((c) => (
-          <section id={c.id} class="scroll-mt-24">
-            <h2 class="font-display text-xl font-semibold text-foreground">{c.name}</h2>
-            <div class="mt-4 divide-y divide-border rounded-xl border border-border bg-card">
-              {c.faqs.map((f) => (
-                <details class="group p-4 open:pb-4">
-                  <summary class="cursor-pointer list-none font-medium text-foreground marker:content-none">
-                    <span class="flex items-center justify-between gap-4">
-                      {f.question}
-                      <span class="text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true">▾</span>
-                    </span>
-                  </summary>
-                  <p class="mt-2 text-sm text-muted-foreground">{f.answer}</p>
-                </details>
-              ))}
-            </div>
-          </section>
-        ))}
+        {
+          categories.map((c) => (
+            <section id={c.id} class="scroll-mt-24">
+              <h2 class="font-display text-xl font-semibold text-foreground">{c.name}</h2>
+              <div class="mt-4 divide-y divide-border rounded-xl border border-border bg-card">
+                {c.faqs.map((f) => (
+                  <details class="group p-4 open:pb-4">
+                    <summary class="cursor-pointer list-none font-medium text-foreground marker:content-none">
+                      <span class="flex items-center justify-between gap-4">
+                        {f.question}
+                        <span
+                          class="text-muted-foreground transition-transform group-open:rotate-180"
+                          aria-hidden="true"
+                        >
+                          ▾
+                        </span>
+                      </span>
+                    </summary>
+                    <p class="mt-2 text-sm text-muted-foreground">{f.answer}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          ))
+        }
 
         <div class="rounded-xl border border-border bg-card/40 p-6 text-center">
           <p class="text-muted-foreground">Didn't find what you're looking for?</p>
           <div class="mt-3 flex flex-wrap justify-center gap-4">
-            <a href={withBase('/about')} class="text-sm font-medium text-primary hover:underline">About us</a>
-            <a href={supportHref} rel="noopener" class="text-sm font-medium text-primary hover:underline">Ask on GitHub</a>
+            <a href={withBase('/about')} class="text-sm font-medium text-primary hover:underline"
+              >About us</a
+            >
+            <a
+              href={supportHref}
+              rel="noopener"
+              class="text-sm font-medium text-primary hover:underline">Ask on GitHub</a
+            >
           </div>
         </div>
       </div>

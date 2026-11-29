@@ -32,17 +32,25 @@ vi.mock('@/stores/preferences', () => ({ $preferredCurrency }));
 const { generateId } = vi.hoisted(() => ({ generateId: vi.fn(() => 'new-id') }));
 vi.mock('@/lib/data/repos/expenses', () => ({ generateId }));
 
-const { useGroup, useEvent, useFriends, useProfiles, useCreateExpenseWithReceipts, useUpdateExpense, useAddReceipts, useRemoveReceipt } =
-  vi.hoisted(() => ({
-    useGroup: vi.fn(),
-    useEvent: vi.fn(),
-    useFriends: vi.fn(),
-    useProfiles: vi.fn(),
-    useCreateExpenseWithReceipts: vi.fn(),
-    useUpdateExpense: vi.fn(),
-    useAddReceipts: vi.fn(),
-    useRemoveReceipt: vi.fn(),
-  }));
+const {
+  useGroup,
+  useEvent,
+  useFriends,
+  useProfiles,
+  useCreateExpenseWithReceipts,
+  useUpdateExpense,
+  useAddReceipts,
+  useRemoveReceipt,
+} = vi.hoisted(() => ({
+  useGroup: vi.fn(),
+  useEvent: vi.fn(),
+  useFriends: vi.fn(),
+  useProfiles: vi.fn(),
+  useCreateExpenseWithReceipts: vi.fn(),
+  useUpdateExpense: vi.fn(),
+  useAddReceipts: vi.fn(),
+  useRemoveReceipt: vi.fn(),
+}));
 vi.mock('@/lib/data/hooks/useGroup', () => ({ useGroup }));
 vi.mock('@/lib/data/hooks/useEvent', () => ({ useEvent }));
 vi.mock('@/lib/data/hooks/useFriends', () => ({ useFriends }));
@@ -52,9 +60,17 @@ vi.mock('@/lib/data/hooks/useUpdateExpense', () => ({ useUpdateExpense }));
 vi.mock('@/lib/data/hooks/useAddReceipts', () => ({ useAddReceipts }));
 vi.mock('@/lib/data/hooks/useRemoveReceipt', () => ({ useRemoveReceipt }));
 
-const { default: ExpenseForm } = await import('./ExpenseForm').then((m) => ({ default: m.ExpenseForm }));
+const { default: ExpenseForm } = await import('./ExpenseForm').then((m) => ({
+  default: m.ExpenseForm,
+}));
 
-const USER: AuthUser = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
+const USER: AuthUser = {
+  uid: 'u1',
+  email: 'ana@example.com',
+  displayName: 'Ana',
+  photoURL: null,
+  emailVerified: true,
+};
 const NAMES: Record<string, string> = { u1: 'Ana', u2: 'Beto' };
 
 let announcements: Awaited<ReturnType<typeof trackAnnouncements>>;
@@ -68,8 +84,14 @@ beforeEach(async () => {
   window.history.replaceState(null, '', '/expenses/new');
   useGroup.mockReturnValue({ data: undefined, isSuccess: false });
   useEvent.mockReturnValue({ data: undefined, isSuccess: false });
-  useFriends.mockReturnValue({ data: [{ users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u1' }], isSuccess: true });
-  useProfiles.mockImplementation((ids: string[]) => ({ data: ids.map((id) => ({ id, name: NAMES[id] ?? id, avatarUrl: null })), isError: false }));
+  useFriends.mockReturnValue({
+    data: [{ users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u1' }],
+    isSuccess: true,
+  });
+  useProfiles.mockImplementation((ids: string[]) => ({
+    data: ids.map((id) => ({ id, name: NAMES[id] ?? id, avatarUrl: null })),
+    isError: false,
+  }));
   useCreateExpenseWithReceipts.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
   useUpdateExpense.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
   useAddReceipts.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
@@ -108,14 +130,22 @@ describe('ExpenseForm: the splitter status while the context loads', () => {
         r.addedNodes.forEach((n) => seen.push(n.textContent ?? ''));
       }
     });
-    observer.observe(document.body, { subtree: true, childList: true, characterData: true, characterDataOldValue: true });
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      characterDataOldValue: true,
+    });
     const view = render(
       <>
         <ExpenseForm mode="create" />
         <Toaster />
       </>,
     );
-    useFriends.mockReturnValue({ data: [{ users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u1' }], isSuccess: true });
+    useFriends.mockReturnValue({
+      data: [{ users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u1' }],
+      isSuccess: true,
+    });
     view.rerender(
       <>
         <ExpenseForm mode="create" />
@@ -123,7 +153,14 @@ describe('ExpenseForm: the splitter status while the context loads', () => {
       </>,
     );
     await screen.findByRole('checkbox', { name: 'Ana' });
-    seen.push(...observer.takeRecords().flatMap((r) => [r.oldValue ?? '', ...Array.from(r.addedNodes, (n) => n.textContent ?? '')]));
+    seen.push(
+      ...observer
+        .takeRecords()
+        .flatMap((r) => [
+          r.oldValue ?? '',
+          ...Array.from(r.addedNodes, (n) => n.textContent ?? ''),
+        ]),
+    );
     observer.disconnect();
     expect(seen.filter((t) => /select at least one participant/i.test(t))).toEqual([]);
   });
@@ -147,7 +184,9 @@ describe('ExpenseForm: a submit with invalid fields', () => {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/description/i), 'Tacos');
     await user.click(screen.getByRole('button', { name: /save expense/i }));
-    await waitFor(() => expect(screen.getByLabelText(/^amount/i)).toHaveAttribute('aria-invalid', 'true'));
+    await waitFor(() =>
+      expect(screen.getByLabelText(/^amount/i)).toHaveAttribute('aria-invalid', 'true'),
+    );
 
     expect(document.activeElement).toBe(screen.getByLabelText(/^amount/i));
     expect(await speakFocused()).toContain('invalid');
@@ -174,9 +213,14 @@ describe('ExpenseForm: loading', () => {
       </>,
     );
     await announcements.settled();
-    expect(announcements.log.filter((entry) => /select at least one participant/i.test(entry.text))).toEqual([]);
+    expect(
+      announcements.log.filter((entry) => /select at least one participant/i.test(entry.text)),
+    ).toEqual([]);
 
-    useFriends.mockReturnValue({ data: [{ users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u1' }], isSuccess: true });
+    useFriends.mockReturnValue({
+      data: [{ users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u1' }],
+      isSuccess: true,
+    });
     view.rerender(
       <>
         <ExpenseForm mode="create" />
@@ -207,7 +251,9 @@ describe('ExpenseForm: shares that do not add up', () => {
     const save = screen.getByRole('button', { name: /save expense/i });
     await user.click(save);
     await screen.findAllByText(/left to assign/i);
-    const fresh = (await announcements.settled()).slice(before).filter((entry) => /left to assign/i.test(entry.text));
+    const fresh = (await announcements.settled())
+      .slice(before)
+      .filter((entry) => /left to assign/i.test(entry.text));
 
     expect(fresh).toHaveLength(1);
     expect(fresh[0]).toMatchObject({ politeness: 'assertive' });

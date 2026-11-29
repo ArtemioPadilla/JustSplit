@@ -22,14 +22,20 @@ export function UpcomingEvents({ events }: UpcomingEventsProps) {
       </CardHeader>
       <CardContent>
         {events.length === 0 ? (
-          <EmptyState title="No upcoming events" description="Events you create will show up here." />
+          <EmptyState
+            title="No upcoming events"
+            description="Events you create will show up here."
+          />
         ) : (
           <ul className="divide-y divide-border">
             {events.map((event) => {
               const start = event.startDate ?? event.date;
               return (
                 <li key={event.id} className="py-3">
-                  <a href={withBase(`/events/${event.id}`)} className="font-medium text-foreground hover:underline">
+                  <a
+                    href={withBase(`/events/${event.id}`)}
+                    className="font-medium text-foreground hover:underline"
+                  >
                     {event.name}
                   </a>
                   <p className="text-xs text-muted-foreground">

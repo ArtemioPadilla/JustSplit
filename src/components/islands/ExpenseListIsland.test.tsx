@@ -48,7 +48,10 @@ vi.mock('@tanstack/react-virtual', () => ({
 }));
 
 const { authAdapter, profileStore, adapterState } = vi.hoisted(() => {
-  const state: { listeners: Array<(u: unknown) => void>; profile: unknown } = { listeners: [], profile: null };
+  const state: { listeners: Array<(u: unknown) => void>; profile: unknown } = {
+    listeners: [],
+    profile: null,
+  };
   const authAdapter = {
     onAuthStateChanged(cb: (u: unknown) => void) {
       state.listeners.push(cb);
@@ -101,13 +104,21 @@ vi.mock('idb-keyval', async () => (await import('@/tests/island-env')).createIdb
 
 const { default: ExpenseListIsland } = await import('./ExpenseListIsland');
 
-const USER: AuthUser = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
+const USER: AuthUser = {
+  uid: 'u1',
+  email: 'ana@example.com',
+  displayName: 'Ana',
+  photoURL: null,
+  emailVerified: true,
+};
 
 function emit(user: AuthUser | null) {
   adapterState.listeners.forEach((l) => l(user));
 }
 
-function makeExpense(overrides: Partial<Expense> & Pick<Expense, 'id' | 'amount' | 'paidBy' | 'date' | 'description'>): Expense {
+function makeExpense(
+  overrides: Partial<Expense> & Pick<Expense, 'id' | 'amount' | 'paidBy' | 'date' | 'description'>,
+): Expense {
   return {
     groupId: null,
     currency: 'USD',
@@ -134,15 +145,38 @@ function makeEvent(overrides: Partial<Event> & Pick<Event, 'id' | 'name'>): Even
 beforeEach(() => {
   stubRatesFetch();
   adapterState.listeners = [];
-  adapterState.profile = { id: 'u1', apps: ['justsplit'], permissions: [], preferences: { preferredCurrency: 'USD' } };
+  adapterState.profile = {
+    id: 'u1',
+    apps: ['justsplit'],
+    permissions: [],
+    preferences: { preferredCurrency: 'USD' },
+  };
   $user.set(null);
   $profile.set(null);
   $authReady.set(false);
   window.history.replaceState(null, '', '/expenses/list');
 
-  useExpenses.mockReturnValue({ data: undefined, isError: false, error: null, isRetrying: false, refetch: vi.fn() });
-  useEvents.mockReturnValue({ data: undefined, isError: false, error: null, isRetrying: false, refetch: vi.fn() });
-  useProfiles.mockReturnValue({ data: [], isError: false, error: null, isFetching: false, refetch: vi.fn() });
+  useExpenses.mockReturnValue({
+    data: undefined,
+    isError: false,
+    error: null,
+    isRetrying: false,
+    refetch: vi.fn(),
+  });
+  useEvents.mockReturnValue({
+    data: undefined,
+    isError: false,
+    error: null,
+    isRetrying: false,
+    refetch: vi.fn(),
+  });
+  useProfiles.mockReturnValue({
+    data: [],
+    isError: false,
+    error: null,
+    isFetching: false,
+    refetch: vi.fn(),
+  });
 });
 
 // Captured at load so afterEach can undo the CSV test's patch even when that test fails part-way.
@@ -199,11 +233,16 @@ describe('ExpenseListIsland', () => {
     window.history.replaceState(null, '', '/expenses/list/');
     const replace = vi.fn();
     const realLocation = window.location;
-    Object.defineProperty(window, 'location', { configurable: true, value: { ...realLocation, replace } });
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...realLocation, replace },
+    });
 
     render(<ExpenseListIsland />);
     emit(null);
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/auth/signin/?next=%2Fexpenses%2Flist%2F'));
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith('/auth/signin/?next=%2Fexpenses%2Flist%2F'),
+    );
 
     Object.defineProperty(window, 'location', { configurable: true, value: realLocation });
   });
@@ -225,14 +264,32 @@ describe('ExpenseListIsland', () => {
     render(<ExpenseListIsland />);
     emit(USER);
 
-    expect(await screen.findByRole('link', { name: /add expense/i })).toHaveAttribute('href', '/expenses/new');
+    expect(await screen.findByRole('link', { name: /add expense/i })).toHaveAttribute(
+      'href',
+      '/expenses/new',
+    );
   });
 
   it('renders rows with the description, paid-by name, event link and a settled badge', async () => {
     useExpenses.mockReturnValue({
       data: [
-        makeExpense({ id: 'e1', description: 'Dinner', amount: 50, paidBy: 'u1', date: '2026-05-10', eventId: 'ev1', settledAt: null }),
-        makeExpense({ id: 'e2', description: 'Taxi', amount: 20, paidBy: 'u1', date: '2026-05-11', settledAt: '2026-05-12T00:00:00.000Z' }),
+        makeExpense({
+          id: 'e1',
+          description: 'Dinner',
+          amount: 50,
+          paidBy: 'u1',
+          date: '2026-05-10',
+          eventId: 'ev1',
+          settledAt: null,
+        }),
+        makeExpense({
+          id: 'e2',
+          description: 'Taxi',
+          amount: 20,
+          paidBy: 'u1',
+          date: '2026-05-11',
+          settledAt: '2026-05-12T00:00:00.000Z',
+        }),
       ],
     });
     useEvents.mockReturnValue({ data: [makeEvent({ id: 'ev1', name: 'Team Trip' })] });
@@ -247,15 +304,27 @@ describe('ExpenseListIsland', () => {
     expect(screen.getByRole('link', { name: 'Team Trip' })).toHaveAttribute('href', '/events/ev1');
     // Only the legacy (imported) settledAt row earns a badge; nothing else is derivable per expense (ADR 0014).
     expect(screen.getAllByText('Settled')).toHaveLength(1);
-    expect(within(screen.getByText('Taxi').closest('tr')!).getByText('Settled')).toBeInTheDocument();
-    expect(within(screen.getByText('Dinner').closest('tr')!).queryByText(/settled/i)).not.toBeInTheDocument();
+    expect(
+      within(screen.getByText('Taxi').closest('tr')!).getByText('Settled'),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByText('Dinner').closest('tr')!).queryByText(/settled/i),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText('Unsettled')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Dinner' })).toHaveAttribute('href', '/expenses/e1');
   });
 
   it('has no Status column when no expense carries a legacy settledAt (a column of blanks would say nothing)', async () => {
     useExpenses.mockReturnValue({
-      data: [makeExpense({ id: 'e1', description: 'Dinner', amount: 50, paidBy: 'u1', date: '2026-05-10' })],
+      data: [
+        makeExpense({
+          id: 'e1',
+          description: 'Dinner',
+          amount: 50,
+          paidBy: 'u1',
+          date: '2026-05-10',
+        }),
+      ],
     });
     useEvents.mockReturnValue({ data: [] });
     useProfiles.mockReturnValue({ data: [{ id: 'u1', name: 'Ana', avatarUrl: null }] });
@@ -271,8 +340,22 @@ describe('ExpenseListIsland', () => {
   it('shows the "(Originally: …)" caption only when the expense currency differs from the display currency', async () => {
     useExpenses.mockReturnValue({
       data: [
-        makeExpense({ id: 'e1', description: 'Dinner', amount: 50, currency: 'USD', paidBy: 'u1', date: '2026-05-10' }),
-        makeExpense({ id: 'e2', description: 'Museum', amount: 12, currency: 'EUR', paidBy: 'u1', date: '2026-05-11' }),
+        makeExpense({
+          id: 'e1',
+          description: 'Dinner',
+          amount: 50,
+          currency: 'USD',
+          paidBy: 'u1',
+          date: '2026-05-10',
+        }),
+        makeExpense({
+          id: 'e2',
+          description: 'Museum',
+          amount: 12,
+          currency: 'EUR',
+          paidBy: 'u1',
+          date: '2026-05-11',
+        }),
       ],
     });
     useEvents.mockReturnValue({ data: [] });
@@ -289,11 +372,29 @@ describe('ExpenseListIsland', () => {
   it('filters by event via URL state, and shows a distinct "no results for this filter" state', async () => {
     useExpenses.mockReturnValue({
       data: [
-        makeExpense({ id: 'e1', description: 'Dinner', amount: 50, paidBy: 'u1', date: '2026-05-10', eventId: 'ev1' }),
-        makeExpense({ id: 'e2', description: 'Taxi', amount: 20, paidBy: 'u1', date: '2026-05-11' }),
+        makeExpense({
+          id: 'e1',
+          description: 'Dinner',
+          amount: 50,
+          paidBy: 'u1',
+          date: '2026-05-10',
+          eventId: 'ev1',
+        }),
+        makeExpense({
+          id: 'e2',
+          description: 'Taxi',
+          amount: 20,
+          paidBy: 'u1',
+          date: '2026-05-11',
+        }),
       ],
     });
-    useEvents.mockReturnValue({ data: [makeEvent({ id: 'ev1', name: 'Team Trip' }), makeEvent({ id: 'ev2', name: 'Empty Trip' })] });
+    useEvents.mockReturnValue({
+      data: [
+        makeEvent({ id: 'ev1', name: 'Team Trip' }),
+        makeEvent({ id: 'ev2', name: 'Empty Trip' }),
+      ],
+    });
     useProfiles.mockReturnValue({ data: [{ id: 'u1', name: 'Ana', avatarUrl: null }] });
 
     const user = userEvent.setup();
@@ -314,8 +415,20 @@ describe('ExpenseListIsland', () => {
   it('sorting a column round-trips into the URL (syncToUrl)', async () => {
     useExpenses.mockReturnValue({
       data: [
-        makeExpense({ id: 'e1', description: 'Dinner', amount: 50, paidBy: 'u1', date: '2026-05-10' }),
-        makeExpense({ id: 'e2', description: 'Taxi', amount: 20, paidBy: 'u1', date: '2026-05-11' }),
+        makeExpense({
+          id: 'e1',
+          description: 'Dinner',
+          amount: 50,
+          paidBy: 'u1',
+          date: '2026-05-10',
+        }),
+        makeExpense({
+          id: 'e2',
+          description: 'Taxi',
+          amount: 20,
+          paidBy: 'u1',
+          date: '2026-05-11',
+        }),
       ],
     });
     useEvents.mockReturnValue({ data: [] });
@@ -334,8 +447,21 @@ describe('ExpenseListIsland', () => {
   it('exports the filtered rows as all-expenses.csv by default, or <event>-expenses.csv when filtered', async () => {
     useExpenses.mockReturnValue({
       data: [
-        makeExpense({ id: 'e1', description: 'Dinner', amount: 50, paidBy: 'u1', date: '2026-05-10', eventId: 'ev1' }),
-        makeExpense({ id: 'e2', description: 'Taxi', amount: 20, paidBy: 'u1', date: '2026-05-11' }),
+        makeExpense({
+          id: 'e1',
+          description: 'Dinner',
+          amount: 50,
+          paidBy: 'u1',
+          date: '2026-05-10',
+          eventId: 'ev1',
+        }),
+        makeExpense({
+          id: 'e2',
+          description: 'Taxi',
+          amount: 20,
+          paidBy: 'u1',
+          date: '2026-05-11',
+        }),
       ],
     });
     useEvents.mockReturnValue({ data: [makeEvent({ id: 'ev1', name: 'Team Trip' })] });
@@ -345,7 +471,9 @@ describe('ExpenseListIsland', () => {
     // Patch only the two statics. Replacing the global `URL` with a plain object removed its constructor, so any
     // `new URL(...)` in the island (URL-state hooks) threw whenever this test ran before one had warmed it up.
     Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:mock'), revokeObjectURL: vi.fn() });
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
       capturedFilename = this.download;
     });
 
@@ -364,7 +492,13 @@ describe('ExpenseListIsland', () => {
 
   it('renders an error state with a working Retry when a query fails', async () => {
     const refetchExpenses = vi.fn();
-    useExpenses.mockReturnValue({ data: undefined, isError: true, error: new Error('permission denied for table expenses'), isRetrying: false, refetch: refetchExpenses });
+    useExpenses.mockReturnValue({
+      data: undefined,
+      isError: true,
+      error: new Error('permission denied for table expenses'),
+      isRetrying: false,
+      refetch: refetchExpenses,
+    });
 
     render(<ExpenseListIsland />);
     emit(USER);
@@ -380,15 +514,34 @@ describe('ExpenseListIsland', () => {
 
   it('shows the cached rows with a notice, not the error screen, when a refresh fails offline (B21e)', async () => {
     useExpenses.mockReturnValue({
-      data: [makeExpense({ id: 'e1', description: 'Cached dinner', amount: 50, paidBy: 'u1', date: '2026-05-10' })],
+      data: [
+        makeExpense({
+          id: 'e1',
+          description: 'Cached dinner',
+          amount: 50,
+          paidBy: 'u1',
+          date: '2026-05-10',
+        }),
+      ],
       isError: false,
       isStale: true,
       isRetrying: false,
       refetch: vi.fn(),
     });
-    useEvents.mockReturnValue({ data: [], isError: false, isStale: false, isRetrying: false, refetch: vi.fn() });
+    useEvents.mockReturnValue({
+      data: [],
+      isError: false,
+      isStale: false,
+      isRetrying: false,
+      refetch: vi.fn(),
+    });
     // The profile-name lookup is not cached and fails offline: rows still render, names fall back.
-    useProfiles.mockReturnValue({ data: undefined, isError: true, isFetching: false, refetch: vi.fn() });
+    useProfiles.mockReturnValue({
+      data: undefined,
+      isError: true,
+      isFetching: false,
+      refetch: vi.fn(),
+    });
 
     render(<ExpenseListIsland />);
     emit(USER);

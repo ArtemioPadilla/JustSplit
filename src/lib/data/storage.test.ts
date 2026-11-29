@@ -35,12 +35,16 @@ interface FakeStorageOverrides {
 }
 
 function fakeStorageClient(overrides: FakeStorageOverrides = {}) {
-  const upload = overrides.upload ?? vi.fn().mockResolvedValue({ data: { path: 'x' }, error: null });
+  const upload =
+    overrides.upload ?? vi.fn().mockResolvedValue({ data: { path: 'x' }, error: null });
   const list = overrides.list ?? vi.fn().mockResolvedValue({ data: [], error: null });
   const remove = overrides.remove ?? vi.fn().mockResolvedValue({ data: [], error: null });
   const createSignedUrl =
-    overrides.createSignedUrl ?? vi.fn().mockResolvedValue({ data: { signedUrl: 'https://signed.example/x' }, error: null });
-  const getUser = overrides.getUser ?? vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+    overrides.createSignedUrl ??
+    vi.fn().mockResolvedValue({ data: { signedUrl: 'https://signed.example/x' }, error: null });
+  const getUser =
+    overrides.getUser ??
+    vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
   const from = vi.fn(() => ({ upload, list, remove, createSignedUrl }));
   const client = { storage: { from }, auth: { getUser } } as unknown as SupabaseClient;
   return { client, upload, list, remove, createSignedUrl, getUser, from };
@@ -50,11 +54,15 @@ const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
 describe('object path layout (spec D10: storage.foldername(name) needs a SECOND segment)', () => {
   it('receiptPath is expenses/{expenseId}/{uuid}.jpg', () => {
-    expect(receiptPath('exp-1')).toMatch(new RegExp(`^expenses/exp-1/${UUID_RE.source}\\.jpg$`, 'i'));
+    expect(receiptPath('exp-1')).toMatch(
+      new RegExp(`^expenses/exp-1/${UUID_RE.source}\\.jpg$`, 'i'),
+    );
   });
 
   it('avatarPath is avatars/{uid}/{uuid}.jpg — never a flat avatars/{uid}.jpg, which the RLS policy denies', () => {
-    expect(avatarPath('user-1')).toMatch(new RegExp(`^avatars/user-1/${UUID_RE.source}\\.jpg$`, 'i'));
+    expect(avatarPath('user-1')).toMatch(
+      new RegExp(`^avatars/user-1/${UUID_RE.source}\\.jpg$`, 'i'),
+    );
   });
 });
 
@@ -82,13 +90,19 @@ describe('resizeImage (injectable canvas/createImageBitmap, plan B5b)', () => {
       call += 1;
       return new Blob([new Uint8Array(size)], { type: opts.type });
     });
-    return { canvas: { width: 0, height: 0, getContext: () => ({ drawImage }), convertToBlob }, drawImage, convertToBlob };
+    return {
+      canvas: { width: 0, height: 0, getContext: () => ({ drawImage }), convertToBlob },
+      drawImage,
+      convertToBlob,
+    };
   }
 
   it('scales the bitmap through computeResizeDimensions before drawing, and re-encodes as JPEG', async () => {
     const { canvas, drawImage } = fakeCanvas([500]);
     const createCanvas = vi.fn(() => canvas);
-    const createImageBitmap = vi.fn().mockResolvedValue({ width: 3200, height: 1600, close: vi.fn() });
+    const createImageBitmap = vi
+      .fn()
+      .mockResolvedValue({ width: 3200, height: 1600, close: vi.fn() });
 
     const blob = await resizeImage(new Blob(['orig']), { createImageBitmap, createCanvas });
 
@@ -134,11 +148,17 @@ describe('uploadReceipt', () => {
     expect(resize).toHaveBeenCalledWith(expect.any(Blob));
     expect(from).toHaveBeenCalledWith(RECEIPTS_BUCKET);
     expect(path).toMatch(new RegExp(`^expenses/exp-1/${UUID_RE.source}\\.jpg$`, 'i'));
-    expect(upload).toHaveBeenCalledWith(path, resized, expect.objectContaining({ contentType: 'image/jpeg' }));
+    expect(upload).toHaveBeenCalledWith(
+      path,
+      resized,
+      expect.objectContaining({ contentType: 'image/jpeg' }),
+    );
   });
 
   it('throws (and never returns a path) when the storage API rejects the upload', async () => {
-    const { client } = fakeStorageClient({ upload: vi.fn().mockResolvedValue({ data: null, error: new Error('denied') }) });
+    const { client } = fakeStorageClient({
+      upload: vi.fn().mockResolvedValue({ data: null, error: new Error('denied') }),
+    });
     requireSupabase.mockReturnValue(client);
 
     await expect(
@@ -154,7 +174,9 @@ describe('uploadAvatar (uid MUST come from the session, never a spoofable argume
     });
     requireSupabase.mockReturnValue(client);
 
-    const path = await uploadAvatar('user-1', new Blob(['orig']), { resize: vi.fn().mockResolvedValue(new Blob()) });
+    const path = await uploadAvatar('user-1', new Blob(['orig']), {
+      resize: vi.fn().mockResolvedValue(new Blob()),
+    });
 
     expect(path).toMatch(new RegExp(`^avatars/user-1/${UUID_RE.source}\\.jpg$`, 'i'));
     expect(upload).toHaveBeenCalled();
@@ -175,15 +197,20 @@ describe('uploadAvatar (uid MUST come from the session, never a spoofable argume
   });
 
   it('refuses when there is no signed-in session at all', async () => {
-    const { client } = fakeStorageClient({ getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }) });
+    const { client } = fakeStorageClient({
+      getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }),
+    });
     requireSupabase.mockReturnValue(client);
 
-    await expect(uploadAvatar('user-1', new Blob(['orig']))).rejects.toThrow(/no signed-in session/);
+    await expect(uploadAvatar('user-1', new Blob(['orig']))).rejects.toThrow(
+      /no signed-in session/,
+    );
   });
 });
 
 describe('removeReceipts (spec D10: repos.expenses.remove calls this BEFORE the row delete)', () => {
-  const objects = (n: number, from = 0) => Array.from({ length: n }, (_, i) => ({ name: `r${from + i}.jpg` }));
+  const objects = (n: number, from = 0) =>
+    Array.from({ length: n }, (_, i) => ({ name: `r${from + i}.jpg` }));
   /** remove() that reports every requested path as deleted, like Storage does on success. */
   const removeAll = () =>
     vi.fn(async (paths: string[]) => ({ data: paths.map((name) => ({ name })), error: null }));
@@ -219,8 +246,12 @@ describe('removeReceipts (spec D10: repos.expenses.remove calls this BEFORE the 
   });
 
   it('throws when Storage silently removes fewer objects than requested (a denied delete)', async () => {
-    const list = vi.fn().mockResolvedValue({ data: [{ name: 'a.jpg' }, { name: 'b.jpg' }], error: null });
-    const remove = vi.fn().mockResolvedValue({ data: [{ name: 'expenses/exp-1/a.jpg' }], error: null });
+    const list = vi
+      .fn()
+      .mockResolvedValue({ data: [{ name: 'a.jpg' }, { name: 'b.jpg' }], error: null });
+    const remove = vi
+      .fn()
+      .mockResolvedValue({ data: [{ name: 'expenses/exp-1/a.jpg' }], error: null });
     const { client } = fakeStorageClient({ list, remove });
     requireSupabase.mockReturnValue(client);
 
@@ -228,7 +259,9 @@ describe('removeReceipts (spec D10: repos.expenses.remove calls this BEFORE the 
   });
 
   it('is a no-op when the expense has no receipts (never calls remove([]))', async () => {
-    const { client, remove } = fakeStorageClient({ list: vi.fn().mockResolvedValue({ data: [], error: null }) });
+    const { client, remove } = fakeStorageClient({
+      list: vi.fn().mockResolvedValue({ data: [], error: null }),
+    });
     requireSupabase.mockReturnValue(client);
 
     await removeReceipts('exp-empty');
@@ -278,7 +311,9 @@ describe('removeReceiptObject (plan B10: removing one receipt from an expense, n
   });
 
   it('throws the underlying error rather than swallowing it', async () => {
-    const { client } = fakeStorageClient({ remove: vi.fn().mockResolvedValue({ data: null, error: new Error('denied') }) });
+    const { client } = fakeStorageClient({
+      remove: vi.fn().mockResolvedValue({ data: null, error: new Error('denied') }),
+    });
     requireSupabase.mockReturnValue(client);
 
     await expect(removeReceiptObject('expenses/exp-1/old.jpg')).rejects.toThrow('denied');

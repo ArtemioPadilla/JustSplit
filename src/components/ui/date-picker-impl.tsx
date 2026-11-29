@@ -55,7 +55,10 @@ function DatePicker({
         disabled={disabled}
         {...triggerProps}
         render={
-          <Button variant="outline" className={triggerClass('w-[240px]', Boolean(selected), className)} />
+          <Button
+            variant="outline"
+            className={triggerClass('w-[240px]', Boolean(selected), className)}
+          />
         }
       >
         <CalendarIcon className="mr-2 size-4" />
@@ -64,7 +67,14 @@ function DatePicker({
       <PopoverContent className="w-auto p-0">
         {/* Open on the selected date's month (today's when nothing is selected, since an
             undefined defaultMonth means today). `calendarProps` comes last so a caller can still choose. */}
-        <Calendar mode="single" autoFocus selected={selected} defaultMonth={selected} onSelect={handleSelect} {...calendarProps} />
+        <Calendar
+          mode="single"
+          autoFocus
+          selected={selected}
+          defaultMonth={selected}
+          onSelect={handleSelect}
+          {...calendarProps}
+        />
       </PopoverContent>
     </Popover>
   );
@@ -105,7 +115,10 @@ function DateRangePicker({
         disabled={disabled}
         {...triggerProps}
         render={
-          <Button variant="outline" className={triggerClass('w-[280px]', Boolean(selected?.from), className)} />
+          <Button
+            variant="outline"
+            className={triggerClass('w-[280px]', Boolean(selected?.from), className)}
+          />
         }
       >
         <CalendarIcon className="mr-2 size-4" />

@@ -10,7 +10,9 @@ import { helpCategories } from '@/lib/help-content';
 export const GET: APIRoute = () => {
   const url = (path: string) => `${SITE_ORIGIN}${withBase(path)}`;
   const faq = helpCategories()
-    .map((c) => `### ${c.name}\n\n${c.faqs.map((f) => `**${f.question}**\n${f.answer}`).join('\n\n')}`)
+    .map(
+      (c) => `### ${c.name}\n\n${c.faqs.map((f) => `**${f.question}**\n${f.answer}`).join('\n\n')}`,
+    )
     .join('\n\n');
   const body = `# ${SITE.name}: full documentation
 

@@ -11,8 +11,8 @@ Open questions (spec F2 §11), none resolved:
 1. Accept the spec D10 amendment (a definer function that adds a member on a valid token). Without
    it the only option is "every link click becomes a join request an admin approves" through
    `decide_join_request`, which is still a definer function, so the amendment is needed either way;
-   the choice is only whether *direct* mode exists.
-2. Defaults: 7-day expiry, 10 uses, *direct* for friends/trips and *approve* for couple/household.
+   the choice is only whether _direct_ mode exists.
+2. Defaults: 7-day expiry, 10 uses, _direct_ for friends/trips and _approve_ for couple/household.
 3. Placeholder (not-yet-registered) members: keep ADR 0006 (the spec's recommendation) or open a
    separate `risk:high` spec for claimable placeholders.
 4. Event invites: v1 is groups only; an ungrouped event cannot get a link.
@@ -52,10 +52,10 @@ the request row the joiner cannot insert).
 
 ### 2. RLS
 
-| Table | select | insert | update | delete |
-|---|---|---|---|---|
-| `group_invites` | the caller is in the group's `admin_ids` | `created_by = uid` ∧ caller in `admin_ids` ∧ `uses = 0` ∧ `revoked_at is null` | the group's admins; `guard_group_invites` allows only `revoked_at` null → `now()` (`uses` changes only inside the definer function) | none (revoke instead; rows cascade with the group) |
-| `group_join_requests` | `uid = user_id` ∨ `uid = any(member_ids)` | **none for `authenticated`**; only `redeem_group_invite` inserts | none; only `decide_join_request` changes `status` | `uid = user_id` (withdraw) |
+| Table                 | select                                    | insert                                                                         | update                                                                                                                              | delete                                             |
+| --------------------- | ----------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `group_invites`       | the caller is in the group's `admin_ids`  | `created_by = uid` ∧ caller in `admin_ids` ∧ `uses = 0` ∧ `revoked_at is null` | the group's admins; `guard_group_invites` allows only `revoked_at` null → `now()` (`uses` changes only inside the definer function) | none (revoke instead; rows cascade with the group) |
+| `group_join_requests` | `uid = user_id` ∨ `uid = any(member_ids)` | **none for `authenticated`**; only `redeem_group_invite` inserts               | none; only `decide_join_request` changes `status`                                                                                   | `uid = user_id` (withdraw)                         |
 
 `group_invites` gets a SchemaMap entry and a `batch_write` arm. `group_join_requests` is read
 through the adapter and never written by it: no `batch_write` arm, and a test asserts the arm is
@@ -78,15 +78,15 @@ Each sets `search_path = public, pg_temp`, revokes execute from `public, anon`, 
 advisory lock and the `invite_attempts` table).
 
 - **`preview_group_invite(p_invite_id, p_token)`** returns `group_name, inviter_name,
-  member_count, expires_at, join_mode, status` (`ok | expired | revoked | used_up | invalid |
-  already_member`). Never member names, ids or amounts. A wrong token answers `invalid`, exactly like
+member_count, expires_at, join_mode, status` (`ok | expired | revoked | used_up | invalid |
+already_member`). Never member names, ids or amounts. A wrong token answers `invalid`, exactly like
   an unknown id.
 - **`redeem_group_invite(p_invite_id, p_token)`**, one transaction: lock the invite
   (`select … for update`); recheck the hash, `revoked_at is null`, `now() < expires_at`,
-  `uses < max_uses`, caller not already a member. *Direct*: append the caller to `member_ids` and a
+  `uses < max_uses`, caller not already a member. _Direct_: append the caller to `member_ids` and a
   `members[]` entry (`role: 'member'`, `joinedAt`, `invitedBy` = the invite's creator), then
   `uses + 1`. **`admin_ids` is never touched** ([ADR 0015](./0015-writes-require-a-connection.md) §5).
-  *Approve*: insert a `group_join_requests` row, then `uses + 1`. Returns `{ status, group_id }`.
+  _Approve_: insert a `group_join_requests` row, then `uses + 1`. Returns `{ status, group_id }`.
 - **`decide_join_request(p_request_id, p_approve)`**: the caller must be in the group's current
   `admin_ids`. Approve performs the direct-mode update and sets `status`; decline only sets `status`.
 
@@ -133,7 +133,7 @@ writer in `repos/invites.ts` starts with `assertOnline()` (ADR 0015).
 
 1. **Every click becomes a request an admin approves; no direct mode.** Safer against a forwarded
    link, but still needs a definer function (the joiner cannot insert the request), so it does not
-   avoid the D10 amendment. Kept as the *approve* mode and as the fallback if open question 1 is
+   avoid the D10 amendment. Kept as the _approve_ mode and as the fallback if open question 1 is
    answered "approve only".
 2. **Friendship on join** (redeeming creates friendships with the admin or all members). Rejected:
    friendship is a separate, consented relationship (ADR 0006) and would silently widen who can
@@ -166,15 +166,15 @@ welcome callout explains it and offers a normal friend request.
 
 ## Stakeholder Analysis
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| Group admin | Can mint, share and revoke links; sees who joined and via whom (`invitedBy`). A link they post publicly can be used by anyone until it expires or is used up. | Expiry (≤ 30 days), use cap (≤ 50), at most 20 active links, revoke at any time, *approve* mode. |
-| Invitee | Sees a preview (name, inviter, member count, expiry) before joining; joining makes their name and photo visible to every member. | The preview says so before the button; "Not now" is as prominent as "Join"; no member list before joining (no social pressure); they can leave afterwards (ADR 0013). |
-| Existing members | A new co-member appears and can add group expenses with them; they are not made friends with the joiner. | Joining is visible in Members; past expenses are shared only by an admin's explicit re-share; no balance changes on join. |
-| A stranger holding a forwarded link | Can join a group whose expenses (rent, utilities) they were never meant to see. | *Approve* mode (proposed default for couple/household), use cap, expiry, revocation; a joiner sees nothing written before joining until re-shared. |
-| Someone guessing tokens | Could try to brute-force a link. | 128-bit token, hash-only storage, per-caller rate limit of 30 per hour, `invalid` for both unknown id and wrong token. |
-| A person in a controlling relationship | Could be added to, or pressured into, a shared household group. | Joining is the invitee's own act; they can leave (ADR 0013); approve mode protects the household from outsiders. |
-| Future contributors | A definer function that mutates `expense_groups` is a tempting precedent. | Section 5 states the narrow grounds; any further function needs its own D10 amendment ADR and RLS suite. |
+| Stakeholder                            | Impact                                                                                                                                                        | Mitigation                                                                                                                                                            |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Group admin                            | Can mint, share and revoke links; sees who joined and via whom (`invitedBy`). A link they post publicly can be used by anyone until it expires or is used up. | Expiry (≤ 30 days), use cap (≤ 50), at most 20 active links, revoke at any time, _approve_ mode.                                                                      |
+| Invitee                                | Sees a preview (name, inviter, member count, expiry) before joining; joining makes their name and photo visible to every member.                              | The preview says so before the button; "Not now" is as prominent as "Join"; no member list before joining (no social pressure); they can leave afterwards (ADR 0013). |
+| Existing members                       | A new co-member appears and can add group expenses with them; they are not made friends with the joiner.                                                      | Joining is visible in Members; past expenses are shared only by an admin's explicit re-share; no balance changes on join.                                             |
+| A stranger holding a forwarded link    | Can join a group whose expenses (rent, utilities) they were never meant to see.                                                                               | _Approve_ mode (proposed default for couple/household), use cap, expiry, revocation; a joiner sees nothing written before joining until re-shared.                    |
+| Someone guessing tokens                | Could try to brute-force a link.                                                                                                                              | 128-bit token, hash-only storage, per-caller rate limit of 30 per hour, `invalid` for both unknown id and wrong token.                                                |
+| A person in a controlling relationship | Could be added to, or pressured into, a shared household group.                                                                                               | Joining is the invitee's own act; they can leave (ADR 0013); approve mode protects the household from outsiders.                                                      |
+| Future contributors                    | A definer function that mutates `expense_groups` is a tempting precedent.                                                                                     | Section 5 states the narrow grounds; any further function needs its own D10 amendment ADR and RLS suite.                                                              |
 
 ## Supersedes
 

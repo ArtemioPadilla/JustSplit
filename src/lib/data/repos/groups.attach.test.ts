@@ -25,7 +25,14 @@ function groupBase(overrides: Record<string, unknown> = {}) {
     name: 'Roommates',
     type: 'friends' as const,
     currency: 'USD',
-    members: [{ userId: 'u1', displayName: 'Ana', role: 'owner' as const, joinedAt: '2026-09-28T00:00:00.000Z' }],
+    members: [
+      {
+        userId: 'u1',
+        displayName: 'Ana',
+        role: 'owner' as const,
+        joinedAt: '2026-09-28T00:00:00.000Z',
+      },
+    ],
     totalExpenses: 0,
     memberIds: ['u1', 'u2'],
     adminIds: ['u1'],
@@ -73,7 +80,9 @@ afterEach(() => {
 describe('repos.groups.attachExpenses', () => {
   it('attaches an eligible ungrouped expense, writing groupId and the group memberIds', async () => {
     const group = await groups.create(groupBase());
-    const expense = await expenses.create(expenseBase({ paidBy: 'u1', splits: [{ userId: 'u1', amount: 100 }] }));
+    const expense = await expenses.create(
+      expenseBase({ paidBy: 'u1', splits: [{ userId: 'u1', amount: 100 }] }),
+    );
 
     const result = await groups.attachExpenses(group.id, [expense.id]);
 
@@ -86,7 +95,14 @@ describe('repos.groups.attachExpenses', () => {
   it('skips an expense whose participants are not a subset of the group memberIds', async () => {
     const group = await groups.create(groupBase({ memberIds: ['u1', 'u2'] }));
     const expense = await expenses.create(
-      expenseBase({ paidBy: 'u1', memberIds: ['u1', 'u3'], splits: [{ userId: 'u1', amount: 50 }, { userId: 'u3', amount: 50 }] }),
+      expenseBase({
+        paidBy: 'u1',
+        memberIds: ['u1', 'u3'],
+        splits: [
+          { userId: 'u1', amount: 50 },
+          { userId: 'u3', amount: 50 },
+        ],
+      }),
     );
 
     const result = await groups.attachExpenses(group.id, [expense.id]);
@@ -97,7 +113,9 @@ describe('repos.groups.attachExpenses', () => {
 
   it('skips an expense that already belongs to another group', async () => {
     const group = await groups.create(groupBase());
-    const expense = await expenses.create(expenseBase({ groupId: 'g-other', paidBy: 'u1', splits: [{ userId: 'u1', amount: 100 }] }));
+    const expense = await expenses.create(
+      expenseBase({ groupId: 'g-other', paidBy: 'u1', splits: [{ userId: 'u1', amount: 100 }] }),
+    );
 
     const result = await groups.attachExpenses(group.id, [expense.id]);
 
@@ -107,8 +125,12 @@ describe('repos.groups.attachExpenses', () => {
 
   it('attaches several rows in one batch, and never claims success for a row the batch left unchanged', async () => {
     const group = await groups.create(groupBase({ memberIds: ['u1', 'u2'] }));
-    const eligible = await expenses.create(expenseBase({ paidBy: 'u1', splits: [{ userId: 'u1', amount: 100 }] }));
-    const alsoEligible = await expenses.create(expenseBase({ paidBy: 'u2', memberIds: ['u2'], splits: [{ userId: 'u2', amount: 100 }] }));
+    const eligible = await expenses.create(
+      expenseBase({ paidBy: 'u1', splits: [{ userId: 'u1', amount: 100 }] }),
+    );
+    const alsoEligible = await expenses.create(
+      expenseBase({ paidBy: 'u2', memberIds: ['u2'], splits: [{ userId: 'u2', amount: 100 }] }),
+    );
 
     // Simulate a batch that only actually applied the FIRST op (e.g. a
     // partial real-adapter apply the RPC still reported as "success").
@@ -126,7 +148,9 @@ describe('repos.groups.attachExpenses', () => {
   });
 
   it('throws a typed not-found error for an unknown group id', async () => {
-    await expect(groups.attachExpenses('does-not-exist', [])).rejects.toMatchObject({ name: 'GroupNotFoundError' });
+    await expect(groups.attachExpenses('does-not-exist', [])).rejects.toMatchObject({
+      name: 'GroupNotFoundError',
+    });
   });
 });
 

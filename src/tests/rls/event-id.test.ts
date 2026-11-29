@@ -2,7 +2,17 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { allowed, cast, eventRow, expenseRow, seed, settlementRow, sql, truth, type Actor } from './fixtures';
+import {
+  allowed,
+  cast,
+  eventRow,
+  expenseRow,
+  seed,
+  settlementRow,
+  sql,
+  truth,
+  type Actor,
+} from './fixtures';
 
 /**
  * Plan B2d migration A (ADR 0013): `expenses.event_id` and
@@ -33,16 +43,19 @@ beforeAll(async () => {
 afterAll(() => done());
 
 describe('event_id columns (catalog)', () => {
-  it.each(['expenses', 'settlements'])('%s.event_id is a nullable text column with a plain btree index', (table) => {
-    expect(
-      sql(`select data_type || '|' || is_nullable from information_schema.columns
+  it.each(['expenses', 'settlements'])(
+    '%s.event_id is a nullable text column with a plain btree index',
+    (table) => {
+      expect(
+        sql(`select data_type || '|' || is_nullable from information_schema.columns
             where table_schema = 'public' and table_name = '${table}' and column_name = 'event_id'`),
-    ).toEqual(['text|YES']);
-    expect(
-      sql(`select indexname from pg_indexes
+      ).toEqual(['text|YES']);
+      expect(
+        sql(`select indexname from pg_indexes
             where schemaname = 'public' and tablename = '${table}' and indexdef ~ '\\(event_id\\)'`),
-    ).toEqual([`${table}_event_id_idx`]);
-  });
+      ).toEqual([`${table}_event_id_idx`]);
+    },
+  );
 
   it('the old expression indexes on extra->>eventId are gone (the column index replaces them)', () => {
     expect(
@@ -67,7 +80,9 @@ describe('event_id through the API', () => {
   it('batch_write takes event_id as a column and keeps overflow keys in extra separately', async () => {
     const ev = await seed('events', eventRow(A, [C]));
     const { id, ...data } = expenseRow(A, [C], { event_id: ev.id, extra: { conceptId: 'k1' } });
-    const { error } = await A.db.rpc('batch_write', { ops: [{ type: 'set', collection: 'expenses', id, data, merge: false }] });
+    const { error } = await A.db.rpc('batch_write', {
+      ops: [{ type: 'set', collection: 'expenses', id, data, merge: false }],
+    });
     expect(error).toBeNull();
     const row = (await truth('expenses', id))!;
     expect(row.event_id).toBe(ev.id);
@@ -97,17 +112,20 @@ describe('event_id backfill from extra->>eventId (staging data written before th
   it.each([
     ['expenses', (ev: string) => expenseRow(A, [C], { extra: { eventId: ev, keep: 1 } })],
     ['settlements', (ev: string) => settlementRow(A, A, C, { extra: { eventId: ev, keep: 1 } })],
-  ])('%s: moves the key into the column, leaves the other overflow keys, and is idempotent', async (table, make) => {
-    const ev = await seed('events', eventRow(A, [C]));
-    const row = await seed(table as string, make(ev.id as string));
-    expect((await truth(table as string, row.id as string))!.event_id).toBeNull();
+  ])(
+    '%s: moves the key into the column, leaves the other overflow keys, and is idempotent',
+    async (table, make) => {
+      const ev = await seed('events', eventRow(A, [C]));
+      const row = await seed(table as string, make(ev.id as string));
+      expect((await truth(table as string, row.id as string))!.event_id).toBeNull();
 
-    sql(backfillSql());
-    const after = (await truth(table as string, row.id as string))!;
-    expect(after.event_id).toBe(ev.id);
-    expect(after.extra).toEqual({ keep: 1 });
+      sql(backfillSql());
+      const after = (await truth(table as string, row.id as string))!;
+      expect(after.event_id).toBe(ev.id);
+      expect(after.extra).toEqual({ keep: 1 });
 
-    sql(backfillSql());
-    expect(await truth(table as string, row.id as string)).toEqual(after);
-  });
+      sql(backfillSql());
+      expect(await truth(table as string, row.id as string)).toEqual(after);
+    },
+  );
 });

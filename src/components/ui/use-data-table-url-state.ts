@@ -1,9 +1,5 @@
 import * as React from 'react';
-import type {
-  SortingState,
-  VisibilityState,
-  ColumnSizingState,
-} from '@tanstack/react-table';
+import type { SortingState, VisibilityState, ColumnSizingState } from '@tanstack/react-table';
 
 export interface DataTableUrlState {
   globalFilter: string;
@@ -85,7 +81,10 @@ export function parseFromUrlParams(
   const hideRaw = params.get(prefix(key, 'hide'));
   const columnVisibility: VisibilityState = hideRaw
     ? Object.fromEntries(
-        hideRaw.split(',').filter(Boolean).map((id) => [id, false]),
+        hideRaw
+          .split(',')
+          .filter(Boolean)
+          .map((id) => [id, false]),
       )
     : {};
 
@@ -148,10 +147,7 @@ export function useDataTableUrlState(
   React.useEffect(() => {
     if (!enabled) return;
     const onPop = () => {
-      const next = parseFromUrlParams(
-        new URLSearchParams(window.location.search),
-        key,
-      );
+      const next = parseFromUrlParams(new URLSearchParams(window.location.search), key);
       setState(next);
     };
     window.addEventListener('popstate', onPop);

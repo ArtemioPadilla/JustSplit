@@ -16,7 +16,11 @@ describe('EventSchema (plan B3)', () => {
   });
 
   it('accepts kind: "trip" and the overflow settings field', () => {
-    const parsed = EventSchema.parse({ ...validEvent, kind: 'trip', settings: { budget: { amount: 500, currency: 'USD' } } });
+    const parsed = EventSchema.parse({
+      ...validEvent,
+      kind: 'trip',
+      settings: { budget: { amount: 500, currency: 'USD' } },
+    });
     expect(parsed.kind).toBe('trip');
     expect(parsed.settings).toMatchObject({ budget: { amount: 500, currency: 'USD' } });
   });
@@ -59,7 +63,11 @@ describe('EventSchema — a row as the relational adapter returns it (plan B11b)
   });
 
   it('still keeps a real value', () => {
-    const parsed = EventSchema.parse({ ...nullColumns, endDate: '2026-10-05', description: 'Beach' });
+    const parsed = EventSchema.parse({
+      ...nullColumns,
+      endDate: '2026-10-05',
+      description: 'Beach',
+    });
     expect(parsed.endDate).toBe('2026-10-05');
     expect(parsed.description).toBe('Beach');
   });

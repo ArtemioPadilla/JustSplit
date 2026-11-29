@@ -23,7 +23,10 @@ describe('ToasterIsland', () => {
 
   it('mounts the shared Toaster viewport (aria-live polite Notifications region)', () => {
     render(<ToasterIsland />);
-    expect(screen.getByRole('region', { name: 'Notifications' })).toHaveAttribute('aria-live', 'polite');
+    expect(screen.getByRole('region', { name: 'Notifications' })).toHaveAttribute(
+      'aria-live',
+      'polite',
+    );
   });
 
   /**

@@ -16,7 +16,9 @@ describe('FriendshipSchema (plan B3)', () => {
 
   it('rejects a users array without exactly two entries', () => {
     expect(() => FriendshipSchema.parse({ ...validFriendship, users: ['user1'] })).toThrow();
-    expect(() => FriendshipSchema.parse({ ...validFriendship, users: ['user1', 'user2', 'user3'] })).toThrow();
+    expect(() =>
+      FriendshipSchema.parse({ ...validFriendship, users: ['user1', 'user2', 'user3'] }),
+    ).toThrow();
   });
 });
 

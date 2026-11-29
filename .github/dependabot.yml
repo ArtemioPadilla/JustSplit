@@ -8,7 +8,7 @@ registries:
     token: ${{ secrets.GH_PACKAGES_TOKEN }}
 updates:
   - package-ecosystem: npm
-    directory: "/"
+    directory: '/'
     registries:
       - github-packages
     schedule:
@@ -18,37 +18,45 @@ updates:
     ignore:
       # Astro 6 is peer-capped out by @vite-pwa/astro (astro ^1–^5). Ignore the
       # astro/@astrojs/* majors until the PWA plugin supports Astro 6 (Inceptor ADR 0004).
-      - dependency-name: "astro"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@astrojs/*"
-        update-types: ["version-update:semver-major"]
+      - dependency-name: 'astro'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@astrojs/*'
+        update-types: ['version-update:semver-major']
       # typescript@7 is peer-capped out by @astrojs/check's language server (peer ^5||^6).
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
       # eslint@10 is peer-capped out by eslint-plugin-jsx-a11y (peer ^3..^9).
-      - dependency-name: "eslint"
-        update-types: ["version-update:semver-major"]
+      - dependency-name: 'eslint'
+        update-types: ['version-update:semver-major']
       # @tanstack/react-table@9 renames APIs data-table.tsx depends on; a deliberate migration, not a bump.
-      - dependency-name: "@tanstack/react-table"
-        update-types: ["version-update:semver-major"]
+      - dependency-name: '@tanstack/react-table'
+        update-types: ['version-update:semver-major']
       # @cyber-eco/* is 0.x: minors are explicit bumps (plan B22 moves the three together).
-      - dependency-name: "@cyber-eco/*"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: '@cyber-eco/*'
+        update-types: ['version-update:semver-minor', 'version-update:semver-major']
     groups:
       astro:
-        patterns: ["astro", "@astrojs/*"]
+        patterns: ['astro', '@astrojs/*']
       tanstack:
-        patterns: ["@tanstack/*"]
+        patterns: ['@tanstack/*']
       supabase:
-        patterns: ["@supabase/*", "@cyber-eco/*"]
+        patterns: ['@supabase/*', '@cyber-eco/*']
       tooling:
-        patterns: ["@testing-library/*", "vitest", "typescript", "prettier", "eslint*", "@typescript-eslint/*"]
+        patterns:
+          [
+            '@testing-library/*',
+            'vitest',
+            'typescript',
+            'prettier',
+            'eslint*',
+            '@typescript-eslint/*',
+          ]
     commit-message:
       prefix: chore
       include: scope
 
   - package-ecosystem: github-actions
-    directory: "/"
+    directory: '/'
     schedule:
       interval: weekly
       day: monday

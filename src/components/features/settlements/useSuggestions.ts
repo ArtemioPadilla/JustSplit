@@ -1,5 +1,8 @@
 import * as React from 'react';
-import { calculateSettlementsWithConversion, type ConvertCurrency } from '@/domain/expenseCalculator';
+import {
+  calculateSettlementsWithConversion,
+  type ConvertCurrency,
+} from '@/domain/expenseCalculator';
 import type { Convert } from '@/domain/ledger';
 import { singleCurrency, type PairwiseSuggestion } from '@/domain/settlements';
 import type { Expense } from '@/schemas/expense';
@@ -47,7 +50,14 @@ function peopleIn(expenses: readonly Expense[], settlements: readonly Settlement
  * and currency it was computed from, so a stale answer (a payment just recorded,
  * a currency just changed) is never shown as current.
  */
-export function useSuggestions({ expenses, settlements, displayCurrency, convert, ready, eventId }: UseSuggestionsInput): SuggestionsResult {
+export function useSuggestions({
+  expenses,
+  settlements,
+  displayCurrency,
+  convert,
+  ready,
+  eventId,
+}: UseSuggestionsInput): SuggestionsResult {
   const [done, setDone] = React.useState<{
     expenses: Expense[];
     settlements: Settlement[];
@@ -60,18 +70,34 @@ export function useSuggestions({ expenses, settlements, displayCurrency, convert
   React.useEffect(() => {
     if (!ready) return undefined;
     let cancelled = false;
-    const toDisplay: ConvertCurrency = async (amount, from) => ({ convertedAmount: convert(amount, from), isFallback: false });
+    const toDisplay: ConvertCurrency = async (amount, from) => ({
+      convertedAmount: convert(amount, from),
+      isFallback: false,
+    });
     // An event whose money is all in one currency is settled in it (plan B21d): exact whatever the rate does later.
     // The rows `calculateSettlementsWithConversion` reads are the event's own, already scoped by the caller.
     const debtCurrency = singleCurrency(expenses, settlements);
-    const inDebtCurrency = debtCurrency !== null && debtCurrency.toUpperCase() !== displayCurrency.toUpperCase() ? debtCurrency : null;
-    const sameCurrency: ConvertCurrency = async (amount) => ({ convertedAmount: amount, isFallback: false });
+    const inDebtCurrency =
+      debtCurrency !== null && debtCurrency.toUpperCase() !== displayCurrency.toUpperCase()
+        ? debtCurrency
+        : null;
+    const sameCurrency: ConvertCurrency = async (amount) => ({
+      convertedAmount: amount,
+      isFallback: false,
+    });
     const finish = (result: SuggestionsResult) => {
       if (!cancelled) setDone({ expenses, settlements, displayCurrency, convert, eventId, result });
     };
     const people = peopleIn(expenses, settlements);
     const run: Promise<PairwiseSuggestion[]> = inDebtCurrency
-      ? calculateSettlementsWithConversion(expenses, settlements, people, inDebtCurrency, sameCurrency, eventId).then((rows) =>
+      ? calculateSettlementsWithConversion(
+          expenses,
+          settlements,
+          people,
+          inDebtCurrency,
+          sameCurrency,
+          eventId,
+        ).then((rows) =>
           rows.map(({ fromUser, toUser, amount }) => ({
             fromUser,
             toUser,
@@ -80,7 +106,14 @@ export function useSuggestions({ expenses, settlements, displayCurrency, convert
             native: { amount, currency: inDebtCurrency },
           })),
         )
-      : calculateSettlementsWithConversion(expenses, settlements, people, displayCurrency, toDisplay, eventId);
+      : calculateSettlementsWithConversion(
+          expenses,
+          settlements,
+          people,
+          displayCurrency,
+          toDisplay,
+          eventId,
+        );
     run.then(
       (suggestions) => finish({ status: 'ready', suggestions }),
       () => finish({ status: 'error' }),

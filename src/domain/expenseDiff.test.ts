@@ -23,20 +23,41 @@ const base = {
 
 describe('diffExpensePatch', () => {
   it('is empty when nothing changed', () => {
-    expect(diffExpensePatch(base, { ...base, splits: base.splits.map((s) => ({ ...s })), memberIds: [...base.memberIds] })).toEqual({});
+    expect(
+      diffExpensePatch(base, {
+        ...base,
+        splits: base.splits.map((s) => ({ ...s })),
+        memberIds: [...base.memberIds],
+      }),
+    ).toEqual({});
   });
 
   it('contains only the changed fields', () => {
-    expect(diffExpensePatch(base, { ...base, description: 'Tacos al pastor' })).toEqual({ description: 'Tacos al pastor' });
+    expect(diffExpensePatch(base, { ...base, description: 'Tacos al pastor' })).toEqual({
+      description: 'Tacos al pastor',
+    });
   });
 
   it('includes splits when they change and compares them by value', () => {
-    const next = { ...base, amount: 200, splits: [{ userId: 'u1', amount: 100 }, { userId: 'u2', amount: 100 }] };
+    const next = {
+      ...base,
+      amount: 200,
+      splits: [
+        { userId: 'u1', amount: 100 },
+        { userId: 'u2', amount: 100 },
+      ],
+    };
     expect(diffExpensePatch(base, next)).toEqual({ amount: 200, splits: next.splits });
   });
 
   it('treats an absent split percentage and an undefined one as the same', () => {
-    const next = { ...base, splits: [{ userId: 'u1', amount: 50, percentage: undefined }, { userId: 'u2', amount: 50 }] };
+    const next = {
+      ...base,
+      splits: [
+        { userId: 'u1', amount: 50, percentage: undefined },
+        { userId: 'u2', amount: 50 },
+      ],
+    };
     expect(diffExpensePatch(base, next)).toEqual({});
   });
 
@@ -47,6 +68,8 @@ describe('diffExpensePatch', () => {
   });
 
   it('includes memberIds when the set changed', () => {
-    expect(diffExpensePatch(base, { ...base, memberIds: ['u1', 'u2', 'u3'] })).toEqual({ memberIds: ['u1', 'u2', 'u3'] });
+    expect(diffExpensePatch(base, { ...base, memberIds: ['u1', 'u2', 'u3'] })).toEqual({
+      memberIds: ['u1', 'u2', 'u3'],
+    });
   });
 });

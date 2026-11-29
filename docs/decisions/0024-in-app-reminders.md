@@ -54,12 +54,12 @@ island shows as "You already reminded Beto this week."
 
 ### 2. RLS
 
-| Command | Policy |
-|---|---|
-| select | `uid = any(member_ids)` |
-| insert | `created_by = uid` ∧ `from_user_id = uid` ∧ `member_ids = {from, to}` ∧ the spec D10 membership mirror: with `group_id`, both parties in the group's `member_ids`; with `event_id`, both in the event's; otherwise an accepted friendship between them |
-| update | `using uid = to_user_id`; `guard_reminders` rejects any change except `dismissed_at` from null to a timestamp |
-| delete | `uid = from_user_id` (the sender can withdraw) |
+| Command | Policy                                                                                                                                                                                                                                                 |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| select  | `uid = any(member_ids)`                                                                                                                                                                                                                                |
+| insert  | `created_by = uid` ∧ `from_user_id = uid` ∧ `member_ids = {from, to}` ∧ the spec D10 membership mirror: with `group_id`, both parties in the group's `member_ids`; with `event_id`, both in the event's; otherwise an accepted friendship between them |
+| update  | `using uid = to_user_id`; `guard_reminders` rejects any change except `dismissed_at` from null to a timestamp                                                                                                                                          |
+| delete  | `uid = from_user_id` (the sender can withdraw)                                                                                                                                                                                                         |
 
 The table joins the `supabase_realtime` publication in the same migration (spec D10 rule), gets a
 SchemaMap entry and a `batch_write` arm (the B5a tests pin both). The RLS suite covers member /
@@ -119,14 +119,14 @@ ADR does not change that.
 
 ## Stakeholder Analysis
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| Creditor (sender) | Can ask once per week per pair and scope inside the app, with a message they wrote. | The `23505` answer explains the limit; they can still share through their own messenger; they can withdraw. |
-| Debtor (recipient) | Sees "Ana says you owe …" on their dashboard. | Dismiss and per-sender mute, both invisible to the sender; "says", never "you owe"; a link to the real ledger. |
-| A partner in a controlling relationship | Reminders could be used to pressure. | No automatic reminders, the weekly cap in the database, silent mute and dismiss, no "overdue" styling. |
-| Group admin | No new power; reminders inside a group require both parties to be members. | The membership mirror in the insert policy. |
-| Third parties in the same group | Cannot see reminders between two others. | `member_ids` is exactly the pair; the select policy. |
-| Future contributors | A stored nudge invites escalation features (repeats, read receipts). | This ADR records them as rejected; tier-2 review for any change. |
+| Stakeholder                             | Impact                                                                              | Mitigation                                                                                                     |
+| --------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Creditor (sender)                       | Can ask once per week per pair and scope inside the app, with a message they wrote. | The `23505` answer explains the limit; they can still share through their own messenger; they can withdraw.    |
+| Debtor (recipient)                      | Sees "Ana says you owe …" on their dashboard.                                       | Dismiss and per-sender mute, both invisible to the sender; "says", never "you owe"; a link to the real ledger. |
+| A partner in a controlling relationship | Reminders could be used to pressure.                                                | No automatic reminders, the weekly cap in the database, silent mute and dismiss, no "overdue" styling.         |
+| Group admin                             | No new power; reminders inside a group require both parties to be members.          | The membership mirror in the insert policy.                                                                    |
+| Third parties in the same group         | Cannot see reminders between two others.                                            | `member_ids` is exactly the pair; the select policy.                                                           |
+| Future contributors                     | A stored nudge invites escalation features (repeats, read receipts).                | This ADR records them as rejected; tier-2 review for any change.                                               |
 
 ## Supersedes
 

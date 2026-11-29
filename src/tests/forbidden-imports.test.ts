@@ -57,6 +57,8 @@ describe('forbidden imports (single source: .claude/checklists/forbidden-imports
   it.each(checklist.banned)('no source file imports $pattern', ({ pattern }) => {
     const re = importsOf(pattern);
     const offenders = files.filter(([, src]) => re.test(src)).map(([p]) => p);
-    expect(offenders, `banned import "${pattern}" found in: ${offenders.join(', ')}`).toHaveLength(0);
+    expect(offenders, `banned import "${pattern}" found in: ${offenders.join(', ')}`).toHaveLength(
+      0,
+    );
   });
 });

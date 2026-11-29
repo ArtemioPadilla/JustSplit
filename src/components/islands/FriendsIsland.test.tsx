@@ -5,7 +5,14 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 import type { AuthUser } from '@cyber-eco/types';
 import type { Friendship } from '@/schemas/friendship';
 import { $authReady, $profile, $user } from '@/stores/session';
@@ -20,7 +27,10 @@ import { $authReady, $profile, $user } from '@/stores/session';
  * redirect/skeleton logic is exercised, not re-mocked.
  */
 const { authAdapter, profileStore, adapterState } = vi.hoisted(() => {
-  const state: { listeners: Array<(u: unknown) => void>; profile: unknown } = { listeners: [], profile: null };
+  const state: { listeners: Array<(u: unknown) => void>; profile: unknown } = {
+    listeners: [],
+    profile: null,
+  };
   const authAdapter = {
     onAuthStateChanged(cb: (u: unknown) => void) {
       state.listeners.push(cb);
@@ -57,7 +67,13 @@ const { authAdapter, profileStore, adapterState } = vi.hoisted(() => {
 });
 vi.mock('@/lib/data/adapter', () => ({ authAdapter, profileStore }));
 
-const { useFriends, useProfiles, useUpdateFriendshipStatus, useRemoveFriendship, useSendFriendRequest } = vi.hoisted(() => ({
+const {
+  useFriends,
+  useProfiles,
+  useUpdateFriendshipStatus,
+  useRemoveFriendship,
+  useSendFriendRequest,
+} = vi.hoisted(() => ({
   useFriends: vi.fn(),
   useProfiles: vi.fn(),
   useUpdateFriendshipStatus: vi.fn(),
@@ -70,7 +86,10 @@ vi.mock('@/lib/data/hooks/useUpdateFriendshipStatus', () => ({ useUpdateFriendsh
 vi.mock('@/lib/data/hooks/useRemoveFriendship', () => ({ useRemoveFriendship }));
 vi.mock('@/lib/data/hooks/useSendFriendRequest', () => ({ useSendFriendRequest }));
 
-const { notifySuccess, notifyError } = vi.hoisted(() => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
+const { notifySuccess, notifyError } = vi.hoisted(() => ({
+  notifySuccess: vi.fn(),
+  notifyError: vi.fn(),
+}));
 vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 
 /** Plan B15 follow-up: every person's avatar renders through the shared `UserAvatar` resolver. */
@@ -83,15 +102,33 @@ vi.mock('@/components/features/profile/UserAvatar', () => ({ UserAvatar }));
 
 const { default: FriendsIsland } = await import('./FriendsIsland');
 
-const USER: AuthUser = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
+const USER: AuthUser = {
+  uid: 'u1',
+  email: 'ana@example.com',
+  displayName: 'Ana',
+  photoURL: null,
+  emailVerified: true,
+};
 const NAMES: Record<string, string> = { u1: 'Ana', u2: 'Beto', u3: 'Caro', u4: 'Dana' };
 
 function profilesFor(ids: string[]) {
-  return { data: ids.map((id) => ({ id, name: NAMES[id] ?? id, avatarUrl: null })), isError: false, isFetching: false, refetch: vi.fn() };
+  return {
+    data: ids.map((id) => ({ id, name: NAMES[id] ?? id, avatarUrl: null })),
+    isError: false,
+    isFetching: false,
+    refetch: vi.fn(),
+  };
 }
 
 function friendship(overrides: Partial<Friendship>): Friendship {
-  return { id: 'f-default', users: ['u1', 'u2'], status: 'pending', requestedBy: 'u1', createdAt: '2026-09-28T00:00:00.000Z', ...overrides };
+  return {
+    id: 'f-default',
+    users: ['u1', 'u2'],
+    status: 'pending',
+    requestedBy: 'u1',
+    createdAt: '2026-09-28T00:00:00.000Z',
+    ...overrides,
+  };
 }
 
 function emit(user: AuthUser | null) {
@@ -103,14 +140,23 @@ let removeMutateAsync: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   adapterState.listeners = [];
-  adapterState.profile = { id: 'u1', name: 'Ana', apps: ['justsplit'], permissions: [], preferences: { preferredCurrency: 'USD' } };
+  adapterState.profile = {
+    id: 'u1',
+    name: 'Ana',
+    apps: ['justsplit'],
+    permissions: [],
+    preferences: { preferredCurrency: 'USD' },
+  };
   $user.set(null);
   $profile.set(null);
   $authReady.set(false);
 
   useProfiles.mockImplementation((ids: string[]) => profilesFor(ids));
   updateStatusMutateAsync = vi.fn().mockResolvedValue(undefined);
-  useUpdateFriendshipStatus.mockReturnValue({ mutateAsync: updateStatusMutateAsync, isPending: false });
+  useUpdateFriendshipStatus.mockReturnValue({
+    mutateAsync: updateStatusMutateAsync,
+    isPending: false,
+  });
   removeMutateAsync = vi.fn().mockResolvedValue(undefined);
   useRemoveFriendship.mockReturnValue({ mutateAsync: removeMutateAsync, isPending: false });
   useSendFriendRequest.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
@@ -129,7 +175,12 @@ beforeAll(async () => {
 
 describe('FriendsIsland', () => {
   it('shows a skeleton while friendships are loading', () => {
-    useFriends.mockReturnValue({ data: undefined, isError: false, isRetrying: false, refetch: vi.fn() });
+    useFriends.mockReturnValue({
+      data: undefined,
+      isError: false,
+      isRetrying: false,
+      refetch: vi.fn(),
+    });
     render(<FriendsIsland />);
     emit(USER);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/friends/i);
@@ -184,7 +235,9 @@ describe('FriendsIsland', () => {
     emit(USER);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: /^accept$/i }));
-    await waitFor(() => expect(updateStatusMutateAsync).toHaveBeenCalledWith({ id: 'f2', status: 'accepted' }));
+    await waitFor(() =>
+      expect(updateStatusMutateAsync).toHaveBeenCalledWith({ id: 'f2', status: 'accepted' }),
+    );
     expect(notifySuccess).toHaveBeenCalledWith('Friend request accepted');
   });
 
@@ -199,7 +252,9 @@ describe('FriendsIsland', () => {
     emit(USER);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: /^reject$/i }));
-    await waitFor(() => expect(updateStatusMutateAsync).toHaveBeenCalledWith({ id: 'f2', status: 'rejected' }));
+    await waitFor(() =>
+      expect(updateStatusMutateAsync).toHaveBeenCalledWith({ id: 'f2', status: 'rejected' }),
+    );
     expect(notifySuccess).toHaveBeenCalledWith('Friend request declined');
   });
 
@@ -235,7 +290,11 @@ describe('FriendsIsland', () => {
       refetch: vi.fn(),
     });
     useProfiles.mockImplementation((ids: string[]) => ({
-      data: ids.map((id) => ({ id, name: NAMES[id] ?? id, avatarUrl: id === 'u2' ? 'avatars/u2/a.jpg' : null })),
+      data: ids.map((id) => ({
+        id,
+        name: NAMES[id] ?? id,
+        avatarUrl: id === 'u2' ? 'avatars/u2/a.jpg' : null,
+      })),
       isError: false,
       isFetching: false,
       refetch: vi.fn(),
@@ -244,7 +303,9 @@ describe('FriendsIsland', () => {
     emit(USER);
 
     await screen.findByRole('heading', { name: /friends \(1\)/i });
-    const avatar = screen.getAllByTestId('user-avatar').find((el) => el.getAttribute('data-name') === 'Beto');
+    const avatar = screen
+      .getAllByTestId('user-avatar')
+      .find((el) => el.getAttribute('data-name') === 'Beto');
     expect(avatar).toHaveAttribute('data-src', 'avatars/u2/a.jpg');
   });
 
@@ -369,7 +430,9 @@ describe('FriendsIsland — offline (plan B19c)', () => {
     expect(visibleNotices()).toHaveLength(0);
     for (const control of controls) expectWritable(control);
     await user.click(screen.getByRole('button', { name: /^accept$/i }));
-    await waitFor(() => expect(updateStatusMutateAsync).toHaveBeenCalledWith({ id: 'f2', status: 'accepted' }));
+    await waitFor(() =>
+      expect(updateStatusMutateAsync).toHaveBeenCalledWith({ id: 'f2', status: 'accepted' }),
+    );
   });
 
   it('a connection that drops mid-accept shows the plain failure, never success', async () => {

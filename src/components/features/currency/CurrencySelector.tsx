@@ -143,7 +143,14 @@ export function CurrencySelector({
         {label}
       </label>
       <React.Suspense
-        fallback={<CurrencyStandIn id={id} value={value} onFocus={() => setStandInFocused(true)} onBlur={() => setStandInFocused(false)} />}
+        fallback={
+          <CurrencyStandIn
+            id={id}
+            value={value}
+            onFocus={() => setStandInFocused(true)}
+            onBlur={() => setStandInFocused(false)}
+          />
+        }
       >
         <CurrencyCombobox id={id} value={value} onChange={onChange} focusOnMount={standInFocused} />
       </React.Suspense>

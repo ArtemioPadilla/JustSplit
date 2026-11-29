@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 /* CSS-only animation utilities — zero JS runtime cost. Activates on element
  * mount via CSS keyframes. See https://rombo.co/tailwind/ for the full API. */
 @plugin "tailwindcss-motion";
@@ -127,7 +127,7 @@
     --card-foreground: light-dark(oklch(0.321 0 0), oklch(0.907 0 0));
     --popover: light-dark(oklch(0.975 0.005 258), oklch(0.235 0 0));
     --popover-foreground: light-dark(oklch(0.321 0 0), oklch(0.907 0 0));
-    --primary: light-dark(oklch(0.40 0.11 254), oklch(0.78 0.13 254));
+    --primary: light-dark(oklch(0.4 0.11 254), oklch(0.78 0.13 254));
     --primary-foreground: light-dark(oklch(0.99 0 0), oklch(0.18 0.03 254));
     --secondary: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
     --secondary-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
@@ -142,10 +142,10 @@
     --ring: light-dark(oklch(0.55 0.12 254), oklch(0.78 0.13 254));
     /* Full-saturation brand hues — see the mapping comment above. */
     --chart-1: light-dark(oklch(0.45 0.12 254), oklch(0.75 0.13 254));
-    --chart-2: light-dark(oklch(0.60 0.15 144), oklch(0.78 0.16 144));
+    --chart-2: light-dark(oklch(0.6 0.15 144), oklch(0.78 0.16 144));
     --chart-3: light-dark(oklch(0.65 0.14 230), oklch(0.78 0.13 230));
     --chart-4: light-dark(oklch(0.75 0.17 64), oklch(0.82 0.17 64));
-    --chart-5: light-dark(oklch(0.60 0.22 29), oklch(0.75 0.18 29));
+    --chart-5: light-dark(oklch(0.6 0.22 29), oklch(0.75 0.18 29));
     --radius: 0.625rem;
     --sidebar: light-dark(oklch(0.985 0 0), oklch(0.205 0 0));
     --sidebar-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
@@ -290,14 +290,25 @@
   /* Faint engineering grid — sits behind the hero, fades toward edges. */
   .bg-grid {
     background-image:
-      linear-gradient(to right, color-mix(in oklch, var(--foreground) 6%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in oklch, var(--foreground) 6%, transparent) 1px, transparent 1px);
+      linear-gradient(
+        to right,
+        color-mix(in oklch, var(--foreground) 6%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in oklch, var(--foreground) 6%, transparent) 1px,
+        transparent 1px
+      );
     background-size: 64px 64px;
   }
   /* Emerald aurora glow used as hero atmosphere. */
   .glow-emerald {
-    background:
-      radial-gradient(60% 50% at 50% 0%, color-mix(in oklch, var(--primary) 28%, transparent), transparent 70%);
+    background: radial-gradient(
+      60% 50% at 50% 0%,
+      color-mix(in oklch, var(--primary) 28%, transparent),
+      transparent 70%
+    );
   }
   /* SVG fractal-noise grain overlay — adds tactile depth over flat fills. */
   .grain::after {
@@ -339,8 +350,7 @@
     left: auto;
     width: 100%;
     z-index: calc(1000 - var(--toast-index));
-    transform:
-      translateX(var(--toast-swipe-movement-x))
+    transform: translateX(var(--toast-swipe-movement-x))
       translateY(calc(var(--toast-swipe-movement-y) + var(--toast-index) * -18px))
       scale(calc(1 - 0.04 * var(--toast-index)));
     transition:
@@ -348,8 +358,7 @@
       opacity 0.3s ease;
   }
   .bui-toast[data-expanded] {
-    transform:
-      translateX(var(--toast-swipe-movement-x))
+    transform: translateX(var(--toast-swipe-movement-x))
       translateY(calc(var(--toast-offset-y) * -1 + var(--toast-swipe-movement-y)));
   }
   /* Enter from / exit to below the viewport edge. */
@@ -376,31 +385,56 @@
 
 /* Staggered hero entrance — CSS-only, respects reduced-motion. */
 @keyframes justsplit-rise {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @keyframes justsplit-float {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-10px) rotate(2deg); }
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(2deg);
+  }
 }
 @keyframes justsplit-spin-slow {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 .rise {
   animation: justsplit-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.float-slow { animation: justsplit-float 7s ease-in-out infinite; }
-.spin-slow { animation: justsplit-spin-slow 40s linear infinite; }
+.float-slow {
+  animation: justsplit-float 7s ease-in-out infinite;
+}
+.spin-slow {
+  animation: justsplit-spin-slow 40s linear infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .rise, .float-slow, .spin-slow { animation: none; }
+  .rise,
+  .float-slow,
+  .spin-slow {
+    animation: none;
+  }
 }
 
 /* Shimmer sweep — subtle gradient-band animation for AI "thinking"/loading
    states (streaming-text.tsx's ThinkingIndicator). A moving highlight reads
    as "still working" without implying literal, measurable progress. */
 @keyframes justsplit-shimmer {
-  from { background-position: 150% 0; }
-  to { background-position: -50% 0; }
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
 }
 .shimmer {
   background-image: linear-gradient(
@@ -431,8 +465,12 @@
    `.ticker-pause-toggle` button (any input method) toggling `data-paused`
    on the track itself. */
 @keyframes justsplit-ticker-scroll {
-  from { transform: translateX(0); }
-  to { transform: translateX(-100%); }
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
 }
 .ticker-track {
   animation: justsplit-ticker-scroll 30s linear infinite;

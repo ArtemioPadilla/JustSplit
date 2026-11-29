@@ -167,27 +167,23 @@ describe('<FieldFormItem> date fieldType (Bug 2 — lazy DatePicker)', () => {
     );
   }
 
-  it(
-    'renders the Suspense fallback before the lazy-loaded DatePicker trigger resolves',
-    async () => {
-      render(<DateHarness />);
+  it('renders the Suspense fallback before the lazy-loaded DatePicker trigger resolves', async () => {
+    render(<DateHarness />);
 
-      // Synchronously after the initial render, React.lazy's dynamic
-      // import() hasn't resolved yet — the Skeleton fallback is what's
-      // actually in the DOM, not DatePicker's trigger <button>.
-      expect(document.querySelector('.animate-pulse')).toBeInTheDocument();
-      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    // Synchronously after the initial render, React.lazy's dynamic
+    // import() hasn't resolved yet — the Skeleton fallback is what's
+    // actually in the DOM, not DatePicker's trigger <button>.
+    expect(document.querySelector('.animate-pulse')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
 
-      // The lazy chunk resolves shortly after — the real trigger button
-      // (rendered by DatePicker/PopoverTrigger) eventually replaces it. A
-      // generous timeout: this is the first time anything in this test file
-      // actually resolves the date-picker chunk (transitively pulling in
-      // react-day-picker), which is measurably slower than an already-warm
-      // module cache.
-      const trigger = await screen.findByRole('button', {}, { timeout: 15000 });
-      expect(trigger).toBeInTheDocument();
-      expect(document.querySelector('.animate-pulse')).not.toBeInTheDocument();
-    },
-    20000,
-  );
+    // The lazy chunk resolves shortly after — the real trigger button
+    // (rendered by DatePicker/PopoverTrigger) eventually replaces it. A
+    // generous timeout: this is the first time anything in this test file
+    // actually resolves the date-picker chunk (transitively pulling in
+    // react-day-picker), which is measurably slower than an already-warm
+    // module cache.
+    const trigger = await screen.findByRole('button', {}, { timeout: 15000 });
+    expect(trigger).toBeInTheDocument();
+    expect(document.querySelector('.animate-pulse')).not.toBeInTheDocument();
+  }, 20000);
 });

@@ -3,7 +3,18 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { admin, allowed, cast, denied, groupRow, LOCAL, seed, sql, truth, type Actor } from './fixtures';
+import {
+  admin,
+  allowed,
+  cast,
+  denied,
+  groupRow,
+  LOCAL,
+  seed,
+  sql,
+  truth,
+  type Actor,
+} from './fixtures';
 
 /**
  * B19c (risk:high) / migration 017: the `members[].role` labels are user-writable
@@ -17,7 +28,10 @@ import { admin, allowed, cast, denied, groupRow, LOCAL, seed, sql, truth, type A
  * included). The reverse is allowed on purpose: `admin_ids` is the authority and the
  * UI derives the badge from it, so an admin_ids entry with a plain label is fine.
  */
-const MIGRATION = resolve(__dirname, '../../../db/migrations/20260928000017_group_admin_labels_consistent.sql');
+const MIGRATION = resolve(
+  __dirname,
+  '../../../db/migrations/20260928000017_group_admin_labels_consistent.sql',
+);
 const CONSTRAINT = 'expense_groups_admin_labels_consistent';
 const HELPER = 'group_admin_labels_consistent';
 const CHECK_VIOLATION = '23514';
@@ -32,7 +46,12 @@ beforeAll(async () => {
 });
 afterAll(() => done());
 
-const member = (a: Actor, role: unknown) => ({ userId: a.id, displayName: a.name, role, joinedAt: new Date().toISOString() });
+const member = (a: Actor, role: unknown) => ({
+  userId: a.id,
+  displayName: a.name,
+  role,
+  joinedAt: new Date().toISOString(),
+});
 
 /** A group A creates with C as a member labelled `role`; `adminIds` says who is really an admin. */
 const group = (role: unknown, adminIds: string[] = [A.id]) =>
@@ -55,15 +74,21 @@ describe('expense_groups.members[].role vs admin_ids · insert', () => {
     allowed(await A.db.from('expense_groups').insert(group('member', [A.id, C.id])));
   });
 
-  it.each(['owner', 'admin'])('rejects a member labelled %s who is NOT in admin_ids (23514)', async (role) => {
-    const row = group(role);
-    denied(await A.db.from('expense_groups').insert(row), CHECK_VIOLATION);
-    expect(await truth('expense_groups', row.id)).toBeNull();
-  });
+  it.each(['owner', 'admin'])(
+    'rejects a member labelled %s who is NOT in admin_ids (23514)',
+    async (role) => {
+      const row = group(role);
+      denied(await A.db.from('expense_groups').insert(row), CHECK_VIOLATION);
+      expect(await truth('expense_groups', row.id)).toBeNull();
+    },
+  );
 
   it('rejects an admin label with no userId at all (it cannot be in admin_ids)', async () => {
     const row = group('member');
-    row.members = [member(A, 'owner'), { displayName: C.name, role: 'admin', joinedAt: new Date().toISOString() }];
+    row.members = [
+      member(A, 'owner'),
+      { displayName: C.name, role: 'admin', joinedAt: new Date().toISOString() },
+    ];
     denied(await A.db.from('expense_groups').insert(row), CHECK_VIOLATION);
   });
 
@@ -82,17 +107,40 @@ describe('expense_groups.members[].role vs admin_ids · insert', () => {
 });
 
 describe('expense_groups.members[].role vs admin_ids · update (the forgery this closes)', () => {
-  it.each(['admin', 'owner'])('a plain member cannot label themselves %s (42501 since B21a; the constraint still answers 23514 for an admin), and the row keeps its labels', async (role) => {
-    const g = await seed('expense_groups', group('member'));
-    denied(await C.db.from('expense_groups').update({ members: [member(A, 'owner'), member(C, role)] }).eq('id', g.id), '42501');
-    denied(await A.db.from('expense_groups').update({ members: [member(A, 'owner'), member(C, role)] }).eq('id', g.id), CHECK_VIOLATION);
-    const members = (await truth('expense_groups', g.id as string))!.members as { role: string }[];
-    expect(members.map((m) => m.role)).toEqual(['owner', 'member']);
-  });
+  it.each(['admin', 'owner'])(
+    'a plain member cannot label themselves %s (42501 since B21a; the constraint still answers 23514 for an admin), and the row keeps its labels',
+    async (role) => {
+      const g = await seed('expense_groups', group('member'));
+      denied(
+        await C.db
+          .from('expense_groups')
+          .update({ members: [member(A, 'owner'), member(C, role)] })
+          .eq('id', g.id),
+        '42501',
+      );
+      denied(
+        await A.db
+          .from('expense_groups')
+          .update({ members: [member(A, 'owner'), member(C, role)] })
+          .eq('id', g.id),
+        CHECK_VIOLATION,
+      );
+      const members = (await truth('expense_groups', g.id as string))!.members as {
+        role: string;
+      }[];
+      expect(members.map((m) => m.role)).toEqual(['owner', 'member']);
+    },
+  );
 
   it('a plain member cannot promote someone else by label either', async () => {
     const g = await seed('expense_groups', group('member'));
-    denied(await C.db.from('expense_groups').update({ members: [member(A, 'owner'), member(C, 'member'), member(C, 'admin')] }).eq('id', g.id), '42501');
+    denied(
+      await C.db
+        .from('expense_groups')
+        .update({ members: [member(A, 'owner'), member(C, 'member'), member(C, 'admin')] })
+        .eq('id', g.id),
+      '42501',
+    );
   });
 
   it('a real admin promoting someone writes admin_ids and the label together, and that is accepted', async () => {
@@ -108,18 +156,39 @@ describe('expense_groups.members[].role vs admin_ids · update (the forgery this
 
   it('an admin adding C to admin_ids without touching the labels is accepted (the badge follows admin_ids)', async () => {
     const g = await seed('expense_groups', group('member'));
-    allowed(await A.db.from('expense_groups').update({ admin_ids: [A.id, C.id] }).eq('id', g.id));
+    allowed(
+      await A.db
+        .from('expense_groups')
+        .update({ admin_ids: [A.id, C.id] })
+        .eq('id', g.id),
+    );
   });
 
   it('demoting must change both: dropping C from admin_ids while the label still says admin is rejected, both together is accepted', async () => {
     const g = await seed('expense_groups', group('admin', [A.id, C.id]));
-    denied(await A.db.from('expense_groups').update({ admin_ids: [A.id] }).eq('id', g.id), CHECK_VIOLATION);
-    allowed(await A.db.from('expense_groups').update({ admin_ids: [A.id], members: [member(A, 'owner'), member(C, 'member')] }).eq('id', g.id));
+    denied(
+      await A.db
+        .from('expense_groups')
+        .update({ admin_ids: [A.id] })
+        .eq('id', g.id),
+      CHECK_VIOLATION,
+    );
+    allowed(
+      await A.db
+        .from('expense_groups')
+        .update({ admin_ids: [A.id], members: [member(A, 'owner'), member(C, 'member')] })
+        .eq('id', g.id),
+    );
   });
 
   it('removing an admin removes them from members[] and admin_ids in one patch, which is accepted', async () => {
     const g = await seed('expense_groups', group('admin', [A.id, C.id]));
-    allowed(await A.db.from('expense_groups').update({ members: [member(A, 'owner')], member_ids: [A.id], admin_ids: [A.id] }).eq('id', g.id));
+    allowed(
+      await A.db
+        .from('expense_groups')
+        .update({ members: [member(A, 'owner')], member_ids: [A.id], admin_ids: [A.id] })
+        .eq('id', g.id),
+    );
   });
 
   it('an update that leaves the labels alone is unaffected (an admin may still rename the group)', async () => {
@@ -136,7 +205,8 @@ describe('migration 017 catalog', () => {
   });
 
   it('its helper is executable by authenticated and service_role, never by anon or public', () => {
-    const rows = sql(`select p.proname || ' auth=' || has_function_privilege('authenticated', p.oid, 'execute')::text
+    const rows =
+      sql(`select p.proname || ' auth=' || has_function_privilege('authenticated', p.oid, 'execute')::text
                                        || ' service=' || has_function_privilege('service_role', p.oid, 'execute')::text
                                        || ' anon=' || has_function_privilege('anon', p.oid, 'execute')::text
                         from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = '${HELPER}'`);
@@ -157,7 +227,10 @@ describe('migration 017 down path and rollout', () => {
     return { up: head!.replace(/^-- migrate:up\s*$/m, ''), down: tail ?? '' };
   };
   const psql = (script: string) =>
-    execFileSync('psql', [LOCAL.dbUrl, '-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-f', '-'], { encoding: 'utf8', input: script });
+    execFileSync('psql', [LOCAL.dbUrl, '-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-f', '-'], {
+      encoding: 'utf8',
+      input: script,
+    });
 
   it('the file has an up and a down section that both name the constraint', () => {
     const { up, down } = sections();
@@ -173,15 +246,20 @@ describe('migration 017 down path and rollout', () => {
       .split('\n')
       .filter((l) => /^(constraint|function)=/.test(l));
     expect(out).toEqual([
-      'constraint=0', 'function=0', // after down
-      'constraint=1', 'function=1', // after up again
-      'constraint=1', 'function=1', // after rollback: the live database is untouched
+      'constraint=0',
+      'function=0', // after down
+      'constraint=1',
+      'function=1', // after up again
+      'constraint=1',
+      'function=1', // after rollback: the live database is untouched
     ]);
   });
 
   it('down leaves migration 016 alone: the role enum check is still there', () => {
     const { down } = sections();
-    const out = psql(`begin;\n${down}\nselect 'roles=' || count(*)::text from pg_constraint where conname = 'expense_groups_member_roles_valid';\nrollback;\n`)
+    const out = psql(
+      `begin;\n${down}\nselect 'roles=' || count(*)::text from pg_constraint where conname = 'expense_groups_member_roles_valid';\nrollback;\n`,
+    )
       .split('\n')
       .filter((l) => l.startsWith('roles='));
     expect(out).toEqual(['roles=1']);

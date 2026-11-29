@@ -1,12 +1,12 @@
 # Runbook — delete the Firebase project (plan B20)
 
-| | |
-|---|---|
-| Decision | [ADR 0009](../decisions/0009-cutover-and-firebase-retirement.md) decision 4: delete project `justsplit-eef51` with **no Firestore export, no rollback window and no "we moved" page**. Nobody ever used the `*.web.app` app and there is no data anyone keeps (owner) |
-| When | Any time before the cutover merge (runbook [`cutover.md`](./cutover.md) step P7). Nothing in the Astro tree depends on Firebase |
-| Who | Owner (needs the Owner role on the Google Cloud project, and GitHub admin for step F6). The agent only does the repository cleanup, in the cutover-cleanup PR |
-| Time | About 20 minutes |
-| Irreversible | Yes. Google Cloud keeps a deleted project restorable for about 30 days and then purges it; that is the platform's behaviour, not a plan. The project ID `justsplit-eef51` can never be reused |
+|              |                                                                                                                                                                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Decision     | [ADR 0009](../decisions/0009-cutover-and-firebase-retirement.md) decision 4: delete project `justsplit-eef51` with **no Firestore export, no rollback window and no "we moved" page**. Nobody ever used the `*.web.app` app and there is no data anyone keeps (owner) |
+| When         | Any time before the cutover merge (runbook [`cutover.md`](./cutover.md) step P7). Nothing in the Astro tree depends on Firebase                                                                                                                                       |
+| Who          | Owner (needs the Owner role on the Google Cloud project, and GitHub admin for step F6). The agent only does the repository cleanup, in the cutover-cleanup PR                                                                                                         |
+| Time         | About 20 minutes                                                                                                                                                                                                                                                      |
+| Irreversible | Yes. Google Cloud keeps a deleted project restorable for about 30 days and then purges it; that is the platform's behaviour, not a plan. The project ID `justsplit-eef51` can never be reused                                                                         |
 
 This used to be a staged retirement with a log (spec D5's 14-day window). It is now one deletion with a short
 inventory before and a check list after; record the inventory output and the final checks in the B20 issue.
@@ -15,15 +15,15 @@ inventory before and a check list after; record the inventory output and the fin
 
 Deleting the project deletes everything in it at once:
 
-| Resource | Where it came from | After deletion |
-|---|---|---|
-| Firebase Hosting sites `justsplit-eef51.web.app`, `justsplit-eef51.firebaseapp.com` | the Next app (`firebase.json` `hosting` with `frameworksBackend`, region `us-central1`) | answer "Site Not Found" |
-| The Next SSR backend (Cloud Functions / Cloud Run service created by the frameworks integration) and any App Hosting backend (`apphosting.yaml`) | `firebase deploy`, App Hosting | deleted; nothing can build `main` after the merge |
-| Firebase Auth users | the Next app's sign-in | deleted (none are kept; the Astro app uses Supabase Auth) |
-| Firestore database, its rules and indexes | `src/firebase/firestore.rules`, `firestore.indexes.json` on the Next tree | deleted, no export |
-| Cloud Storage buckets (`justsplit-eef51.appspot.com` / `.firebasestorage.app`), Artifact Registry images | deploys | deleted |
-| Service accounts and their keys, API keys (the public web config in the Next tree's `src/firebase/config.ts`) | project setup, `FIREBASE_SERVICE_ACCOUNT*` | revoked; the key in git history becomes inert |
-| OAuth clients and the consent screen of this project | Firebase Auth's Google provider | deleted. **The future Google sign-in client for Supabase must not be created in this project** (SETUP "Enable Google later": create it in a separate Google Cloud project) |
+| Resource                                                                                                                                         | Where it came from                                                                      | After deletion                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Firebase Hosting sites `justsplit-eef51.web.app`, `justsplit-eef51.firebaseapp.com`                                                              | the Next app (`firebase.json` `hosting` with `frameworksBackend`, region `us-central1`) | answer "Site Not Found"                                                                                                                                                    |
+| The Next SSR backend (Cloud Functions / Cloud Run service created by the frameworks integration) and any App Hosting backend (`apphosting.yaml`) | `firebase deploy`, App Hosting                                                          | deleted; nothing can build `main` after the merge                                                                                                                          |
+| Firebase Auth users                                                                                                                              | the Next app's sign-in                                                                  | deleted (none are kept; the Astro app uses Supabase Auth)                                                                                                                  |
+| Firestore database, its rules and indexes                                                                                                        | `src/firebase/firestore.rules`, `firestore.indexes.json` on the Next tree               | deleted, no export                                                                                                                                                         |
+| Cloud Storage buckets (`justsplit-eef51.appspot.com` / `.firebasestorage.app`), Artifact Registry images                                         | deploys                                                                                 | deleted                                                                                                                                                                    |
+| Service accounts and their keys, API keys (the public web config in the Next tree's `src/firebase/config.ts`)                                    | project setup, `FIREBASE_SERVICE_ACCOUNT*`                                              | revoked; the key in git history becomes inert                                                                                                                              |
+| OAuth clients and the consent screen of this project                                                                                             | Firebase Auth's Google provider                                                         | deleted. **The future Google sign-in client for Supabase must not be created in this project** (SETUP "Enable Google later": create it in a separate Google Cloud project) |
 
 ## Steps
 
@@ -104,14 +104,14 @@ dependencies are already gone from `inceptor` (B1) and stay reachable under the 
 
 ## Final checks
 
-| Check | Expected |
-|---|---|
-| `gcloud projects describe justsplit-eef51 --format='value(lifecycleState)'` | `DELETE_REQUESTED` (then not found after the purge) |
-| `curl -sI https://justsplit-eef51.web.app/ \| head -1` | `404` ("Site Not Found") |
-| `gh secret list --repo ArtemioPadilla/JustSplit \| grep -ci firebase` | `0` |
-| Installed GitHub Apps / repository webhooks | no Firebase App Hosting / Cloud Build access to `JustSplit` |
-| `node scripts/cutover/preflight.mjs` | no `github.secret.FIREBASE_SERVICE_ACCOUNT*` row |
-| SETUP.md §4 | the B20a step 8 and B20 "Delete the Firebase project" rows ticked and dated (in the cleanup PR or the C8 follow-up) |
+| Check                                                                       | Expected                                                                                                            |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `gcloud projects describe justsplit-eef51 --format='value(lifecycleState)'` | `DELETE_REQUESTED` (then not found after the purge)                                                                 |
+| `curl -sI https://justsplit-eef51.web.app/ \| head -1`                      | `404` ("Site Not Found")                                                                                            |
+| `gh secret list --repo ArtemioPadilla/JustSplit \| grep -ci firebase`       | `0`                                                                                                                 |
+| Installed GitHub Apps / repository webhooks                                 | no Firebase App Hosting / Cloud Build access to `JustSplit`                                                         |
+| `node scripts/cutover/preflight.mjs`                                        | no `github.secret.FIREBASE_SERVICE_ACCOUNT*` row                                                                    |
+| SETUP.md §4                                                                 | the B20a step 8 and B20 "Delete the Firebase project" rows ticked and dated (in the cleanup PR or the C8 follow-up) |
 
 ## If someone asks to undo it
 

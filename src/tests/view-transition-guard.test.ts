@@ -19,7 +19,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const layout = readFileSync(join(process.cwd(), 'src/layouts/BaseLayout.astro'), 'utf8');
 
 function guardScript(): string {
-  const match = layout.match(/<script is:inline>((?:(?!<\/script>)[\s\S])*?pagereveal[\s\S]*?)<\/script>/);
+  const match = layout.match(
+    /<script is:inline>((?:(?!<\/script>)[\s\S])*?pagereveal[\s\S]*?)<\/script>/,
+  );
   if (!match) throw new Error('no inline view-transition guard in BaseLayout.astro');
   return match[1]!;
 }
@@ -28,8 +30,13 @@ type Listener = (event: { viewTransition?: Record<string, Promise<unknown>> | nu
 
 function install(): Record<string, Listener> {
   const listeners: Record<string, Listener> = {};
-  const fakeWindow = { addEventListener: (type: string, fn: Listener) => void (listeners[type] = fn) };
-  new Function('window', 'addEventListener', guardScript())(fakeWindow, fakeWindow.addEventListener);
+  const fakeWindow = {
+    addEventListener: (type: string, fn: Listener) => void (listeners[type] = fn),
+  };
+  new Function('window', 'addEventListener', guardScript())(
+    fakeWindow,
+    fakeWindow.addEventListener,
+  );
   return listeners;
 }
 
@@ -47,15 +54,23 @@ describe('BaseLayout view-transition guard', () => {
     expect(head).toMatch(/<script is:inline>[\s\S]*pagereveal[\s\S]*<\/script>/);
   });
 
-  it.each(['pageswap', 'pagereveal'])('handles every rejected promise of an aborted transition on %s', async (type) => {
-    process.on('unhandledRejection', onUnhandled);
-    const listeners = install();
-    expect(listeners[type]).toBeTypeOf('function');
-    const aborted = () => Promise.reject(new DOMException('Transition was aborted because of invalid state', 'InvalidStateError'));
-    listeners[type]!({ viewTransition: { ready: aborted(), finished: aborted(), updateCallbackDone: aborted() } });
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(unhandled).toEqual([]);
-  });
+  it.each(['pageswap', 'pagereveal'])(
+    'handles every rejected promise of an aborted transition on %s',
+    async (type) => {
+      process.on('unhandledRejection', onUnhandled);
+      const listeners = install();
+      expect(listeners[type]).toBeTypeOf('function');
+      const aborted = () =>
+        Promise.reject(
+          new DOMException('Transition was aborted because of invalid state', 'InvalidStateError'),
+        );
+      listeners[type]!({
+        viewTransition: { ready: aborted(), finished: aborted(), updateCallbackDone: aborted() },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(unhandled).toEqual([]);
+    },
+  );
 
   it('ignores events with no view transition (older browsers, reduced setups)', () => {
     const listeners = install();
@@ -67,18 +82,26 @@ describe('BaseLayout view-transition guard', () => {
   // pageswap/pagereveal event handed out (the navigation was replaced before the reveal settled) still surfaced as an
   // unhandled rejection. The guard swallows exactly that DOMException, and nothing else.
   it('cancels the unhandled rejection of an aborted view transition, and only that one', () => {
-    const listeners = install() as unknown as Record<string, (event: { reason: unknown; preventDefault: () => void }) => void>;
+    const listeners = install() as unknown as Record<
+      string,
+      (event: { reason: unknown; preventDefault: () => void }) => void
+    >;
     expect(listeners.unhandledrejection).toBeTypeOf('function');
     const fire = (reason: unknown) => {
       const preventDefault = vi.fn();
       listeners.unhandledrejection!({ reason, preventDefault });
       return preventDefault;
     };
-    const aborted = new DOMException('Transition was aborted because of invalid state. ViewTransition opt-in disabled', 'InvalidStateError');
+    const aborted = new DOMException(
+      'Transition was aborted because of invalid state. ViewTransition opt-in disabled',
+      'InvalidStateError',
+    );
     expect(fire(aborted)).toHaveBeenCalledOnce();
     expect(fire(new DOMException('Transition was skipped', 'AbortError'))).toHaveBeenCalledOnce();
     expect(fire(new Error('boom'))).not.toHaveBeenCalled();
-    expect(fire(new DOMException('The object is in an invalid state.', 'InvalidStateError'))).not.toHaveBeenCalled();
+    expect(
+      fire(new DOMException('The object is in an invalid state.', 'InvalidStateError')),
+    ).not.toHaveBeenCalled();
     expect(fire(undefined)).not.toHaveBeenCalled();
   });
 });

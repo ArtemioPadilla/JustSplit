@@ -88,7 +88,12 @@ export function installLiveRegionObserver(win = window) {
   /** True when the region, or anything around it, is hidden from assistive technology: nothing in it is heard. */
   const hiddenChain = (region) => {
     for (let el = region; el; el = el.parentElement) {
-      if (el.hasAttribute('hidden') || el.hasAttribute('inert') || el.getAttribute('aria-hidden') === 'true') return true;
+      if (
+        el.hasAttribute('hidden') ||
+        el.hasAttribute('inert') ||
+        el.getAttribute('aria-hidden') === 'true'
+      )
+        return true;
     }
     return false;
   };
@@ -161,7 +166,9 @@ export function installLiveRegionObserver(win = window) {
       // container goes into the document, then the tree goes into the container), so a node that sits
       // inside another added node is already part of that one's text.
       const present = info.nodes.filter((node) => region.contains(node));
-      const outermost = present.filter((node) => !present.some((other) => other !== node && other.contains(node)));
+      const outermost = present.filter(
+        (node) => !present.some((other) => other !== node && other.contains(node)),
+      );
       const added = normalize(outermost.map(textOf).join(' '));
       // Text that was added to a NESTED region is that region's announcement; the region around it only
       // changed as a consequence (a toast root inside the toast viewport) and is not a second one.
@@ -176,7 +183,8 @@ export function installLiveRegionObserver(win = window) {
         text: atomic ? after : added,
         // A live region that arrives already holding its text, with nothing live around it, is the pattern
         // assistive technology announces least reliably; informational, the classifier does not fail on it.
-        inserted: !known && info.created && !(region.parentElement && regionOf(region.parentElement)),
+        inserted:
+          !known && info.created && !(region.parentElement && regionOf(region.parentElement)),
         // Behind an open modal dialog, or in a hidden subtree: the browser exposes no live-region event, so
         // nobody hears it. Logged anyway, so a flow can say WHY it expected an announcement and got none.
         hidden: hiddenChain(region),

@@ -50,11 +50,51 @@ const USERS = { u1: 'Alex', u2: 'Sam' };
 const EVENT = { startDate: '2023-06-01', endDate: '2023-06-10' };
 
 const EXPENSES: EventTimelineExpense[] = [
-  { id: 'exp1', description: 'Pre-event expense', amount: 100, currency: 'USD', date: '2023-05-20', paidBy: 'u1', settledAt: '2023-05-21T00:00:00.000Z' },
-  { id: 'exp2', description: 'Start date expense', amount: 50, currency: 'USD', date: '2023-06-01', paidBy: 'u1', settledAt: null },
-  { id: 'exp3', description: 'Mid-event expense', amount: 200, currency: 'USD', date: '2023-06-05', paidBy: 'u1', settledAt: '2023-06-06T00:00:00.000Z' },
-  { id: 'exp4', description: 'Same day expense', amount: 75, currency: 'EUR', date: '2023-06-05', paidBy: 'u2', settledAt: null },
-  { id: 'exp5', description: 'End date expense', amount: 25, currency: 'USD', date: '2023-06-10', paidBy: 'u2', settledAt: null },
+  {
+    id: 'exp1',
+    description: 'Pre-event expense',
+    amount: 100,
+    currency: 'USD',
+    date: '2023-05-20',
+    paidBy: 'u1',
+    settledAt: '2023-05-21T00:00:00.000Z',
+  },
+  {
+    id: 'exp2',
+    description: 'Start date expense',
+    amount: 50,
+    currency: 'USD',
+    date: '2023-06-01',
+    paidBy: 'u1',
+    settledAt: null,
+  },
+  {
+    id: 'exp3',
+    description: 'Mid-event expense',
+    amount: 200,
+    currency: 'USD',
+    date: '2023-06-05',
+    paidBy: 'u1',
+    settledAt: '2023-06-06T00:00:00.000Z',
+  },
+  {
+    id: 'exp4',
+    description: 'Same day expense',
+    amount: 75,
+    currency: 'EUR',
+    date: '2023-06-05',
+    paidBy: 'u2',
+    settledAt: null,
+  },
+  {
+    id: 'exp5',
+    description: 'End date expense',
+    amount: 25,
+    currency: 'USD',
+    date: '2023-06-10',
+    paidBy: 'u2',
+    settledAt: null,
+  },
 ];
 
 const identity = (amount: number, _currency: string) => amount;
@@ -93,7 +133,9 @@ describe('EventTimeline — dates and grouping (ported from timeline.test.tsx, e
   it("gives the merged same-day group's marker an accessible name mentioning both expenses", () => {
     renderTimeline();
     const markers = screen.getAllByTestId('timeline-marker');
-    const grouped = markers.find((marker) => marker.getAttribute('aria-label')?.includes('2 expenses'));
+    const grouped = markers.find((marker) =>
+      marker.getAttribute('aria-label')?.includes('2 expenses'),
+    );
     expect(grouped).toBeDefined();
     expect(grouped).toHaveAttribute('data-status', 'mixed');
   });
@@ -123,7 +165,9 @@ describe('EventTimeline — settlement status, never by color alone (ported from
   it('labels a mixed group "partially settled" in its accessible name and shows "Mixed settlement" in the legend', () => {
     renderTimeline();
     expect(screen.getByText('Mixed settlement')).toBeInTheDocument();
-    const grouped = screen.getAllByTestId('timeline-marker').find((m) => m.getAttribute('data-status') === 'mixed');
+    const grouped = screen
+      .getAllByTestId('timeline-marker')
+      .find((m) => m.getAttribute('data-status') === 'mixed');
     expect(grouped?.getAttribute('aria-label')).toMatch(/partially settled/);
   });
 });
@@ -149,7 +193,11 @@ describe('EventTimeline — showSettlementStatus={false} (plan B14a, ADR 0014: n
     }
     // Still names the expense and its amount.
     // Once as the marker, once in the text alternative.
-    expect(screen.getAllByRole('button', { name: /View expense: Start date expense, \$50\.00, Jun 1, 2023/ })).toHaveLength(2);
+    expect(
+      screen.getAllByRole('button', {
+        name: /View expense: Start date expense, \$50\.00, Jun 1, 2023/,
+      }),
+    ).toHaveLength(2);
   });
 
   it('keeps the pre-/post-event legend and every expense reachable', () => {
@@ -160,7 +208,9 @@ describe('EventTimeline — showSettlementStatus={false} (plan B14a, ADR 0014: n
 
   it('the hover card lists the expenses without a settled state', async () => {
     renderTimeline({ showSettlementStatus: false });
-    const grouped = screen.getAllByTestId('timeline-marker').find((m) => m.getAttribute('aria-label')?.includes('2 expenses'))!;
+    const grouped = screen
+      .getAllByTestId('timeline-marker')
+      .find((m) => m.getAttribute('aria-label')?.includes('2 expenses'))!;
     await userEvent.hover(grouped);
     expect(await screen.findByText('Mid-event expense')).toBeInTheDocument();
     expect(screen.queryByText('Settled')).not.toBeInTheDocument();
@@ -186,7 +236,18 @@ describe('EventTimeline — pre-/post-event expenses shown distinctly (ported fr
   });
 
   it('flags a post-event expense (dated after endDate) and clamps it to the end of the track', () => {
-    const withPostEvent = [...EXPENSES, { id: 'exp6', description: 'Post-event expense', amount: 40, currency: 'USD', date: '2023-06-25', paidBy: 'u1', settledAt: null }];
+    const withPostEvent = [
+      ...EXPENSES,
+      {
+        id: 'exp6',
+        description: 'Post-event expense',
+        amount: 40,
+        currency: 'USD',
+        date: '2023-06-25',
+        paidBy: 'u1',
+        settledAt: null,
+      },
+    ];
     renderTimeline({ expenses: withPostEvent });
     const markers = screen.getAllByTestId('timeline-marker');
     const postEvent = markers.find((m) => m.getAttribute('data-post-event') === 'true');
@@ -201,7 +262,9 @@ describe('EventTimeline — hover card reveals expense detail and navigates (por
   it('reveals description, converted amount, settlement status and payer on hover', async () => {
     renderTimeline();
     const markers = screen.getAllByTestId('timeline-marker');
-    const startMarker = markers.find((m) => m.getAttribute('aria-label')?.includes('Start date expense'))!;
+    const startMarker = markers.find((m) =>
+      m.getAttribute('aria-label')?.includes('Start date expense'),
+    )!;
 
     await userEvent.hover(startMarker);
 
@@ -213,7 +276,9 @@ describe('EventTimeline — hover card reveals expense detail and navigates (por
   it('reveals the same detail on keyboard focus alone, no pointer involved', async () => {
     renderTimeline();
     const markers = screen.getAllByTestId('timeline-marker');
-    const startMarker = markers.find((m) => m.getAttribute('aria-label')?.includes('Start date expense'))!;
+    const startMarker = markers.find((m) =>
+      m.getAttribute('aria-label')?.includes('Start date expense'),
+    )!;
 
     startMarker.focus();
 
@@ -223,7 +288,9 @@ describe('EventTimeline — hover card reveals expense detail and navigates (por
   // B19b: the swap from the plain marker to the real hover-card trigger must not lose the keyboard user.
   it('keeps keyboard focus on the marker when its hover card arrives, and the card opens for it', async () => {
     renderTimeline();
-    const startMarker = screen.getAllByTestId('timeline-marker').find((m) => m.getAttribute('aria-label')?.includes('Start date expense'))!;
+    const startMarker = screen
+      .getAllByTestId('timeline-marker')
+      .find((m) => m.getAttribute('aria-label')?.includes('Start date expense'))!;
     const name = startMarker.getAttribute('aria-label');
 
     startMarker.focus();
@@ -237,7 +304,9 @@ describe('EventTimeline — hover card reveals expense detail and navigates (por
     const onNavigate = vi.fn();
     renderTimeline({ convert: (amount) => amount * 2, currency: 'MXN', onNavigate });
     const markers = screen.getAllByTestId('timeline-marker');
-    const startMarker = markers.find((m) => m.getAttribute('aria-label')?.includes('Start date expense'))!;
+    const startMarker = markers.find((m) =>
+      m.getAttribute('aria-label')?.includes('Start date expense'),
+    )!;
 
     await userEvent.hover(startMarker);
 
@@ -248,7 +317,9 @@ describe('EventTimeline — hover card reveals expense detail and navigates (por
     const onNavigate = vi.fn();
     renderTimeline({ onNavigate });
     const markers = screen.getAllByTestId('timeline-marker');
-    const startMarker = markers.find((m) => m.getAttribute('aria-label')?.includes('Start date expense'))!;
+    const startMarker = markers.find((m) =>
+      m.getAttribute('aria-label')?.includes('Start date expense'),
+    )!;
 
     await userEvent.hover(startMarker);
     const detail = await screen.findByText('Start date expense');
@@ -260,7 +331,9 @@ describe('EventTimeline — hover card reveals expense detail and navigates (por
   it('lists every expense in the grouped hover card, each independently navigable', async () => {
     const onNavigate = vi.fn();
     renderTimeline({ onNavigate });
-    const grouped = screen.getAllByTestId('timeline-marker').find((m) => m.getAttribute('aria-label')?.includes('2 expenses'))!;
+    const grouped = screen
+      .getAllByTestId('timeline-marker')
+      .find((m) => m.getAttribute('aria-label')?.includes('2 expenses'))!;
 
     await userEvent.hover(grouped);
     await screen.findByText('Mid-event expense');
@@ -361,7 +434,9 @@ describe('EventTimeline — expenses panel is focus-visible, not permanently inv
 
   it("removes the hover-card popup's expense buttons from the tab order (tabIndex -1) — the panel above is the single dependable keyboard path, the popup is a mouse/hover quick-preview only", async () => {
     renderTimeline();
-    const grouped = screen.getAllByTestId('timeline-marker').find((m) => m.getAttribute('aria-label')?.includes('2 expenses'))!;
+    const grouped = screen
+      .getAllByTestId('timeline-marker')
+      .find((m) => m.getAttribute('aria-label')?.includes('2 expenses'))!;
 
     await userEvent.hover(grouped);
     const detail = await screen.findByText('Mid-event expense');

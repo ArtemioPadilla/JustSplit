@@ -41,9 +41,17 @@ function queryProviderImporters(): string[] {
 
 describe('QueryProvider import boundary (plan B5a, spec D3)', () => {
   it('the scanner recognizes a QueryProvider import (guards against a vacuous pass)', () => {
-    expect(QUERY_PROVIDER_IMPORT_RE.test("import QueryProvider from '@/components/islands/QueryProvider';")).toBe(true);
-    expect(QUERY_PROVIDER_IMPORT_RE.test("import QueryProvider from './QueryProvider';")).toBe(true);
-    expect(QUERY_PROVIDER_IMPORT_RE.test("import { Something } from '@/components/islands/Other';")).toBe(false);
+    expect(
+      QUERY_PROVIDER_IMPORT_RE.test(
+        "import QueryProvider from '@/components/islands/QueryProvider';",
+      ),
+    ).toBe(true);
+    expect(QUERY_PROVIDER_IMPORT_RE.test("import QueryProvider from './QueryProvider';")).toBe(
+      true,
+    );
+    expect(
+      QUERY_PROVIDER_IMPORT_RE.test("import { Something } from '@/components/islands/Other';"),
+    ).toBe(false);
   });
 
   it('no src/components/common/* Astro component imports QueryProvider', () => {
@@ -52,7 +60,9 @@ describe('QueryProvider import boundary (plan B5a, spec D3)', () => {
   });
 
   it('no known layout island (UserMenuIsland, ToasterIsland — spec D3) imports QueryProvider', () => {
-    const offenders = queryProviderImporters().filter((f) => KNOWN_LAYOUT_ISLANDS.some((name) => f.endsWith(`${sep}${name}`)));
+    const offenders = queryProviderImporters().filter((f) =>
+      KNOWN_LAYOUT_ISLANDS.some((name) => f.endsWith(`${sep}${name}`)),
+    );
     expect(offenders.map((f) => relative(ROOT, f))).toEqual([]);
   });
 });

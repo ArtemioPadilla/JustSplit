@@ -46,7 +46,9 @@ afterEach(() => {
 
 describe('fetchExchangeRate', () => {
   it('persists a fresh fetch through setRateCacheEntry', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ result: 'success', rates: { EUR: 0.9 } }));
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ result: 'success', rates: { EUR: 0.9 } }));
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await fetchExchangeRate('USD', 'EUR');

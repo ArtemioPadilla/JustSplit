@@ -26,7 +26,9 @@ const budgets = JSON.parse(readFileSync(resolve(ROOT, 'performance-budgets.json'
 };
 const LIB = pathToFileURL(resolve(ROOT, 'scripts/lib/bundle-graph.mjs')).href;
 const groupsFor = async (route: string) =>
-  ((await import(/* @vite-ignore */ LIB)) as { groupsFor: (r: string, b: unknown) => string[] }).groupsFor(route, budgets);
+  (
+    (await import(/* @vite-ignore */ LIB)) as { groupsFor: (r: string, b: unknown) => string[] }
+  ).groupsFor(route, budgets);
 
 describe('performance-budgets.json', () => {
   it('has one group per path family: marketing, auth, app pages, and the showcase gallery', () => {
@@ -99,23 +101,31 @@ describe('performance-budgets.json', () => {
     ['/settlements/', 254],
     ['/events/list/', 246],
     ['/showcase/', 179],
-  ])('holds %s to at most %i kB static JS (tightened by B19b, never raised)', async (route, ceiling) => {
-    const lib = (await import(/* @vite-ignore */ LIB)) as {
-      groupsFor: (r: string, b: unknown) => string[];
-      budgetFor: (g: unknown, r: string) => number;
-    };
-    const [name] = lib.groupsFor(route, budgets);
-    expect(lib.budgetFor(budgets.groups[name!], route)).toBeLessThanOrEqual(ceiling);
-  });
+  ])(
+    'holds %s to at most %i kB static JS (tightened by B19b, never raised)',
+    async (route, ceiling) => {
+      const lib = (await import(/* @vite-ignore */ LIB)) as {
+        groupsFor: (r: string, b: unknown) => string[];
+        budgetFor: (g: unknown, r: string) => number;
+      };
+      const [name] = lib.groupsFor(route, budgets);
+      expect(lib.budgetFor(budgets.groups[name!], route)).toBeLessThanOrEqual(ceiling);
+    },
+  );
 
   it('holds the redirect stubs (meta refresh, no script) to almost nothing', () => {
     const overrides = budgets.groups.app.overrides ?? {};
-    for (const stub of ['/expenses', '/events', '/groups', '/friends/add']) expect(overrides[stub], stub).toBeLessThanOrEqual(1);
+    for (const stub of ['/expenses', '/events', '/groups', '/friends/add'])
+      expect(overrides[stub], stub).toBeLessThanOrEqual(1);
   });
 });
 
 describe('the gate is part of `npm run check`', () => {
-  const scripts = (JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+  const scripts = (
+    JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>;
+    }
+  ).scripts;
 
   it('runs check:budgets after the build, next to the other bundle checks', () => {
     const steps = scripts.check.split(/\s+/);

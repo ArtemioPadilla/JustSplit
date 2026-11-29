@@ -59,7 +59,7 @@ describe('SiteHeader.astro app navigation (plan B6b)', () => {
     expect(src).toMatch(/aria-current=\{[^}]*"page"|aria-current=\{[^}]*'page'/);
   });
 
-  it('emits each link\'s section for the client-side marker of dynamic routes', () => {
+  it("emits each link's section for the client-side marker of dynamic routes", () => {
     expect(src).toMatch(/data-section=\{/);
   });
 
@@ -116,7 +116,9 @@ describe('SiteHeader.astro static prop (plan B7)', () => {
   it('the UserMenuIsland mount is conditional on `static`, not unconditional', () => {
     // Grab the line(s) around the mount and confirm it's inside a
     // conditional block referencing the `static` prop, not rendered bare.
-    const mountLine = src.split('\n').find((l) => l.includes('<UserMenuIsland') && l.includes('client:idle'));
+    const mountLine = src
+      .split('\n')
+      .find((l) => l.includes('<UserMenuIsland') && l.includes('client:idle'));
     expect(mountLine, 'expected an <UserMenuIsland client:idle mount').toBeTruthy();
     const idx = src.indexOf(mountLine!);
     const before = src.slice(Math.max(0, idx - 200), idx);

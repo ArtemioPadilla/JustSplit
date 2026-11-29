@@ -16,7 +16,8 @@ export function useCreateExpense() {
     mutationFn: (input: CreateExpenseInput) => expensesRepo.create(input),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: ['expenses'] });
-      if (created.groupId) void queryClient.invalidateQueries({ queryKey: ['groups', created.groupId] });
+      if (created.groupId)
+        void queryClient.invalidateQueries({ queryKey: ['groups', created.groupId] });
     },
   });
 }

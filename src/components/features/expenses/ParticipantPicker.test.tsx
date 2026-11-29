@@ -85,7 +85,13 @@ describe('ParticipantPicker', () => {
 
   it('shows an empty-candidates hint instead of an unusable picker when there are no candidates yet', () => {
     render(
-      <ParticipantPicker candidates={[]} participantIds={[]} onParticipantIdsChange={vi.fn()} paidBy="" onPaidByChange={vi.fn()} />,
+      <ParticipantPicker
+        candidates={[]}
+        participantIds={[]}
+        onParticipantIdsChange={vi.fn()}
+        paidBy=""
+        onPaidByChange={vi.fn()}
+      />,
     );
     expect(screen.getByText(/no one to add yet/i)).toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();

@@ -36,7 +36,9 @@ describe('OfflineBanner hydration (B21e, #418)', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     let root: ReturnType<typeof hydrateRoot> | undefined;
     await act(async () => {
-      root = hydrateRoot(container, <OfflineBanner />, { onRecoverableError: (e) => recoverable.push(e) });
+      root = hydrateRoot(container, <OfflineBanner />, {
+        onRecoverableError: (e) => recoverable.push(e),
+      });
     });
 
     expect(recoverable).toEqual([]);

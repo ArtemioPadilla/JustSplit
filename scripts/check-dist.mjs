@@ -4,7 +4,12 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { SITE_ORIGIN } from '../site.config.mjs';
-import { collectInlineScriptHashes, headersFor, parseHeadersFile, supabaseOrigins } from './lib/pages-headers.mjs';
+import {
+  collectInlineScriptHashes,
+  headersFor,
+  parseHeadersFile,
+  supabaseOrigins,
+} from './lib/pages-headers.mjs';
 
 const failures = [];
 const need = (cond, msg) => cond || failures.push(msg);
@@ -13,7 +18,10 @@ const notFound = 'dist/404.html';
 need(existsSync(notFound), `${notFound} is missing`);
 if (existsSync(notFound)) {
   const html = readFileSync(notFound, 'utf8');
-  need(/<astro-island[^>]*component-url="[^"]*AppRouterIsland/.test(html), `${notFound} does not mount AppRouterIsland`);
+  need(
+    /<astro-island[^>]*component-url="[^"]*AppRouterIsland/.test(html),
+    `${notFound} does not mount AppRouterIsland`,
+  );
   need(/client="only"/.test(html), `${notFound}: AppRouterIsland is not client:only`);
   need(/<meta name="robots" content="noindex"/.test(html), `${notFound} is missing robots noindex`);
 }
@@ -21,7 +29,8 @@ if (existsSync(notFound)) {
 for (const family of ['expenses', 'events', 'groups']) {
   const page = `dist/${family}/index.html`;
   need(existsSync(page), `${page} is missing`);
-  if (existsSync(page)) need(/http-equiv="refresh"/.test(readFileSync(page, 'utf8')), `${page} has no meta refresh`);
+  if (existsSync(page))
+    need(/http-equiv="refresh"/.test(readFileSync(page, 'utf8')), `${page} has no meta refresh`);
 }
 
 // ---- App navigation (plan B6b) ---------------------------------------------
@@ -30,7 +39,14 @@ for (const family of ['expenses', 'events', 'groups']) {
 // a skip link, and a #main-content target.
 const BASE = (process.env.ASTRO_BASE || '/').replace(/\/$/, '');
 const at = (p) => `${BASE}${p}`;
-const SECTIONS = ['/', '/expenses/list', '/events/list', '/groups/list', '/friends', '/settlements'];
+const SECTIONS = [
+  '/',
+  '/expenses/list',
+  '/events/list',
+  '/groups/list',
+  '/friends',
+  '/settlements',
+];
 
 /** Page file -> the section link that must be `aria-current="page"` at build time (null: none). */
 const APP_PAGES = {
@@ -72,7 +88,10 @@ function commonA11y(page, html) {
   need(/id="main-content"/.test(html), `${page}: skip link has no #main-content target`);
   need(mainNav(html) !== null, `${page}: no <nav aria-label="Main"> in the header`);
   const landmarks = html.match(/<nav[^>]*aria-label="Main"/g) ?? [];
-  need(landmarks.length === 1, `${page}: expected exactly one Main nav landmark, found ${landmarks.length}`);
+  need(
+    landmarks.length === 1,
+    `${page}: expected exactly one Main nav landmark, found ${landmarks.length}`,
+  );
 }
 
 for (const [page, current] of Object.entries(APP_PAGES)) {
@@ -113,7 +132,8 @@ for (const page of NON_APP_PAGES) {
 
 // Marketing pages must stay island-free (B7/B19 header weight): the app nav is plain HTML.
 for (const page of ['dist/landing/index.html', 'dist/about/index.html', 'dist/help/index.html']) {
-  if (existsSync(page)) need(!/<astro-island/.test(readFileSync(page, 'utf8')), `${page} mounts an island`);
+  if (existsSync(page))
+    need(!/<astro-island/.test(readFileSync(page, 'utf8')), `${page} mounts an island`);
 }
 
 // ---- PWA (plan B19) --------------------------------------------------------
@@ -132,41 +152,74 @@ if (existsSync(sw)) {
   const q = '[`"\']';
   const nq = '[^`"\']+';
   const fallback = new RegExp(`new \\w+\\(\\w+\\(${q}(${nq})${q}\\),\\{denylist`).exec(text)?.[1];
-  need(fallback === at('/404.html'), `${sw}: navigateFallback is ${fallback}, expected ${at('/404.html')}`);
+  need(
+    fallback === at('/404.html'),
+    `${sw}: navigateFallback is ${fallback}, expected ${at('/404.html')}`,
+  );
   need(
     new RegExp(`\\{url:${q}404\\.html${q},`).test(text),
     `${sw}: 404.html is not precached under that exact URL, so createHandlerBoundToURL would throw and no worker would install (vite-pwa's directory handler renames it to "404")`,
   );
-  need(text.includes('ignoreURLParametersMatching:[/.*/]'), `${sw}: ignoreURLParametersMatching is not [/.*/] (a query string would miss the precache)`);
+  need(
+    text.includes('ignoreURLParametersMatching:[/.*/]'),
+    `${sw}: ignoreURLParametersMatching is not [/.*/] (a query string would miss the precache)`,
+  );
   // The *.supabase.co route: `e(/^https:\/\/[^/]+\.supabase\.co\//,new a,`GET`)`; `a` is the runtime's
   // export key `t`, which must be a bare network strategy (timeout option, no cache write).
-  const supabaseRoute = new RegExp(`\\w+\\(/\\^https:[^,]*supabase\\\\\\.co[^,]*,new (\\w+),${q}GET${q}\\)`).exec(text);
-  const strategyKey = supabaseRoute ? new RegExp(`\\b(\\w+):\\s*${supabaseRoute[1]}\\b`).exec(/var \{([^}]*)\} = ?self\.workbox\.workbox/.exec(text)?.[1] ?? '')?.[1] : undefined;
+  const supabaseRoute = new RegExp(
+    `\\w+\\(/\\^https:[^,]*supabase\\\\\\.co[^,]*,new (\\w+),${q}GET${q}\\)`,
+  ).exec(text);
+  const strategyKey = supabaseRoute
+    ? new RegExp(`\\b(\\w+):\\s*${supabaseRoute[1]}\\b`).exec(
+        /var \{([^}]*)\} = ?self\.workbox\.workbox/.exec(text)?.[1] ?? '',
+      )?.[1]
+    : undefined;
   const workboxFile = readdirSync('dist').find((f) => /^workbox-.*\.js$/.test(f));
   const runtime = workboxFile ? readFileSync(join('dist', workboxFile), 'utf8') : '';
-  const strategyIdent = strategyKey ? new RegExp(`[{,]\\s*${strategyKey}: (\\w+)`).exec(runtime.slice(runtime.lastIndexOf('self.workbox.workbox')))?.[1] : undefined;
-  const strategyBody = strategyIdent ? new RegExp(`\\b${strategyIdent}=class extends \\w+\\{(.{0,600})`, 's').exec(runtime)?.[1] : undefined;
+  const strategyIdent = strategyKey
+    ? new RegExp(`[{,]\\s*${strategyKey}: (\\w+)`).exec(
+        runtime.slice(runtime.lastIndexOf('self.workbox.workbox')),
+      )?.[1]
+    : undefined;
+  const strategyBody = strategyIdent
+    ? new RegExp(`\\b${strategyIdent}=class extends \\w+\\{(.{0,600})`, 's').exec(runtime)?.[1]
+    : undefined;
   need(
-    strategyBody !== undefined && strategyBody.includes('_networkTimeoutSeconds') && strategyBody.includes('no-response') && !/cachePut|cacheName|\.put\(/.test(strategyBody),
+    strategyBody !== undefined &&
+      strategyBody.includes('_networkTimeoutSeconds') &&
+      strategyBody.includes('no-response') &&
+      !/cachePut|cacheName|\.put\(/.test(strategyBody),
     `${sw}: no NetworkOnly route for *.supabase.co (the route, or the runtime class it uses, is not a cache-free network strategy)`,
   );
-  need(!/self\.skipWaiting\(\)\s*,/.test(text), `${sw}: skipWaiting runs unconditionally; an update must wait for the user (UpdateToast)`);
+  need(
+    !/self\.skipWaiting\(\)\s*,/.test(text),
+    `${sw}: skipWaiting runs unconditionally; an update must wait for the user (UpdateToast)`,
+  );
   const precached = [...text.matchAll(new RegExp(`\\{url:${q}(${nq})${q}`, 'g'))].length;
-  need(precached > 100, `${sw}: only ${precached} precache entries (the glob found nothing: a wrong outDir?)`);
+  need(
+    precached > 100,
+    `${sw}: only ${precached} precache entries (the glob found nothing: a wrong outDir?)`,
+  );
 }
 const manifestPath = 'dist/manifest.webmanifest';
 need(existsSync(manifestPath), `${manifestPath} is missing`);
 if (existsSync(manifestPath)) {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   need(manifest.name === 'JustSplit', `${manifestPath}: name is ${manifest.name}`);
-  need(manifest.start_url === at('/') || manifest.start_url === `${at('')}/`, `${manifestPath}: start_url is ${manifest.start_url}`);
+  need(
+    manifest.start_url === at('/') || manifest.start_url === `${at('')}/`,
+    `${manifestPath}: start_url is ${manifest.start_url}`,
+  );
   need(!/inceptor/i.test(JSON.stringify(manifest)), `${manifestPath} still mentions Inceptor`);
 
   // App icons (plan B20b): every manifest icon is a real file in dist/ whose PNG
   // header matches the size the manifest declares, so a missing or wrongly sized
   // render fails the build rather than shipping a broken install prompt.
   for (const icon of manifest.icons ?? []) {
-    const file = join('dist', icon.src.startsWith(`${at('')}/`) ? icon.src.slice(at('').length) : icon.src);
+    const file = join(
+      'dist',
+      icon.src.startsWith(`${at('')}/`) ? icon.src.slice(at('').length) : icon.src,
+    );
     if (!existsSync(file)) {
       failures.push(`${manifestPath}: icon ${icon.src} is not in dist/ (${file})`);
       continue;
@@ -176,7 +229,10 @@ if (existsSync(manifestPath)) {
       const size = `${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
       need(size === icon.sizes, `${file}: is ${size} but the manifest declares ${icon.sizes}`);
     } else if (icon.type === 'image/svg+xml') {
-      need(!/<image\b|base64/i.test(readFileSync(file, 'utf8')), `${file}: the vector icon embeds a raster`);
+      need(
+        !/<image\b|base64/i.test(readFileSync(file, 'utf8')),
+        `${file}: the vector icon embeds a raster`,
+      );
     }
   }
   for (const file of ['dist/favicon.svg', 'dist/favicon.ico', 'dist/apple-touch-icon.png']) {
@@ -185,12 +241,25 @@ if (existsSync(manifestPath)) {
   if (existsSync('dist/apple-touch-icon.png')) {
     // 180x180, colour type 2 (no alpha): iOS paints transparency black.
     const bytes = readFileSync('dist/apple-touch-icon.png');
-    need(bytes.readUInt32BE(16) === 180 && bytes.readUInt32BE(20) === 180 && bytes[25] === 2, 'dist/apple-touch-icon.png is not an opaque 180x180 PNG');
+    need(
+      bytes.readUInt32BE(16) === 180 && bytes.readUInt32BE(20) === 180 && bytes[25] === 2,
+      'dist/apple-touch-icon.png is not an opaque 180x180 PNG',
+    );
   }
 }
-for (const page of ['dist/index.html', 'dist/landing/index.html', 'dist/auth/signin/index.html', 'dist/404.html']) {
+for (const page of [
+  'dist/index.html',
+  'dist/landing/index.html',
+  'dist/auth/signin/index.html',
+  'dist/404.html',
+]) {
   if (existsSync(page)) {
-    need(readFileSync(page, 'utf8').includes(`<link rel="manifest" href="${at('/manifest.webmanifest')}"`), `${page}: does not link the web app manifest`);
+    need(
+      readFileSync(page, 'utf8').includes(
+        `<link rel="manifest" href="${at('/manifest.webmanifest')}"`,
+      ),
+      `${page}: does not link the web app manifest`,
+    );
   }
 }
 
@@ -200,33 +269,68 @@ for (const page of ['dist/index.html', 'dist/landing/index.html', 'dist/auth/sig
 // own run, so a script that slips past it (or a template change after it) fails the
 // build instead of shipping a page the CSP would silently block.
 const headersPath = 'dist/_headers';
-need(existsSync(headersPath), `${headersPath} is missing (the pages-headers integration did not run)`);
+need(
+  existsSync(headersPath),
+  `${headersPath} is missing (the pages-headers integration did not run)`,
+);
 if (existsSync(headersPath)) {
   const rules = parseHeadersFile(readFileSync(headersPath, 'utf8'));
   const all = headersFor(rules, '/');
   const csp = all['content-security-policy'] ?? '';
-  const scriptSrc = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('script-src ')) ?? '';
+  const scriptSrc =
+    csp
+      .split(';')
+      .map((d) => d.trim())
+      .find((d) => d.startsWith('script-src ')) ?? '';
   const missing = collectInlineScriptHashes('dist').filter((hash) => !scriptSrc.includes(hash));
-  need(missing.length === 0, `${headersPath}: script-src lacks the hash of ${missing.length} inline script(s) (${missing[0] ?? ''}); that page would be blocked`);
+  need(
+    missing.length === 0,
+    `${headersPath}: script-src lacks the hash of ${missing.length} inline script(s) (${missing[0] ?? ''}); that page would be blocked`,
+  );
   need(csp !== '', `${headersPath}: no Content-Security-Policy on /`);
   need(!/unsafe-eval/.test(csp), `${headersPath}: the CSP allows unsafe-eval`);
   need(!/unsafe-inline/.test(scriptSrc), `${headersPath}: script-src allows unsafe-inline`);
-  need(/frame-ancestors 'none'/.test(csp) && /object-src 'none'/.test(csp), `${headersPath}: frame-ancestors / object-src are not 'none'`);
-  need(/^max-age=31536000; includeSubDomains$/.test(all['strict-transport-security'] ?? ''), `${headersPath}: HSTS is not max-age=31536000; includeSubDomains`);
-  need(headersFor(rules, '/_astro/x.js')['cache-control'] === 'public, max-age=31536000, immutable', `${headersPath}: /_astro/* is not immutable`);
+  need(
+    /frame-ancestors 'none'/.test(csp) && /object-src 'none'/.test(csp),
+    `${headersPath}: frame-ancestors / object-src are not 'none'`,
+  );
+  need(
+    /^max-age=31536000; includeSubDomains$/.test(all['strict-transport-security'] ?? ''),
+    `${headersPath}: HSTS is not max-age=31536000; includeSubDomains`,
+  );
+  need(
+    headersFor(rules, '/_astro/x.js')['cache-control'] === 'public, max-age=31536000, immutable',
+    `${headersPath}: /_astro/* is not immutable`,
+  );
   for (const path of ['/', '/sw.js', '/manifest.webmanifest']) {
-    need(headersFor(rules, path)['cache-control'] === 'no-cache', `${headersPath}: ${path} is not no-cache`);
+    need(
+      headersFor(rules, path)['cache-control'] === 'no-cache',
+      `${headersPath}: ${path} is not no-cache`,
+    );
   }
   // A data: font would be blocked unless font-src allows data: (B21m: Vite inlines small
   // woff2 subsets unless build.config.mjs's assetsInlineLimit refuses them).
-  const fontSrc = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('font-src ')) ?? '';
+  const fontSrc =
+    csp
+      .split(';')
+      .map((d) => d.trim())
+      .find((d) => d.startsWith('font-src ')) ?? '';
   if (!/\bdata:/.test(fontSrc)) {
     const css = readdirSync('dist/_astro').filter((f) => f.endsWith('.css'));
-    const inlined = css.filter((f) => /url\(\s*["']?data:font\//.test(readFileSync(join('dist/_astro', f), 'utf8')));
-    need(inlined.length === 0, `${inlined.length} stylesheet(s) inline a data: font that font-src blocks: ${inlined.join(', ')}`);
+    const inlined = css.filter((f) =>
+      /url\(\s*["']?data:font\//.test(readFileSync(join('dist/_astro', f), 'utf8')),
+    );
+    need(
+      inlined.length === 0,
+      `${inlined.length} stylesheet(s) inline a data: font that font-src blocks: ${inlined.join(', ')}`,
+    );
   }
   const project = supabaseOrigins(process.env.PUBLIC_SUPABASE_URL);
-  if (project) need(csp.includes(project.http) && csp.includes(project.ws), `${headersPath}: connect-src does not name the configured Supabase project`);
+  if (project)
+    need(
+      csp.includes(project.http) && csp.includes(project.ws),
+      `${headersPath}: connect-src does not name the configured Supabase project`,
+    );
 }
 
 // The canonical <link> and the sitemap only ever name the canonical origin; the
@@ -242,7 +346,11 @@ for (const page of htmlPages('dist')) {
   if (/<meta name="robots" content="noindex"/.test(html)) continue;
   const canonical = /<link rel="canonical" href="([^"]*)"/.exec(html)?.[1];
   need(canonical !== undefined, `${page}: no <link rel="canonical">`);
-  if (canonical) need(canonical.startsWith(`${SITE_ORIGIN}/`), `${page}: canonical is ${canonical}, expected the ${SITE_ORIGIN} origin`);
+  if (canonical)
+    need(
+      canonical.startsWith(`${SITE_ORIGIN}/`),
+      `${page}: canonical is ${canonical}, expected the ${SITE_ORIGIN} origin`,
+    );
 }
 for (const sitemap of ['dist/sitemap-0.xml', 'dist/sitemap-index.xml']) {
   if (!existsSync(sitemap)) {
@@ -252,7 +360,10 @@ for (const sitemap of ['dist/sitemap-0.xml', 'dist/sitemap-index.xml']) {
   const locs = [...readFileSync(sitemap, 'utf8').matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
   need(locs.length > 0, `${sitemap} lists no URL`);
   const foreign = locs.filter((loc) => !loc.startsWith(`${SITE_ORIGIN}/`));
-  need(foreign.length === 0, `${sitemap}: ${foreign.length} URL(s) outside ${SITE_ORIGIN}, first: ${foreign[0]}`);
+  need(
+    foreign.length === 0,
+    `${sitemap}: ${foreign.length} URL(s) outside ${SITE_ORIGIN}, first: ${foreign[0]}`,
+  );
 }
 
 // ---- Google sign-in flag (plan B20a) ---------------------------------------
@@ -261,14 +372,24 @@ for (const sitemap of ['dist/sitemap-0.xml', 'dist/sitemap-index.xml']) {
 // and the Google button's copy must not be shipped in any chunk (the flag is a
 // build-time constant, so the branch is dead code).
 if (process.env.PUBLIC_AUTH_GOOGLE !== 'true') {
-  need(!/\bGoogle\b/.test(readFileSync('dist/help/index.html', 'utf8').replace(/<link[^>]*>/g, '')), 'dist/help/index.html mentions Google sign-in while PUBLIC_AUTH_GOOGLE is off');
+  need(
+    !/\bGoogle\b/.test(readFileSync('dist/help/index.html', 'utf8').replace(/<link[^>]*>/g, '')),
+    'dist/help/index.html mentions Google sign-in while PUBLIC_AUTH_GOOGLE is off',
+  );
   const chunks = readdirSync('dist/_astro').filter((f) => f.endsWith('.js'));
-  const leaking = chunks.filter((f) => /Continue with Google/.test(readFileSync(join('dist/_astro', f), 'utf8')));
-  need(leaking.length === 0, `Google sign-in copy is still bundled while PUBLIC_AUTH_GOOGLE is off: ${leaking.join(', ')}`);
+  const leaking = chunks.filter((f) =>
+    /Continue with Google/.test(readFileSync(join('dist/_astro', f), 'utf8')),
+  );
+  need(
+    leaking.length === 0,
+    `Google sign-in copy is still bundled while PUBLIC_AUTH_GOOGLE is off: ${leaking.join(', ')}`,
+  );
 }
 
 if (failures.length) {
   console.error(`check:dist failed:\n  - ${failures.join('\n  - ')}`);
   process.exit(1);
 }
-console.log('check:dist ok (404 shell, redirect pages, app nav + skip links, PWA worker + manifest, _headers + CSP hashes, canonical origin)');
+console.log(
+  'check:dist ok (404 shell, redirect pages, app nav + skip links, PWA worker + manifest, _headers + CSP hashes, canonical origin)',
+);

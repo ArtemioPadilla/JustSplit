@@ -14,10 +14,8 @@ export interface CalloutProps extends React.HTMLAttributes<HTMLDivElement> {
 // these states). error uses the --destructive var for theme-consistency.
 const variantStyles: Record<NonNullable<CalloutProps['variant']>, string> = {
   default: 'border-border bg-card',
-  success:
-    'border-[oklch(0.7_0.15_140/0.4)] bg-[oklch(0.7_0.15_140/0.1)]',
-  warning:
-    'border-[oklch(0.75_0.18_70/0.4)] bg-[oklch(0.75_0.18_70/0.1)]',
+  success: 'border-[oklch(0.7_0.15_140/0.4)] bg-[oklch(0.7_0.15_140/0.1)]',
+  warning: 'border-[oklch(0.75_0.18_70/0.4)] bg-[oklch(0.75_0.18_70/0.1)]',
   error: 'border-destructive/40 bg-destructive/10',
 };
 
@@ -27,20 +25,14 @@ export const Callout = React.forwardRef<HTMLDivElement, CalloutProps>(
   ({ title, variant = 'default', icon, children, className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn(
-        'rounded-lg border p-4',
-        variantStyles[variant],
-        className,
-      )}
+      className={cn('rounded-lg border p-4', variantStyles[variant], className)}
       {...props}
     >
       <div className="flex items-center gap-2 mb-1">
         {icon && <span className="shrink-0">{icon}</span>}
         <p className="text-sm font-semibold text-foreground">{title}</p>
       </div>
-      {children && (
-        <div className="text-sm text-muted-foreground">{children}</div>
-      )}
+      {children && <div className="text-sm text-muted-foreground">{children}</div>}
     </div>
   ),
 );

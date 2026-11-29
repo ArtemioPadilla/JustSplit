@@ -19,7 +19,6 @@ export interface EventTimelineExpense {
   settledAt: string | null | undefined;
 }
 
-
 export type SettlementStatus = 'settled' | 'unsettled' | 'mixed' | 'neutral';
 
 export function isSettled(expense: EventTimelineExpense): boolean {
@@ -51,9 +50,13 @@ export function paidByName(users: Record<string, string>, paidBy: string): strin
   return users[paidBy] ?? 'Unknown';
 }
 
-export function expenseAriaLabel(expense: EventTimelineExpense, convert: (amount: number, currency: string) => number, currency: string, showStatus: boolean): string {
+export function expenseAriaLabel(
+  expense: EventTimelineExpense,
+  convert: (amount: number, currency: string) => number,
+  currency: string,
+  showStatus: boolean,
+): string {
   const amount = formatCurrency(convert(expense.amount, expense.currency), currency);
   const status = showStatus ? `${isSettled(expense) ? 'Settled' : 'Unsettled'}, ` : '';
   return `View expense: ${expense.description}, ${amount}, ${status}${formatTimelineDate(expense.date)}`;
 }
-

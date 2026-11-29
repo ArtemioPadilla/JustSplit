@@ -11,7 +11,8 @@ export interface UpdateFriendshipStatusVars {
 export function useUpdateFriendshipStatus() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, status }: UpdateFriendshipStatusVars) => friendshipsRepo.update(id, { status }),
+    mutationFn: ({ id, status }: UpdateFriendshipStatusVars) =>
+      friendshipsRepo.update(id, { status }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['friendships'] });
     },

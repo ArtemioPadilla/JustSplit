@@ -58,7 +58,7 @@ One migration, constraints added `NOT VALID` then `VALIDATE`d, existing rows nor
   receipt objects (the form allows 5; the slack covers replace-then-delete); replacing an existing
   path is always allowed. An avatar is readable by its owner and by people who share a group, an
   event, an accepted friendship, a received request or a visible expense with them
-  (`shares_context_with()`); a request the reader *sent* does not count.
+  (`shares_context_with()`); a request the reader _sent_ does not count.
 - **Not changed:** `find_profiles_by_ids` still counts a pending request the caller sent, because
   the Sent requests list needs the recipient's name (ADR 0006 already accepts that a pending row
   reveals a registered user). The receipt gallery still opens the signed URL in a tab: with SVG
@@ -67,16 +67,16 @@ One migration, constraints added `NOT VALID` then `VALIDATE`d, existing rows nor
 
 ## Stakeholder Analysis
 
-| Stakeholder | Effect | Judgement |
-|---|---|---|
-| Group admins | Keep every right; the currency can no longer be changed once money is recorded. Fixing a wrong currency needs a new group. | Accepted: the alternative silently rewrites what everyone owes. |
-| Plain group members | Can no longer rename the group, change its settings or edit the member list. They still add expenses, settle and read everything they could. | Accepted: matches delete rights; nothing in the UI offered these. |
-| Members who relied on a wrong amount or forged split | Such rows are refused. | Intended: forged balances are the harm being closed. |
-| People with existing data | A row that cannot be fixed without inventing money (amount <= 0, splits not summing) aborts the migration naming the constraint; it is never rewritten silently. Over-long text is cut, `members[]` is rebuilt from `member_ids`. | The owner decides on any aborted row before deploy (see notes). |
-| Users with an avatar | Strangers can no longer list or fetch it; friends, group and event mates still can. Someone who sent you a request cannot see yours until you accept. | Closes the "directory" the privacy ADR promised. |
-| Users uploading receipts | SVG and other non-raster types are refused; the app already converts to JPEG. | No visible change for normal use. |
-| A future Track D feature that lets plain members edit group-level `extra` | Must go through an admin or a security-definer function. | A deliberate cost of "RLS is the only authority": more access is added on purpose, not by default. |
-| Anyone auditing | Every rule is a constraint or trigger, so it holds for every client and for the service role (except the profile flags and the group guard's actor checks, which need a JWT). | |
+| Stakeholder                                                               | Effect                                                                                                                                                                                                                            | Judgement                                                                                          |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Group admins                                                              | Keep every right; the currency can no longer be changed once money is recorded. Fixing a wrong currency needs a new group.                                                                                                        | Accepted: the alternative silently rewrites what everyone owes.                                    |
+| Plain group members                                                       | Can no longer rename the group, change its settings or edit the member list. They still add expenses, settle and read everything they could.                                                                                      | Accepted: matches delete rights; nothing in the UI offered these.                                  |
+| Members who relied on a wrong amount or forged split                      | Such rows are refused.                                                                                                                                                                                                            | Intended: forged balances are the harm being closed.                                               |
+| People with existing data                                                 | A row that cannot be fixed without inventing money (amount <= 0, splits not summing) aborts the migration naming the constraint; it is never rewritten silently. Over-long text is cut, `members[]` is rebuilt from `member_ids`. | The owner decides on any aborted row before deploy (see notes).                                    |
+| Users with an avatar                                                      | Strangers can no longer list or fetch it; friends, group and event mates still can. Someone who sent you a request cannot see yours until you accept.                                                                             | Closes the "directory" the privacy ADR promised.                                                   |
+| Users uploading receipts                                                  | SVG and other non-raster types are refused; the app already converts to JPEG.                                                                                                                                                     | No visible change for normal use.                                                                  |
+| A future Track D feature that lets plain members edit group-level `extra` | Must go through an admin or a security-definer function.                                                                                                                                                                          | A deliberate cost of "RLS is the only authority": more access is added on purpose, not by default. |
+| Anyone auditing                                                           | Every rule is a constraint or trigger, so it holds for every client and for the service role (except the profile flags and the group guard's actor checks, which need a JWT).                                                     |                                                                                                    |
 
 ## Consequences
 

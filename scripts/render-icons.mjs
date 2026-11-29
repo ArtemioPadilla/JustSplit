@@ -68,12 +68,15 @@ function decodePng(png) {
   const height = png.readUInt32BE(20);
   const channels = png[25] === 6 ? 4 : png[25] === 2 ? 3 : 0;
   if (png[24] !== 8 || !channels || png[28] !== 0) {
-    throw new Error(`expected 8-bit RGB(A) non-interlaced, got depth ${png[24]} type ${png[25]} interlace ${png[28]}`);
+    throw new Error(
+      `expected 8-bit RGB(A) non-interlaced, got depth ${png[24]} type ${png[25]} interlace ${png[28]}`,
+    );
   }
   const idat = [];
-  for (let at = 8; at < png.length; ) {
+  for (let at = 8; at < png.length;) {
     const length = png.readUInt32BE(at);
-    if (png.toString('latin1', at + 4, at + 8) === 'IDAT') idat.push(png.subarray(at + 8, at + 8 + length));
+    if (png.toString('latin1', at + 4, at + 8) === 'IDAT')
+      idat.push(png.subarray(at + 8, at + 8 + length));
     at += 12 + length;
   }
   const raw = inflateSync(Buffer.concat(idat));
@@ -90,7 +93,8 @@ function decodePng(png) {
     }
   }
   const pixels = Buffer.alloc(width * height * 4, 255);
-  for (let i = 0; i < width * height; i++) scan.copy(pixels, i * 4, i * channels, (i + 1) * channels);
+  for (let i = 0; i < width * height; i++)
+    scan.copy(pixels, i * 4, i * channels, (i + 1) * channels);
   return { width, height, pixels };
 }
 
@@ -181,8 +185,15 @@ async function main() {
       await page.setContent(
         `<!doctype html><style>html,body{margin:0;background:transparent}img{display:block}</style><img width="${size}" height="${size}" src="${src}">`,
       );
-      await page.waitForFunction(() => document.images[0].complete && document.images[0].naturalWidth > 0);
-      return decodePng(await page.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: size, height: size } }));
+      await page.waitForFunction(
+        () => document.images[0].complete && document.images[0].naturalWidth > 0,
+      );
+      return decodePng(
+        await page.screenshot({
+          omitBackground: true,
+          clip: { x: 0, y: 0, width: size, height: size },
+        }),
+      );
     };
 
     const write = (path, bytes) => {
@@ -199,11 +210,15 @@ async function main() {
     // iOS paints transparency black and applies its own rounding, so the apple-touch
     // icon is the full-bleed variant. Refuse to write it if any pixel is not opaque.
     const apple = await rasterise(svgs.maskable, 180);
-    if (!isOpaque(apple.pixels)) throw new Error('apple-touch-icon has a non-opaque pixel; the maskable source must be full bleed');
+    if (!isOpaque(apple.pixels))
+      throw new Error(
+        'apple-touch-icon has a non-opaque pixel; the maskable source must be full bleed',
+      );
     write('apple-touch-icon.png', encodePng(apple));
 
     const ico = [];
-    for (const size of [16, 32, 48]) ico.push({ size, png: encodePng(await rasterise(svgs.source, size)) });
+    for (const size of [16, 32, 48])
+      ico.push({ size, png: encodePng(await rasterise(svgs.source, size)) });
     write('favicon.ico', encodeIco(ico));
   } finally {
     await browser.close();

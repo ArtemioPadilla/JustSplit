@@ -68,8 +68,7 @@ function OfflineBannerContent() {
     <div role="status" aria-live="polite">
       {!online ? (
         <div className="fixed inset-x-0 bottom-4 z-50 mx-auto w-fit max-w-[calc(100%-2rem)] rounded-full border border-destructive/40 bg-destructive/15 px-4 py-2 text-sm font-medium text-destructive shadow-lg backdrop-blur-sm motion-safe:motion-preset-slide-up-md motion-safe:motion-duration-300">
-          <span aria-hidden="true">●</span>{' '}
-          <span>You're offline — using cached data.</span>
+          <span aria-hidden="true">●</span> <span>You're offline — using cached data.</span>
         </div>
       ) : backOnline ? (
         <div className="fixed inset-x-0 bottom-4 z-50 mx-auto w-fit max-w-[calc(100%-2rem)] rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-card-foreground shadow-lg backdrop-blur-sm motion-safe:motion-preset-slide-up-md motion-safe:motion-duration-300">

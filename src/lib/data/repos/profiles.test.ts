@@ -6,7 +6,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * helper, never `adapter.<method>('profiles', ...)`.
  */
 const rpcMock = vi.fn();
-vi.mock('../client', async (importOriginal) => ({ ...(await importOriginal<typeof import('../client')>()), rpc: rpcMock }));
+vi.mock('../client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../client')>()),
+  rpc: rpcMock,
+}));
 
 const profiles = await import('./profiles');
 const { LookupRateLimitedError } = await import('../client');
@@ -18,7 +21,11 @@ beforeEach(() => {
 describe('repos.profiles', () => {
   it('byEmail calls find_profile_by_email and returns the first row, or null', async () => {
     rpcMock.mockResolvedValueOnce([{ id: 'u1', name: 'Ada', avatarUrl: null }]);
-    expect(await profiles.byEmail('ada@example.com')).toEqual({ id: 'u1', name: 'Ada', avatarUrl: null });
+    expect(await profiles.byEmail('ada@example.com')).toEqual({
+      id: 'u1',
+      name: 'Ada',
+      avatarUrl: null,
+    });
     expect(rpcMock).toHaveBeenCalledWith('find_profile_by_email', { p_email: 'ada@example.com' });
 
     rpcMock.mockResolvedValueOnce([]);
@@ -27,7 +34,9 @@ describe('repos.profiles', () => {
 
   it('byEmail lets the typed LookupRateLimitedError through (ADR 0013), and repos re-exports it', async () => {
     rpcMock.mockRejectedValueOnce(new LookupRateLimitedError());
-    await expect(profiles.byEmail('ada@example.com')).rejects.toBeInstanceOf(profiles.LookupRateLimitedError);
+    await expect(profiles.byEmail('ada@example.com')).rejects.toBeInstanceOf(
+      profiles.LookupRateLimitedError,
+    );
     expect(profiles.LookupRateLimitedError).toBe(LookupRateLimitedError);
   });
 
@@ -43,10 +52,13 @@ describe('repos.profiles', () => {
 
   it('byIds splits more than 200 ids across several calls (the server rejects a bigger call) and merges the rows (plan B11b)', async () => {
     const ids = Array.from({ length: 450 }, (_, i) => `u${i}`);
-    rpcMock.mockImplementation(async (_fn: string, args: { ids: string[] }) => args.ids.map((id) => ({ id, name: id, avatarUrl: null })));
+    rpcMock.mockImplementation(async (_fn: string, args: { ids: string[] }) =>
+      args.ids.map((id) => ({ id, name: id, avatarUrl: null })),
+    );
     const rows = await profiles.byIds(ids);
     expect(rpcMock).toHaveBeenCalledTimes(3);
-    for (const [, args] of rpcMock.mock.calls) expect((args as { ids: string[] }).ids.length).toBeLessThanOrEqual(200);
+    for (const [, args] of rpcMock.mock.calls)
+      expect((args as { ids: string[] }).ids.length).toBeLessThanOrEqual(200);
     expect(rows.map((r) => r.id)).toEqual(ids);
     rpcMock.mockReset();
   });

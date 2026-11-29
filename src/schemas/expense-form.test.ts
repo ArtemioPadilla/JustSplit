@@ -29,10 +29,14 @@ describe('ExpenseFormValuesSchema length bounds', () => {
   });
 
   it('rejects a description over 200 characters with a plain sentence', () => {
-    expect(messages({ description: 'x'.repeat(201) })).toEqual(['Keep the description to 200 characters or fewer.']);
+    expect(messages({ description: 'x'.repeat(201) })).toEqual([
+      'Keep the description to 200 characters or fewer.',
+    ]);
   });
 
   it('rejects notes over 2000 characters with a plain sentence', () => {
-    expect(messages({ notes: 'y'.repeat(2001) })).toEqual(['Keep the notes to 2000 characters or fewer.']);
+    expect(messages({ notes: 'y'.repeat(2001) })).toEqual([
+      'Keep the notes to 2000 characters or fewer.',
+    ]);
   });
 });

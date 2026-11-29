@@ -16,7 +16,8 @@ export interface AttachExpensesToGroupVars {
 export function useAttachExpensesToGroup() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ groupId, expenseIds }: AttachExpensesToGroupVars) => groupsRepo.attachExpenses(groupId, expenseIds),
+    mutationFn: ({ groupId, expenseIds }: AttachExpensesToGroupVars) =>
+      groupsRepo.attachExpenses(groupId, expenseIds),
     onSuccess: (_data, { groupId }) => {
       void queryClient.invalidateQueries({ queryKey: ['expenses'] });
       void queryClient.invalidateQueries({ queryKey: ['groups', groupId] });

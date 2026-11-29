@@ -17,9 +17,12 @@ const SRC = resolve(__dirname, '..');
 
 /** Non-type `import ... from '<spec>'` statements. */
 function staticImports(source: string): string[] {
-  return [...source.matchAll(/^import\s+(?!type\b)[^;]*?from\s+['"]([^'"]+)['"]/gm)].map((m) => m[1]);
+  return [...source.matchAll(/^import\s+(?!type\b)[^;]*?from\s+['"]([^'"]+)['"]/gm)].map(
+    (m) => m[1],
+  );
 }
-const dynamicImports = (source: string): string[] => [...source.matchAll(/import\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1]);
+const dynamicImports = (source: string): string[] =>
+  [...source.matchAll(/import\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1]);
 
 const LAZY: { file: string; module: string; why: string }[] = [
   {
@@ -87,9 +90,18 @@ const NEVER_STATIC: { file: string; module: string }[] = [
   { file: 'components/ui/date-picker.tsx', module: '@/components/ui/calendar' },
   // B19b: no back door for the dialog stack or the hover card into the pages' static graph.
   { file: 'components/features/friends/RemoveFriendDialog.tsx', module: '@/components/ui/dialog' },
-  { file: 'components/features/settlements/UndoSettlementDialog.tsx', module: '@/components/ui/dialog' },
-  { file: 'components/features/settlements/RecordPaymentDialog.tsx', module: '@/components/ui/dialog' },
-  { file: 'components/features/settings/ResetLocalDataButton.tsx', module: '@/components/ui/dialog' },
+  {
+    file: 'components/features/settlements/UndoSettlementDialog.tsx',
+    module: '@/components/ui/dialog',
+  },
+  {
+    file: 'components/features/settlements/RecordPaymentDialog.tsx',
+    module: '@/components/ui/dialog',
+  },
+  {
+    file: 'components/features/settings/ResetLocalDataButton.tsx',
+    module: '@/components/ui/dialog',
+  },
   { file: 'components/features/events/EventTimeline.tsx', module: '@/components/ui/hover-card' },
 ];
 describe.each(NEVER_STATIC)('$file (no back door)', ({ file, module }) => {
@@ -132,12 +144,24 @@ describe('currency combobox warm-up (B19b)', () => {
 
   it('nothing else imports the combobox modules statically', () => {
     const offenders = Object.entries(
-      import.meta.glob('../**/*.{ts,tsx,astro}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>,
+      import.meta.glob('../**/*.{ts,tsx,astro}', {
+        query: '?raw',
+        import: 'default',
+        eager: true,
+      }) as Record<string, string>,
     )
       .filter(([path]) => !/\.test\.[tj]sx?$/.test(path))
-      .filter(([path]) => !path.endsWith('components/features/currency/CurrencyCombobox.tsx') && !path.endsWith('components/ui/combobox.tsx'))
+      .filter(
+        ([path]) =>
+          !path.endsWith('components/features/currency/CurrencyCombobox.tsx') &&
+          !path.endsWith('components/ui/combobox.tsx'),
+      )
       .filter(([, text]) =>
-        staticImports(text).some((spec) => spec === '@/components/features/currency/CurrencyCombobox' || spec === '@/components/ui/combobox'),
+        staticImports(text).some(
+          (spec) =>
+            spec === '@/components/features/currency/CurrencyCombobox' ||
+            spec === '@/components/ui/combobox',
+        ),
       )
       .map(([path]) => path);
     expect(offenders).toEqual([]);
@@ -165,4 +189,3 @@ describe('currency combobox warm-up (B19b)', () => {
     expect(staticImports(source)).toContain('@/components/features/currency/CurrencySelector');
   });
 });
-

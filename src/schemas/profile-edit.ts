@@ -18,7 +18,10 @@ export const ProfileEditSchema = z.object({
   phoneNumber: z
     .string()
     .trim()
-    .refine((value) => value === '' || PHONE_REGEX.test(value), 'Please enter a valid phone number.'),
+    .refine(
+      (value) => value === '' || PHONE_REGEX.test(value),
+      'Please enter a valid phone number.',
+    ),
 });
 
 /** Derived type. Never authored alongside the schema. */

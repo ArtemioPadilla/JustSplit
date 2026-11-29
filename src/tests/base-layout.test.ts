@@ -52,7 +52,9 @@ describe('BaseLayout.astro marketing prop (plan B7)', () => {
   });
 
   it('the HydrationCanary mount is conditional on `marketing`, not unconditional', () => {
-    const mountLine = src.split('\n').find((l) => l.includes('<HydrationCanary') && l.includes('client:idle'));
+    const mountLine = src
+      .split('\n')
+      .find((l) => l.includes('<HydrationCanary') && l.includes('client:idle'));
     expect(mountLine, 'expected an <HydrationCanary client:idle mount').toBeTruthy();
     const idx = src.indexOf(mountLine!);
     const before = src.slice(Math.max(0, idx - 200), idx);
@@ -74,7 +76,9 @@ describe('BaseLayout.astro ToasterIsland mount (plan B17b)', () => {
   });
 
   it('the ToasterIsland mount is conditional on `marketing`, not unconditional', () => {
-    const mountLine = src.split('\n').find((l) => l.includes('<ToasterIsland') && l.includes('client:idle'));
+    const mountLine = src
+      .split('\n')
+      .find((l) => l.includes('<ToasterIsland') && l.includes('client:idle'));
     expect(mountLine, 'expected a <ToasterIsland client:idle mount').toBeTruthy();
     const idx = src.indexOf(mountLine!);
     const before = src.slice(Math.max(0, idx - 400), idx);
@@ -94,7 +98,9 @@ describe('BaseLayout.astro app nav and skip link (plan B6b)', () => {
   });
 
   it('never shows the app nav on a marketing page, even if a page passes both', () => {
-    expect(src).toMatch(/appNav=\{\s*!\s*marketing\s*&&\s*appNav\s*\}|appNav=\{\s*appNav\s*&&\s*!\s*marketing\s*\}/);
+    expect(src).toMatch(
+      /appNav=\{\s*!\s*marketing\s*&&\s*appNav\s*\}|appNav=\{\s*appNav\s*&&\s*!\s*marketing\s*\}/,
+    );
   });
 
   it('starts <body> with a skip link to #main-content, before the header', () => {
@@ -120,12 +126,16 @@ describe('BaseLayout.astro app nav and skip link (plan B6b)', () => {
 describe('BaseLayout.astro PWA wiring (plan B19)', () => {
   it('links the web app manifest and the apple touch icon through withBase()', () => {
     expect(src).toMatch(/<link\s+rel="manifest"\s+href=\{withBase\('\/manifest\.webmanifest'\)\}/);
-    expect(src).toMatch(/<link\s+rel="apple-touch-icon"\s+href=\{withBase\('\/apple-touch-icon\.png'\)\}/);
+    expect(src).toMatch(
+      /<link\s+rel="apple-touch-icon"\s+href=\{withBase\('\/apple-touch-icon\.png'\)\}/,
+    );
   });
 
   it('registers the service worker on every page, marketing included, through a bundled module script', () => {
     const script = /<script>([\s\S]*?)<\/script>/.exec(src)?.[1] ?? '';
-    expect(script).toMatch(/import\s*\{\s*initPwaRegister\s*\}\s*from\s*['"][^'"]*pwa-register['"]/);
+    expect(script).toMatch(
+      /import\s*\{\s*initPwaRegister\s*\}\s*from\s*['"][^'"]*pwa-register['"]/,
+    );
     expect(script).toMatch(/initPwaRegister\(\)/);
     // not the inline theme script, and not inside the `marketing` conditional
     expect(src.indexOf('initPwaRegister')).toBeGreaterThan(src.indexOf('<slot />'));
@@ -134,7 +144,9 @@ describe('BaseLayout.astro PWA wiring (plan B19)', () => {
   it('mounts OfflineBanner and UpdateToast with client:idle, on app pages only', () => {
     for (const island of ['OfflineBanner', 'UpdateToast']) {
       expect(src).toMatch(new RegExp(`import\\s+${island}\\s+from\\s+['"][^'"]*${island}['"]`));
-      const mount = src.split('\n').find((l) => l.includes(`<${island}`) && l.includes('client:idle'));
+      const mount = src
+        .split('\n')
+        .find((l) => l.includes(`<${island}`) && l.includes('client:idle'));
       expect(mount, `expected <${island} client:idle`).toBeTruthy();
       const before = src.slice(Math.max(0, src.indexOf(mount!) - 900), src.indexOf(mount!));
       expect(before, `${island} must sit under !marketing`).toMatch(/\{!marketing && \(/);

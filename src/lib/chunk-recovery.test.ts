@@ -12,7 +12,11 @@ describe('chunk-recovery', () => {
   afterEach(() => sessionStorage.clear());
 
   it('recognises dynamic-import and chunk failures, and nothing else', () => {
-    expect(isChunkLoadError(new TypeError('Failed to fetch dynamically imported module: http://x/_astro/A.js'))).toBe(true);
+    expect(
+      isChunkLoadError(
+        new TypeError('Failed to fetch dynamically imported module: http://x/_astro/A.js'),
+      ),
+    ).toBe(true);
     expect(isChunkLoadError(new Error('error loading dynamically imported module'))).toBe(true);
     expect(isChunkLoadError(new Error('Loading chunk 12 failed.'))).toBe(true);
     const named = new Error('x');

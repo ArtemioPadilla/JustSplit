@@ -9,7 +9,9 @@ import type { Expense } from '@/schemas/expense';
 // this island's own — see UserMenuIsland.tsx / lazy-date-picker.tsx for the
 // same pattern. scripts/check-charts-bundle.mjs asserts the resulting chunk
 // graph at the built-HTML level.
-const DashboardCharts = React.lazy(() => import('@/components/features/dashboard/DashboardCharts.lazy'));
+const DashboardCharts = React.lazy(
+  () => import('@/components/features/dashboard/DashboardCharts.lazy'),
+);
 
 const identity = (amount: number): number => amount;
 
@@ -20,10 +22,14 @@ const identity = (amount: number): number => amount;
 const YOU = 'demo-you';
 const FRIEND_A = 'demo-friend-a';
 const FRIEND_B = 'demo-friend-b';
-const NAMES: Record<string, string> = { [FRIEND_A]: 'Sample Friend A', [FRIEND_B]: 'Sample Friend B' };
+const NAMES: Record<string, string> = {
+  [FRIEND_A]: 'Sample Friend A',
+  [FRIEND_B]: 'Sample Friend B',
+};
 
 const today = new Date();
-const isoDate = (monthsAgo: number): string => new Date(today.getFullYear(), today.getMonth() - monthsAgo, 10).toISOString().slice(0, 10);
+const isoDate = (monthsAgo: number): string =>
+  new Date(today.getFullYear(), today.getMonth() - monthsAgo, 10).toISOString().slice(0, 10);
 
 const SAMPLE_EXPENSES: Expense[] = [
   {
@@ -98,8 +104,14 @@ export default function ShowcaseDashboardCharts() {
       <React.Suspense fallback={<DashboardChartsFallback />}>
         <DashboardCharts
           monthlyTrends={{ data: monthlyTotals(SAMPLE_EXPENSES, identity), currency: 'USD' }}
-          expenseDistribution={{ data: categoryDistribution(SAMPLE_EXPENSES, identity), currency: 'USD' }}
-          balanceOverview={{ balances: balancesWithUser(SAMPLE_EXPENSES, [], YOU, NAMES, identity), currency: 'USD' }}
+          expenseDistribution={{
+            data: categoryDistribution(SAMPLE_EXPENSES, identity),
+            currency: 'USD',
+          }}
+          balanceOverview={{
+            balances: balancesWithUser(SAMPLE_EXPENSES, [], YOU, NAMES, identity),
+            currency: 'USD',
+          }}
         />
       </React.Suspense>
     </ErrorBoundary>

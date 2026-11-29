@@ -4,7 +4,12 @@
   "type": "other",
   "currency": "USD",
   "members": [
-    { "userId": "fixture-user-ana", "displayName": "Ana", "role": "owner", "joinedAt": "2026-01-01T00:00:00.000Z" }
+    {
+      "userId": "fixture-user-ana",
+      "displayName": "Ana",
+      "role": "owner",
+      "joinedAt": "2026-01-01T00:00:00.000Z"
+    }
   ],
   "kind": "polycule",
   "totalExpenses": 0,

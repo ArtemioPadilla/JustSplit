@@ -10,4 +10,5 @@ import { z } from 'zod';
  * (`undefined`) for every caller and leaves the inferred type — `string |
  * undefined`, optional key — exactly as it was.
  */
-export const optionalColumn = () => z.preprocess((value) => (value === null ? undefined : value), z.string().optional());
+export const optionalColumn = () =>
+  z.preprocess((value) => (value === null ? undefined : value), z.string().optional());

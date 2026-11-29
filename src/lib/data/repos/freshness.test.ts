@@ -49,14 +49,27 @@ const GROUP = {
   name: 'Roomies',
   type: 'community' as const,
   currency: 'USD',
-  members: [{ userId: 'ana', displayName: 'Ana', role: 'admin' as const, joinedAt: '2026-09-28T00:00:00.000Z' }],
+  members: [
+    {
+      userId: 'ana',
+      displayName: 'Ana',
+      role: 'admin' as const,
+      joinedAt: '2026-09-28T00:00:00.000Z',
+    },
+  ],
   totalExpenses: 0,
   memberIds: ['ana'],
   adminIds: ['ana'],
   createdBy: 'ana',
 };
 
-const PAY = { fromUserId: 'beto', toUserId: 'ana', amount: 20, currency: 'USD', date: '2026-09-29' };
+const PAY = {
+  fromUserId: 'beto',
+  toUserId: 'ana',
+  amount: 20,
+  currency: 'USD',
+  date: '2026-09-29',
+};
 
 beforeEach(() => signIn('beto'));
 afterEach(() => {
@@ -66,48 +79,65 @@ afterEach(() => {
 
 describe('update of a row that no longer exists', () => {
   it('expenses.update throws ExpenseNotFoundError', async () => {
-    await expect(expenses.update('gone', { description: 'x' })).rejects.toBeInstanceOf(expenses.ExpenseNotFoundError);
+    await expect(expenses.update('gone', { description: 'x' })).rejects.toBeInstanceOf(
+      expenses.ExpenseNotFoundError,
+    );
   });
 
   it('groups.update throws GroupNotFoundError', async () => {
-    await expect(groups.update('gone', { name: 'x' })).rejects.toBeInstanceOf(groups.GroupNotFoundError);
+    await expect(groups.update('gone', { name: 'x' })).rejects.toBeInstanceOf(
+      groups.GroupNotFoundError,
+    );
   });
 
   it('friendships.update throws FriendshipNotFoundError', async () => {
-    await expect(friendships.update('gone', { status: 'accepted' })).rejects.toBeInstanceOf(friendships.FriendshipNotFoundError);
+    await expect(friendships.update('gone', { status: 'accepted' })).rejects.toBeInstanceOf(
+      friendships.FriendshipNotFoundError,
+    );
   });
 });
 
 describe('update from a stale copy', () => {
   it('expenses.update refuses with ExpenseConflictError when updatedAt moved, and writes nothing', async () => {
     const created = await expenses.create(EXPENSE);
-    await storageAdapter!.updateDocument('expenses', created.id, { description: 'by A', updatedAt: '2030-01-01T00:00:00.000Z' });
+    await storageAdapter!.updateDocument('expenses', created.id, {
+      description: 'by A',
+      updatedAt: '2030-01-01T00:00:00.000Z',
+    });
 
     const stale = created.updatedAt;
-    await expect(expenses.update(created.id, { amount: 99 }, { expectedUpdatedAt: stale })).rejects.toBeInstanceOf(
-      expenses.ExpenseConflictError,
-    );
+    await expect(
+      expenses.update(created.id, { amount: 99 }, { expectedUpdatedAt: stale }),
+    ).rejects.toBeInstanceOf(expenses.ExpenseConflictError);
     expect((await expenses.get(created.id))?.amount).toBe(90);
   });
 
   it('expenses.update applies the patch when the copy is current', async () => {
     const created = await expenses.create(EXPENSE);
-    const updated = await expenses.update(created.id, { amount: 99 }, { expectedUpdatedAt: created.updatedAt });
+    const updated = await expenses.update(
+      created.id,
+      { amount: 99 },
+      { expectedUpdatedAt: created.updatedAt },
+    );
     expect(updated?.amount).toBe(99);
   });
 
   it('expenses.update without expectedUpdatedAt keeps the unconditional behaviour', async () => {
     const created = await expenses.create(EXPENSE);
-    await storageAdapter!.updateDocument('expenses', created.id, { updatedAt: '2030-01-01T00:00:00.000Z' });
+    await storageAdapter!.updateDocument('expenses', created.id, {
+      updatedAt: '2030-01-01T00:00:00.000Z',
+    });
     expect((await expenses.update(created.id, { amount: 5 }))?.amount).toBe(5);
   });
 
   it('groups.update refuses with GroupConflictError when updatedAt moved', async () => {
     const created = await groups.create(GROUP);
-    await storageAdapter!.updateDocument('expense_groups', created.id, { updatedAt: '2030-01-01T00:00:00.000Z' });
-    await expect(groups.update(created.id, { name: 'B' }, { expectedUpdatedAt: created.updatedAt })).rejects.toBeInstanceOf(
-      groups.GroupConflictError,
-    );
+    await storageAdapter!.updateDocument('expense_groups', created.id, {
+      updatedAt: '2030-01-01T00:00:00.000Z',
+    });
+    await expect(
+      groups.update(created.id, { name: 'B' }, { expectedUpdatedAt: created.updatedAt }),
+    ).rejects.toBeInstanceOf(groups.GroupConflictError);
     expect((await groups.get(created.id))?.name).toBe('Roomies');
   });
 });
@@ -124,7 +154,9 @@ describe('idempotent creation by caller-supplied id', () => {
   it('a retry whose insert is rejected as already existing returns the row that the first attempt wrote', async () => {
     const first = await settlements.settle({ ...PAY, id: 'pay-2' });
     // The database's answer to a second insert of the same primary key.
-    vi.spyOn(storageAdapter!, 'setDocument').mockRejectedValueOnce(new Error('duplicate key value violates unique constraint'));
+    vi.spyOn(storageAdapter!, 'setDocument').mockRejectedValueOnce(
+      new Error('duplicate key value violates unique constraint'),
+    );
     const retry = await settlements.settle({ ...PAY, id: 'pay-2' });
     expect(retry).toEqual(first);
   });

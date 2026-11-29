@@ -37,11 +37,18 @@ import type { Expense } from '@/schemas/expense';
 import type { Event } from '@/schemas/event';
 import { parseCalendarDate } from '../dates';
 
-export type TimelineExpenseInput = Pick<Expense, 'id' | 'date' | 'amount' | 'currency' | 'settledAt'>;
+export type TimelineExpenseInput = Pick<
+  Expense,
+  'id' | 'date' | 'amount' | 'currency' | 'settledAt'
+>;
 export type TimelineEventInput = Pick<Event, 'date' | 'startDate' | 'endDate'>;
 
 /** Percentage of an event's duration elapsed so far (0-100). `now` is injectable for tests. */
-export const calculateTimelineProgress = (startDate: string, endDate?: string, now: Date = new Date()): number => {
+export const calculateTimelineProgress = (
+  startDate: string,
+  endDate?: string,
+  now: Date = new Date(),
+): number => {
   const start = parseCalendarDate(startDate).getTime();
   const end = endDate ? parseCalendarDate(endDate).getTime() : now.getTime();
   const nowMs = now.getTime();
@@ -116,7 +123,9 @@ export const groupNearbyExpenses = <T extends TimelineExpenseInput>(
   const grouped: { position: number; expenses: T[] }[] = [];
 
   for (const { expense, position } of withPositions) {
-    const existingGroup = grouped.find((group) => Math.abs(group.position - position) < proximityThreshold);
+    const existingGroup = grouped.find(
+      (group) => Math.abs(group.position - position) < proximityThreshold,
+    );
     if (existingGroup) {
       existingGroup.expenses.push(expense);
       existingGroup.position =
@@ -133,7 +142,8 @@ export const groupNearbyExpenses = <T extends TimelineExpenseInput>(
 };
 
 /** e.g. `formatTimelineDate('2023-06-01') === 'Jun 1, 2023'`. */
-export const formatTimelineDate = (dateString: string): string => format(parseCalendarDate(dateString), 'MMM d, yyyy');
+export const formatTimelineDate = (dateString: string): string =>
+  format(parseCalendarDate(dateString), 'MMM d, yyyy');
 
 /**
  * Percentage (0-100) of `expenses` that are settled (`settledAt != null`). LEGACY per-expense
@@ -146,7 +156,9 @@ export const calculateSettledPercentage = (expenses: TimelineExpenseInput[]): nu
 };
 
 /** Sum of `expenses`' amounts, grouped by currency. */
-export const calculateTotalByCurrency = (expenses: TimelineExpenseInput[]): Record<string, number> => {
+export const calculateTotalByCurrency = (
+  expenses: TimelineExpenseInput[],
+): Record<string, number> => {
   const totals: Record<string, number> = {};
   expenses.forEach((expense) => {
     totals[expense.currency] = (totals[expense.currency] ?? 0) + expense.amount;
@@ -155,7 +167,9 @@ export const calculateTotalByCurrency = (expenses: TimelineExpenseInput[]): Reco
 };
 
 /** Sum of the *unsettled* (`settledAt == null`) expenses' amounts, grouped by currency. LEGACY per-expense measure, see `calculateSettledPercentage`. */
-export const calculateUnsettledAmount = (expenses: TimelineExpenseInput[]): Record<string, number> => {
+export const calculateUnsettledAmount = (
+  expenses: TimelineExpenseInput[],
+): Record<string, number> => {
   const unsettled: Record<string, number> = {};
   expenses.forEach((expense) => {
     if (expense.settledAt == null) {

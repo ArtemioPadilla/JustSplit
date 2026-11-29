@@ -48,7 +48,13 @@ function dinner(overrides: Record<string, unknown> = {}) {
   };
 }
 
-const PAY = { fromUserId: 'beto', toUserId: 'ana', amount: 30, currency: 'USD', date: '2026-09-29' };
+const PAY = {
+  fromUserId: 'beto',
+  toUserId: 'ana',
+  amount: 30,
+  currency: 'USD',
+  date: '2026-09-29',
+};
 
 beforeEach(() => {
   $user.set(null);
@@ -102,7 +108,12 @@ describe('repos.settlements.settle', () => {
 
   it('takes createdBy from the session, never from the caller', async () => {
     signIn('beto');
-    const created = await settlements.settle({ ...PAY, createdBy: 'ana', memberIds: ['x'], groupId: 'g1' } as never);
+    const created = await settlements.settle({
+      ...PAY,
+      createdBy: 'ana',
+      memberIds: ['x'],
+      groupId: 'g1',
+    } as never);
     expect(created).toMatchObject({ createdBy: 'beto', memberIds: ['beto', 'ana'], groupId: null });
   });
 
@@ -122,7 +133,9 @@ describe('repos.settlements.settle', () => {
     signIn('carla');
     const setSpy = vi.spyOn(storageAdapter!, 'setDocument');
 
-    await expect(settlements.settle(PAY)).rejects.toMatchObject({ name: 'SettlementPartyNotAllowedError' });
+    await expect(settlements.settle(PAY)).rejects.toMatchObject({
+      name: 'SettlementPartyNotAllowedError',
+    });
 
     expect(setSpy).not.toHaveBeenCalled();
   });
@@ -155,9 +168,20 @@ describe('repos.settlements.settle', () => {
     });
 
     it('does not mark the expense settled; it moves the balance by exactly the paid amount', async () => {
-      const expense = await expenses.create(dinner({ description: 'Ledger dinner', amount: 80, splits: [{ userId: 'ana', amount: 40 }, { userId: 'beto', amount: 40 }], memberIds: ['ana', 'beto'] }));
+      const expense = await expenses.create(
+        dinner({
+          description: 'Ledger dinner',
+          amount: 80,
+          splits: [
+            { userId: 'ana', amount: 40 },
+            { userId: 'beto', amount: 40 },
+          ],
+          memberIds: ['ana', 'beto'],
+        }),
+      );
       signIn('beto');
-      const scope = (rows: Awaited<ReturnType<typeof settlements.listVisible>>) => rows.filter((s) => s.memberIds.includes('beto') && s.memberIds.includes('ana'));
+      const scope = (rows: Awaited<ReturnType<typeof settlements.listVisible>>) =>
+        rows.filter((s) => s.memberIds.includes('beto') && s.memberIds.includes('ana'));
       const identity = (amount: number) => amount;
 
       const before = netBalances([expense], scope(await settlements.listVisible()), identity);
@@ -174,7 +198,8 @@ describe('repos.settlements.settle', () => {
       const usd = await settlements.settle({ ...PAY, amount: 10, currency: 'USD' });
       const eur = await settlements.settle({ ...PAY, amount: 10, currency: 'EUR' });
       const rows = (await settlements.listVisible()).filter((s) => [usd.id, eur.id].includes(s.id));
-      const eurToUsd = (amount: number, currency: string) => (currency === 'EUR' ? amount * 1.1 : amount);
+      const eurToUsd = (amount: number, currency: string) =>
+        currency === 'EUR' ? amount * 1.1 : amount;
 
       expect(rows.map((s) => s.currency).sort()).toEqual(['EUR', 'USD']);
       expect(netBalances([], rows, eurToUsd).beto).toBe(21);
@@ -184,13 +209,19 @@ describe('repos.settlements.settle', () => {
       signIn('beto');
       const out = await settlements.settle({ ...PAY, amount: 5 });
       signIn('ana');
-      const back = await settlements.settle({ fromUserId: 'ana', toUserId: 'beto', amount: 2, currency: 'USD', date: '2026-09-30' });
+      const back = await settlements.settle({
+        fromUserId: 'ana',
+        toUserId: 'beto',
+        amount: 2,
+        currency: 'USD',
+        date: '2026-09-30',
+      });
       const ids = (await settlements.listVisible()).map((s) => s.id);
       expect(ids).toEqual(expect.arrayContaining([out.id, back.id]));
     });
   });
 
-  it('the event scope lists only that event\'s settlements', async () => {
+  it("the event scope lists only that event's settlements", async () => {
     signIn('beto');
     const inEvent = await settlements.settle({ ...PAY, eventId: 'scope-ev1', amount: 1 });
     await settlements.settle({ ...PAY, eventId: 'scope-ev2', amount: 2 });
@@ -216,7 +247,9 @@ describe('repos.settlements.remove', () => {
     signIn('ana'); // the other party: may read it, may not delete it (creator-only, ADR 0014)
     const deleteSpy = vi.spyOn(storageAdapter!, 'deleteDocument');
 
-    await expect(settlements.remove(created.id)).rejects.toMatchObject({ name: 'SettlementDeleteNotAllowedError' });
+    await expect(settlements.remove(created.id)).rejects.toMatchObject({
+      name: 'SettlementDeleteNotAllowedError',
+    });
 
     expect(deleteSpy).not.toHaveBeenCalled();
     expect(await settlements.get(created.id)).not.toBeNull();
@@ -225,7 +258,9 @@ describe('repos.settlements.remove', () => {
   it('throws a typed not-found error for an unknown id, without deleting', async () => {
     signIn('beto');
     const deleteSpy = vi.spyOn(storageAdapter!, 'deleteDocument');
-    await expect(settlements.remove('does-not-exist')).rejects.toMatchObject({ name: 'SettlementNotFoundError' });
+    await expect(settlements.remove('does-not-exist')).rejects.toMatchObject({
+      name: 'SettlementNotFoundError',
+    });
     expect(deleteSpy).not.toHaveBeenCalled();
   });
 
@@ -233,9 +268,14 @@ describe('repos.settlements.remove', () => {
     signIn('beto');
     const created = await settlements.settle(PAY);
     // RLS's silent 0-row delete: the call reports success, the row never left.
-    vi.spyOn(storageAdapter!, 'deleteDocument').mockResolvedValue({ id: created.id, success: true });
+    vi.spyOn(storageAdapter!, 'deleteDocument').mockResolvedValue({
+      id: created.id,
+      success: true,
+    });
 
-    await expect(settlements.remove(created.id)).rejects.toMatchObject({ name: 'SettlementDeleteVerificationFailedError' });
+    await expect(settlements.remove(created.id)).rejects.toMatchObject({
+      name: 'SettlementDeleteVerificationFailedError',
+    });
   });
 
   it('is signed-in only', async () => {

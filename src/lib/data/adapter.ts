@@ -24,7 +24,9 @@ export const storageAdapter: StorageAdapter | null = supabase
   : null;
 
 /** Auth for `@cyber-eco/auth`'s `<AuthProvider>` (plan B4). */
-export const authAdapter: SupabaseAuthAdapter | null = supabase ? new SupabaseAuthAdapter(supabase) : null;
+export const authAdapter: SupabaseAuthAdapter | null = supabase
+  ? new SupabaseAuthAdapter(supabase)
+  : null;
 
 /**
  * Public profile rows (`public.profiles`, plan B2); never a source of

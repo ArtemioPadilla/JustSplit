@@ -88,7 +88,9 @@ async function main() {
         const target = `${origin}${BASE}${path}`;
         const response = await page.goto(target, { waitUntil: 'networkidle' });
         if (!response || response.status() >= 400) {
-          failures.push(`${label}: HTTP ${response ? response.status() : 'no response'} (${target})`);
+          failures.push(
+            `${label}: HTTP ${response ? response.status() : 'no response'} (${target})`,
+          );
           await page.close();
           continue;
         }
@@ -116,7 +118,9 @@ async function main() {
             clientWidth: document.documentElement.clientWidth,
           }));
           if (scrollWidth > clientWidth) {
-            failures.push(`${label}: page overflows horizontally (${scrollWidth}px > ${clientWidth}px)`);
+            failures.push(
+              `${label}: page overflows horizontally (${scrollWidth}px > ${clientWidth}px)`,
+            );
           }
         }
         await page.close();

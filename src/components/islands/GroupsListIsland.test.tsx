@@ -15,8 +15,12 @@ import { render, screen } from '@testing-library/react';
  * by `ExpenseListIsland.test.tsx`'s full auth-flow coverage; this file only
  * proves THIS island's content wiring against `useGroups`.
  */
-vi.mock('./AuthIsland', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock('./AuthGate', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+vi.mock('./AuthIsland', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock('./AuthGate', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 
 const { useGroups } = vi.hoisted(() => ({ useGroups: vi.fn() }));
 vi.mock('@/lib/data/hooks/useGroups', () => ({ useGroups }));
@@ -29,7 +33,12 @@ afterEach(() => {
 
 describe('GroupsListIsland', () => {
   it('has a "New group" link to /groups/new, present in every content state', () => {
-    useGroups.mockReturnValue({ data: undefined, isError: false, isRetrying: false, refetch: vi.fn() });
+    useGroups.mockReturnValue({
+      data: undefined,
+      isError: false,
+      isRetrying: false,
+      refetch: vi.fn(),
+    });
     render(<GroupsListIsland />);
     expect(screen.getByRole('link', { name: /new group/i })).toHaveAttribute('href', '/groups/new');
   });

@@ -17,7 +17,11 @@ export function stubRatesFetch(): void {
   const rates = { USD: 2, EUR: 0.5, GBP: 0.4, MXN: 20, CAD: 1.4, JPY: 150 };
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => ({ ok: true, statusText: 'OK', json: async () => ({ result: 'success', rates }) })),
+    vi.fn(async () => ({
+      ok: true,
+      statusText: 'OK',
+      json: async () => ({ result: 'success', rates }),
+    })),
   );
   // The persisted rate cache is module state shared by every test in a file.
   clearRateCache();

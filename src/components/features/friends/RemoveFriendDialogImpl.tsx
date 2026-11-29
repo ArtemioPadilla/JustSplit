@@ -24,7 +24,6 @@ export interface RemoveFriendDialogProps {
   write?: WriteState;
 }
 
-
 /**
  * The real Remove-with-confirm, loaded on first use by the light shell
  * (`RemoveFriendDialog.tsx`, plan B19b); nothing else imports this file. The Friends section's Remove-with-confirm (plan B13). The whole Dialog
@@ -72,14 +71,19 @@ export function RemoveFriendDialogImpl({
         setOpen(next);
       }}
     >
-      <DialogTrigger ref={triggerRef} className={cn(buttonVariants({ variant: 'outline' }))} {...trigger.blocked}>
+      <DialogTrigger
+        ref={triggerRef}
+        className={cn(buttonVariants({ variant: 'outline' }))}
+        {...trigger.blocked}
+      >
         Remove
       </DialogTrigger>
       <DialogContent finalFocus={triggerRef}>
         <DialogHeader>
           <DialogTitle>Remove {name}?</DialogTitle>
           <DialogDescription>
-            You&apos;ll no longer be friends with {name} on JustSplit. You can send a new request later.
+            You&apos;ll no longer be friends with {name} on JustSplit. You can send a new request
+            later.
           </DialogDescription>
         </DialogHeader>
         <OfflineWriteNotice write={inDialog} />

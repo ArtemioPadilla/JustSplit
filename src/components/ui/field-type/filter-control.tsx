@@ -78,7 +78,13 @@ function enterKeyDown(onEnter: (() => void) | undefined): React.KeyboardEventHan
  * string internally so the rest of PropertyFilter never needs to know which
  * widget produced the string.
  */
-export function FieldFilterControl({ fieldType, value, onChange, placeholder, onEnter }: FieldFilterControlProps) {
+export function FieldFilterControl({
+  fieldType,
+  value,
+  onChange,
+  placeholder,
+  onEnter,
+}: FieldFilterControlProps) {
   switch (fieldType.type) {
     case 'select':
       return (

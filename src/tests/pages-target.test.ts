@@ -13,7 +13,10 @@ import { afterAll, describe, expect, it } from 'vitest';
  * it is reduced to a safe alphabet before it can reach a command line.
  */
 const SCRIPT = resolve(__dirname, '../../scripts/pages-target.mjs');
-const load = () => import(/* @vite-ignore */ pathToFileURL(SCRIPT).href) as Promise<{ pagesBranch: (ref: string) => string }>;
+const load = () =>
+  import(/* @vite-ignore */ pathToFileURL(SCRIPT).href) as Promise<{
+    pagesBranch: (ref: string) => string;
+  }>;
 
 describe('pagesBranch (plan B20a)', () => {
   it('maps refs/heads/main to the production branch', async () => {
@@ -35,12 +38,15 @@ describe('pagesBranch (plan B20a)', () => {
     ['refs/heads/a`b`', 'a-b-'],
     ['refs/heads/a&&b|c', 'a--b-c'],
     ['refs/heads/--branch=main', 'x--branch-main'],
-  ])('replaces anything outside [A-Za-z0-9._/-] and never starts with a dash: %s', async (ref, expected) => {
-    const out = (await load()).pagesBranch(ref);
-    expect(out).toBe(expected);
-    expect(out).toMatch(/^[A-Za-z0-9._/-]+$/);
-    expect(out.startsWith('-')).toBe(false);
-  });
+  ])(
+    'replaces anything outside [A-Za-z0-9._/-] and never starts with a dash: %s',
+    async (ref, expected) => {
+      const out = (await load()).pagesBranch(ref);
+      expect(out).toBe(expected);
+      expect(out).toMatch(/^[A-Za-z0-9._/-]+$/);
+      expect(out.startsWith('-')).toBe(false);
+    },
+  );
 
   it('a branch that merely looks like main is a preview, not production', async () => {
     const { pagesBranch } = await load();
@@ -64,14 +70,21 @@ describe('scripts/pages-target.mjs as the workflow runs it', () => {
   it('writes `branch=<name>` to $GITHUB_OUTPUT and nothing else', () => {
     const out = join(dir, 'output');
     writeFileSync(out, '');
-    execFileSync('node', [SCRIPT], { env: { ...process.env, REF: 'refs/heads/inceptor', GITHUB_OUTPUT: out } });
+    execFileSync('node', [SCRIPT], {
+      env: { ...process.env, REF: 'refs/heads/inceptor', GITHUB_OUTPUT: out },
+    });
     expect(readFileSync(out, 'utf8')).toBe('branch=inceptor\n');
   });
 
   it('exits non-zero for a tag ref and writes no output', () => {
     const out = join(dir, 'output-tag');
     writeFileSync(out, '');
-    expect(() => execFileSync('node', [SCRIPT], { env: { ...process.env, REF: 'refs/tags/v1', GITHUB_OUTPUT: out }, stdio: 'pipe' })).toThrow();
+    expect(() =>
+      execFileSync('node', [SCRIPT], {
+        env: { ...process.env, REF: 'refs/tags/v1', GITHUB_OUTPUT: out },
+        stdio: 'pipe',
+      }),
+    ).toThrow();
     expect(readFileSync(out, 'utf8')).toBe('');
   });
 });

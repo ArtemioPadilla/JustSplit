@@ -81,7 +81,9 @@ describe('createDisposer', () => {
   it('does not throw if a teardown function throws — remaining teardowns still run', () => {
     const d = createDisposer();
     const fn = vi.fn();
-    d.add(() => { throw new Error('oops'); });
+    d.add(() => {
+      throw new Error('oops');
+    });
     d.add(fn);
     expect(() => d.dispose()).not.toThrow();
     expect(fn).toHaveBeenCalled();

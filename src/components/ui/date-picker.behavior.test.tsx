@@ -32,7 +32,13 @@ beforeAll(async () => {
 
 describe('DatePicker (calendar loaded on open)', () => {
   it('shows a real, labelled trigger with the formatted value before any calendar code has loaded', () => {
-    render(<DatePicker value={the(15)} onValueChange={vi.fn()} triggerProps={{ 'aria-label': 'Expense date' }} />);
+    render(
+      <DatePicker
+        value={the(15)}
+        onValueChange={vi.fn()}
+        triggerProps={{ 'aria-label': 'Expense date' }}
+      />,
+    );
     const trigger = screen.getByRole('button', { name: 'Expense date' });
     expect(trigger).toHaveTextContent(`${MONTH_NAME} 15, ${YEAR}`);
     expect(trigger).toBeEnabled();
@@ -44,17 +50,29 @@ describe('DatePicker (calendar loaded on open)', () => {
     async () => {
       const user = userEvent.setup();
       const onValueChange = vi.fn();
-      render(<DatePicker value={the(15)} onValueChange={onValueChange} triggerProps={{ 'aria-label': 'Expense date' }} />);
+      render(
+        <DatePicker
+          value={the(15)}
+          onValueChange={onValueChange}
+          triggerProps={{ 'aria-label': 'Expense date' }}
+        />,
+      );
 
       await user.click(screen.getByRole('button', { name: 'Expense date' }));
       expect(await screen.findByRole('grid', undefined, WAIT)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: new RegExp(`${MONTH_NAME} 15`) })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: new RegExp(`${MONTH_NAME} 15`) }),
+      ).toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: new RegExp(`${MONTH_NAME} 20`) }));
 
       expect(onValueChange).toHaveBeenCalledTimes(1);
       const picked = onValueChange.mock.calls[0][0] as Date;
-      expect([picked.getFullYear(), picked.getMonth(), picked.getDate()]).toEqual([YEAR, MONTH, 20]);
+      expect([picked.getFullYear(), picked.getMonth(), picked.getDate()]).toEqual([
+        YEAR,
+        MONTH,
+        20,
+      ]);
       await waitFor(() => expect(screen.queryByRole('grid')).not.toBeInTheDocument(), WAIT);
     },
     TEST_TIMEOUT,
@@ -72,13 +90,16 @@ describe('DatePicker (calendar loaded on open)', () => {
 
       await user.keyboard('{Escape}');
       await waitFor(() => expect(screen.queryByRole('grid')).not.toBeInTheDocument(), WAIT);
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Expense date' })).toHaveFocus(), WAIT);
+      await waitFor(
+        () => expect(screen.getByRole('button', { name: 'Expense date' })).toHaveFocus(),
+        WAIT,
+      );
     },
     TEST_TIMEOUT,
   );
 
   it(
-    'keeps the caller\'s id on the trigger throughout, so a <label htmlFor> keeps working',
+    "keeps the caller's id on the trigger throughout, so a <label htmlFor> keeps working",
     async () => {
       const user = userEvent.setup();
       render(
@@ -90,7 +111,10 @@ describe('DatePicker (calendar loaded on open)', () => {
       expect(screen.getByLabelText('Date')).toHaveAttribute('id', 'expense-form-date');
       await user.click(screen.getByLabelText('Date'));
       await screen.findByRole('grid', undefined, WAIT);
-      expect(screen.getByLabelText('Date', { selector: 'button' })).toHaveAttribute('id', 'expense-form-date');
+      expect(screen.getByLabelText('Date', { selector: 'button' })).toHaveAttribute(
+        'id',
+        'expense-form-date',
+      );
     },
     TEST_TIMEOUT,
   );
@@ -103,7 +127,11 @@ describe('DatePicker (calendar loaded on open)', () => {
       expect(screen.getByRole('button', { name: /pick a day/i })).toBeInTheDocument();
       unmount();
       render(<DateRangePicker value={{ from: the(3), to: the(9) }} />);
-      expect(screen.getByRole('button', { name: new RegExp(`${MONTH_NAME} 3, ${YEAR} – ${MONTH_NAME} 9, ${YEAR}`) })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: new RegExp(`${MONTH_NAME} 3, ${YEAR} – ${MONTH_NAME} 9, ${YEAR}`),
+        }),
+      ).toBeInTheDocument();
     },
     TEST_TIMEOUT,
   );
@@ -112,7 +140,9 @@ describe('DatePicker (calendar loaded on open)', () => {
     'does not open while disabled',
     async () => {
       const user = userEvent.setup();
-      render(<DatePicker value={the(15)} disabled triggerProps={{ 'aria-label': 'Expense date' }} />);
+      render(
+        <DatePicker value={the(15)} disabled triggerProps={{ 'aria-label': 'Expense date' }} />,
+      );
       await user.click(screen.getByRole('button', { name: 'Expense date' }));
       expect(screen.queryByRole('grid')).not.toBeInTheDocument();
     },
@@ -138,7 +168,9 @@ describe('DatePicker (calendar loaded on open)', () => {
 
         const grid = await screen.findByRole('grid', undefined, WAIT);
         expect(grid).toHaveAccessibleName(EARLIER_LABEL);
-        const day = screen.getByRole('button', { name: new RegExp(`${EARLIER.toLocaleString('en-US', { month: 'long' })} 12`) });
+        const day = screen.getByRole('button', {
+          name: new RegExp(`${EARLIER.toLocaleString('en-US', { month: 'long' })} 12`),
+        });
         expect(day.closest('[role="gridcell"]')).toHaveAttribute('aria-selected', 'true');
       },
       TEST_TIMEOUT,
@@ -159,15 +191,19 @@ describe('DatePicker (calendar loaded on open)', () => {
       'follows an uncontrolled defaultValue too',
       async () => {
         const user = userEvent.setup();
-        render(<DatePicker defaultValue={EARLIER} triggerProps={{ 'aria-label': 'Expense date' }} />);
+        render(
+          <DatePicker defaultValue={EARLIER} triggerProps={{ 'aria-label': 'Expense date' }} />,
+        );
         await user.click(screen.getByRole('button', { name: 'Expense date' }));
-        expect(await screen.findByRole('grid', undefined, WAIT)).toHaveAccessibleName(EARLIER_LABEL);
+        expect(await screen.findByRole('grid', undefined, WAIT)).toHaveAccessibleName(
+          EARLIER_LABEL,
+        );
       },
       TEST_TIMEOUT,
     );
 
     it(
-      'opens on today\'s month when nothing is selected',
+      "opens on today's month when nothing is selected",
       async () => {
         const user = userEvent.setup();
         render(<DatePicker triggerProps={{ 'aria-label': 'Expense date' }} />);
@@ -181,7 +217,13 @@ describe('DatePicker (calendar loaded on open)', () => {
       'still lets the caller choose the month with calendarProps.defaultMonth',
       async () => {
         const user = userEvent.setup();
-        render(<DatePicker value={EARLIER} calendarProps={{ defaultMonth: LATER }} triggerProps={{ 'aria-label': 'Expense date' }} />);
+        render(
+          <DatePicker
+            value={EARLIER}
+            calendarProps={{ defaultMonth: LATER }}
+            triggerProps={{ 'aria-label': 'Expense date' }}
+          />,
+        );
         await user.click(screen.getByRole('button', { name: 'Expense date' }));
         expect(await screen.findByRole('grid', undefined, WAIT)).toHaveAccessibleName(LATER_LABEL);
       },
@@ -192,7 +234,12 @@ describe('DatePicker (calendar loaded on open)', () => {
       'a range opens with its first month on the start of the selected range',
       async () => {
         const user = userEvent.setup();
-        render(<DateRangePicker value={{ from: EARLIER, to: new Date(YEAR, MONTH - 4, 20) }} triggerProps={{ 'aria-label': 'Period' }} />);
+        render(
+          <DateRangePicker
+            value={{ from: EARLIER, to: new Date(YEAR, MONTH - 4, 20) }}
+            triggerProps={{ 'aria-label': 'Period' }}
+          />,
+        );
         await user.click(screen.getByRole('button', { name: 'Period' }));
         const grids = await screen.findAllByRole('grid', undefined, WAIT);
         expect(grids[0]).toHaveAccessibleName(EARLIER_LABEL);
@@ -201,7 +248,7 @@ describe('DatePicker (calendar loaded on open)', () => {
     );
 
     it(
-      'a range with nothing selected opens on today\'s month',
+      "a range with nothing selected opens on today's month",
       async () => {
         const user = userEvent.setup();
         render(<DateRangePicker triggerProps={{ 'aria-label': 'Period' }} />);
@@ -215,11 +262,21 @@ describe('DatePicker (calendar loaded on open)', () => {
 });
 
 describe('DatePicker keyboard focus (B21i)', () => {
-  it('opens with focus on the selected day so arrow keys work at once', async () => {
-    const user = userEvent.setup();
-    render(<DatePicker value={the(15)} onValueChange={vi.fn()} triggerProps={{ 'aria-label': 'Expense date' }} />);
-    await user.click(screen.getByRole('button', { name: 'Expense date' }));
-    await screen.findByRole('grid', {}, WAIT);
-    await waitFor(() => expect(document.activeElement).toHaveTextContent(/^15$/), WAIT);
-  }, TEST_TIMEOUT);
+  it(
+    'opens with focus on the selected day so arrow keys work at once',
+    async () => {
+      const user = userEvent.setup();
+      render(
+        <DatePicker
+          value={the(15)}
+          onValueChange={vi.fn()}
+          triggerProps={{ 'aria-label': 'Expense date' }}
+        />,
+      );
+      await user.click(screen.getByRole('button', { name: 'Expense date' }));
+      await screen.findByRole('grid', {}, WAIT);
+      await waitFor(() => expect(document.activeElement).toHaveTextContent(/^15$/), WAIT);
+    },
+    TEST_TIMEOUT,
+  );
 });

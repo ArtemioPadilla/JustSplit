@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { OFFLINE_SENTENCE, restoreOnLine, setOnLine } from '@/tests/offline-helpers';
-import { OFFLINE_WRITE_MESSAGE, OfflineWriteError, assertOnline, isOffline, refuseIfOffline, writeErrorMessage } from './offline-write';
+import {
+  OFFLINE_WRITE_MESSAGE,
+  OfflineWriteError,
+  assertOnline,
+  isOffline,
+  refuseIfOffline,
+  writeErrorMessage,
+} from './offline-write';
 
 /**
  * Plan B19c (risk:high, ADR 0015 "writes require a connection"). Behavior
@@ -57,7 +64,9 @@ describe('writeErrorMessage', () => {
   });
 
   it('keeps the surface own text for every other error, never the raw message', () => {
-    expect(writeErrorMessage(new Error('TypeError: Failed to fetch'), 'Could not save.')).toBe('Could not save.');
+    expect(writeErrorMessage(new Error('TypeError: Failed to fetch'), 'Could not save.')).toBe(
+      'Could not save.',
+    );
     expect(writeErrorMessage('boom', 'Could not save.')).toBe('Could not save.');
   });
 });

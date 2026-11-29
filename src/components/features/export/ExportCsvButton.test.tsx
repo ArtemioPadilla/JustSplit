@@ -55,7 +55,9 @@ beforeEach(() => {
     }),
     revokeObjectURL: vi.fn(),
   });
-  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
     capturedFilename = this.download;
   });
 });
@@ -68,13 +70,27 @@ afterEach(() => {
 
 describe('ExportCsvButton', () => {
   it('renders the legacy "Export as CSV" label by default', () => {
-    render(<ExportCsvButton expenses={[makeExpense()]} users={users} events={events} filename="expenses" />);
+    render(
+      <ExportCsvButton
+        expenses={[makeExpense()]}
+        users={users}
+        events={events}
+        filename="expenses"
+      />,
+    );
     expect(screen.getByRole('button', { name: 'Export as CSV' })).toBeInTheDocument();
   });
 
   it('downloads a UTF-8-BOM-prefixed text/csv Blob built from expensesToCSV', async () => {
     const user = userEvent.setup();
-    render(<ExportCsvButton expenses={[makeExpense()]} users={users} events={events} filename="expenses" />);
+    render(
+      <ExportCsvButton
+        expenses={[makeExpense()]}
+        users={users}
+        events={events}
+        filename="expenses"
+      />,
+    );
 
     await user.click(screen.getByRole('button', { name: 'Export as CSV' }));
 
@@ -120,7 +136,14 @@ describe('ExportCsvButton', () => {
       },
     );
 
-    render(<ExportCsvButton expenses={[makeExpense()]} users={users} events={events} filename="expenses" />);
+    render(
+      <ExportCsvButton
+        expenses={[makeExpense()]}
+        users={users}
+        events={events}
+        filename="expenses"
+      />,
+    );
     const button = screen.getByRole('button', { name: 'Export as CSV' });
     await user.click(button);
 

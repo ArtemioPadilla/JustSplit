@@ -63,7 +63,9 @@ function CurrencyExchangeTickerInner({ className }: { className?: string }) {
           try {
             const result = await fetchExchangeRate(base, c.code);
             // No rate at all (not even a fallback): omit the pair rather than show a made-up one.
-            return result ? { code: c.code, rate: result.rate, isFallback: result.isFallback } : null;
+            return result
+              ? { code: c.code, rate: result.rate, isFallback: result.isFallback }
+              : null;
           } catch {
             // A single pair failing must not blank the whole ticker.
             return null;
@@ -107,7 +109,10 @@ function CurrencyExchangeTickerInner({ className }: { className?: string }) {
 
   return (
     <div
-      className={cn('overflow-hidden rounded-lg bg-primary text-primary-foreground shadow-md', className)}
+      className={cn(
+        'overflow-hidden rounded-lg bg-primary text-primary-foreground shadow-md',
+        className,
+      )}
       data-testid="currency-exchange-ticker"
     >
       <div className="flex items-center gap-2 bg-black/20 px-3 py-1 text-sm font-medium">
@@ -128,7 +133,11 @@ function CurrencyExchangeTickerInner({ className }: { className?: string }) {
             // keeps the list reachable by a plain scroll either way.
             className="ticker-pause-toggle ml-auto flex size-6 shrink-0 items-center justify-center rounded hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
           >
-            {paused ? <Play aria-hidden="true" className="size-3.5" /> : <Pause aria-hidden="true" className="size-3.5" />}
+            {paused ? (
+              <Play aria-hidden="true" className="size-3.5" />
+            ) : (
+              <Pause aria-hidden="true" className="size-3.5" />
+            )}
             <span className="sr-only">Pause exchange-rate scrolling</span>
           </button>
         )}

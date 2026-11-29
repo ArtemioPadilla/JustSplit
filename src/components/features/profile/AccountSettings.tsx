@@ -6,7 +6,14 @@ import { OfflineWriteNotice } from '@/components/features/OfflineWriteNotice';
 import { ResetLocalDataButton } from '@/components/features/settings/ResetLocalDataButton';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Separator } from '@/components/ui/separator';
 import { ChangePasswordSchema, type ChangePasswordValues } from '@/schemas/change-password';
@@ -26,7 +33,9 @@ export function AccountSettings() {
     <Card>
       <CardHeader>
         {/* Level 2: the island's sr-only <h1> is right above, and the sections below are h3 (axe heading-order, plan A7). */}
-        <CardTitle role="heading" aria-level={2}>Account</CardTitle>
+        <CardTitle role="heading" aria-level={2}>
+          Account
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         <ChangePasswordForm />
@@ -110,14 +119,24 @@ function ChangePasswordForm() {
               <FormItem>
                 <FormLabel htmlFor="account-confirm-password">Confirm new password</FormLabel>
                 <FormControl>
-                  <PasswordInput id="account-confirm-password" autoComplete="new-password" {...field} />
+                  <PasswordInput
+                    id="account-confirm-password"
+                    autoComplete="new-password"
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
           <OfflineWriteNotice write={write} />
-          <Button type="submit" disabled={status === 'submitting'} aria-busy={status === 'submitting'} className="self-start" {...write.blocked}>
+          <Button
+            type="submit"
+            disabled={status === 'submitting'}
+            aria-busy={status === 'submitting'}
+            className="self-start"
+            {...write.blocked}
+          >
             {status === 'submitting' ? 'Updating…' : 'Update password'}
           </Button>
         </form>

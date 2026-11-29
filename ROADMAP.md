@@ -14,15 +14,15 @@ The live site on Firebase Hosting stays as last deployed until the cutover PR.
 
 ## Tracks
 
-| Track | Milestone | Scope | Status |
-|---|---|---|---|
-| **A. Workflow adoption** | `v0.2 - Inceptor workflow` | `CLAUDE.md`, sub-agents, checklists, CI gate, templates, AI triage, hygiene | A1–A5 merged (#2–#7); A6 in flight |
-| **B1. Foundation on Astro** | `v0.3` | scaffold graft, Supabase project + schema + RLS suite, auth, repos over `StorageAdapter`, layout, static pages | not started |
-| **B2. Feature islands** | `v0.4` | dashboard, expenses, events, groups, friends, settlements, profile, currency, CSV | not started |
-| **B3. Cutover** | `v0.5` | parity audit, PWA, `inceptor → main`, Firebase retirement (14-day window) | not started |
-| **C. Upstream to Inceptor** | `v0.6 - Upstream to Inceptor` | Supabase-via-data-layer recipe, brownfield playbook, `init.mjs --into` | not started |
-| **C'. Upstream to cybereco-hub** | `v0.6 - JustSplit consumer` | written consumer commitment, relational mode (`SchemaMap`), static example | not started (H2 gated on the hub's C1) |
-| **D. Relationship kinds** | `v0.7 - Relationship kinds` | couple / household / friends / trip / project kinds, category taxonomy, conceptos, budget, recurring due list | post-cutover |
+| Track                            | Milestone                     | Scope                                                                                                          | Status                                 |
+| -------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| **A. Workflow adoption**         | `v0.2 - Inceptor workflow`    | `CLAUDE.md`, sub-agents, checklists, CI gate, templates, AI triage, hygiene                                    | A1–A5 merged (#2–#7); A6 in flight     |
+| **B1. Foundation on Astro**      | `v0.3`                        | scaffold graft, Supabase project + schema + RLS suite, auth, repos over `StorageAdapter`, layout, static pages | not started                            |
+| **B2. Feature islands**          | `v0.4`                        | dashboard, expenses, events, groups, friends, settlements, profile, currency, CSV                              | not started                            |
+| **B3. Cutover**                  | `v0.5`                        | parity audit, PWA, `inceptor → main`, Firebase retirement (14-day window)                                      | not started                            |
+| **C. Upstream to Inceptor**      | `v0.6 - Upstream to Inceptor` | Supabase-via-data-layer recipe, brownfield playbook, `init.mjs --into`                                         | not started                            |
+| **C'. Upstream to cybereco-hub** | `v0.6 - JustSplit consumer`   | written consumer commitment, relational mode (`SchemaMap`), static example                                     | not started (H2 gated on the hub's C1) |
+| **D. Relationship kinds**        | `v0.7 - Relationship kinds`   | couple / household / friends / trip / project kinds, category taxonomy, conceptos, budget, recurring due list  | post-cutover                           |
 
 ## Owner actions that gate the tracks
 

@@ -18,7 +18,9 @@ const expensesRepo = {
   // ADR 0013: visibility is RLS's job (member_ids OR group OR event), so the
   // "my expenses" subscription carries NO filter.
   visibleFilters: vi.fn(() => []),
-  forGroupFilters: vi.fn((groupId: string) => [{ field: 'groupId', operator: '==', value: groupId }]),
+  forGroupFilters: vi.fn((groupId: string) => [
+    { field: 'groupId', operator: '==', value: groupId },
+  ]),
   create: vi.fn(async (input: unknown) => ({ id: 'e1', ...(input as object) })),
   get: vi.fn(async (id: string) => ({ id, description: 'Tacos' })),
   update: vi.fn(async (id: string, patch: object) => ({ id, ...patch })),
@@ -27,14 +29,19 @@ const expensesRepo = {
     expense: { id, ...(input as object) },
     failedUploadCount: 0,
   })),
-  addReceipts: vi.fn(async (id: string) => ({ expense: { id, images: ['expenses/e1/a.jpg'] }, failedUploadCount: 0 })),
+  addReceipts: vi.fn(async (id: string) => ({
+    expense: { id, images: ['expenses/e1/a.jpg'] },
+    failedUploadCount: 0,
+  })),
   removeReceipt: vi.fn(async (id: string) => ({ id, images: [] })),
 };
 vi.mock('../repos/expenses', () => expensesRepo);
 
 class FriendshipAlreadyExistsError extends Error {}
 const friendshipsRepo = {
-  forUserFilters: vi.fn((uid: string) => [{ field: 'users', operator: 'array-contains', value: uid }]),
+  forUserFilters: vi.fn((uid: string) => [
+    { field: 'users', operator: 'array-contains', value: uid },
+  ]),
   update: vi.fn(async (id: string, patch: object) => ({ id, ...patch })),
   remove: vi.fn(async () => undefined),
   request: vi.fn(async (fromUid: string, toUid: string) => ({
@@ -48,7 +55,9 @@ const friendshipsRepo = {
 vi.mock('../repos/friendships', () => friendshipsRepo);
 
 const groupsRepo = {
-  forUserFilters: vi.fn((uid: string) => [{ field: 'memberIds', operator: 'array-contains', value: uid }]),
+  forUserFilters: vi.fn((uid: string) => [
+    { field: 'memberIds', operator: 'array-contains', value: uid },
+  ]),
   get: vi.fn(async (id: string) => ({ id, name: 'Group' })),
   create: vi.fn(async (input: unknown) => ({ id: 'g1', ...(input as object) })),
   update: vi.fn(async (id: string, patch: object) => ({ id, ...patch })),
@@ -60,12 +69,16 @@ vi.mock('../repos/groups', () => groupsRepo);
 
 const profilesRepo = {
   byIds: vi.fn(async (ids: string[]) => ids.map((id) => ({ id, name: id, avatarUrl: null }))),
-  byEmail: vi.fn(async (email: string) => (email === 'unregistered@example.com' ? null : { id: 'p1', name: 'Ada', avatarUrl: null })),
+  byEmail: vi.fn(async (email: string) =>
+    email === 'unregistered@example.com' ? null : { id: 'p1', name: 'Ada', avatarUrl: null },
+  ),
 };
 vi.mock('../repos/profiles', () => profilesRepo);
 
 const eventsRepo = {
-  forGroupFilters: vi.fn((groupId: string) => [{ field: 'groupId', operator: '==', value: groupId }]),
+  forGroupFilters: vi.fn((groupId: string) => [
+    { field: 'groupId', operator: '==', value: groupId },
+  ]),
   get: vi.fn(async (id: string) => ({ id, name: 'Trip' })),
   create: vi.fn(async (input: unknown) => ({ id: 'ev1', ...(input as object) })),
   update: vi.fn(async (id: string, patch: object) => ({ id, ...patch })),
@@ -74,7 +87,9 @@ vi.mock('../repos/events', () => eventsRepo);
 
 const settlementsRepo = {
   visibleFilters: vi.fn(() => []),
-  forEventFilters: vi.fn((eventId: string) => [{ field: 'eventId', operator: '==', value: eventId }]),
+  forEventFilters: vi.fn((eventId: string) => [
+    { field: 'eventId', operator: '==', value: eventId },
+  ]),
   settle: vi.fn(async (input: unknown) => ({ id: 's1', ...(input as object) })),
   remove: vi.fn(async () => undefined),
 };
@@ -147,10 +162,15 @@ describe('useExpenses / useGroupExpenses', () => {
       return null;
     }
     withClient(<Probe />);
-    expect(liveQuerySpy).toHaveBeenCalledWith(['expenses', 'group', 'g1'], 'expenses', expensesRepo.forGroupFilters('g1'), {
-      enabled: true,
-      persist: true,
-    });
+    expect(liveQuerySpy).toHaveBeenCalledWith(
+      ['expenses', 'group', 'g1'],
+      'expenses',
+      expensesRepo.forGroupFilters('g1'),
+      {
+        enabled: true,
+        persist: true,
+      },
+    );
   });
 });
 
@@ -161,10 +181,15 @@ describe('useGroupEvents', () => {
       return null;
     }
     withClient(<Probe />);
-    expect(liveQuerySpy).toHaveBeenCalledWith(['events', 'group', 'g1'], 'events', eventsRepo.forGroupFilters('g1'), {
-      enabled: true,
-      persist: true,
-    });
+    expect(liveQuerySpy).toHaveBeenCalledWith(
+      ['events', 'group', 'g1'],
+      'events',
+      eventsRepo.forGroupFilters('g1'),
+      {
+        enabled: true,
+        persist: true,
+      },
+    );
   });
 });
 
@@ -225,7 +250,13 @@ describe('useSettleUp / useRemoveSettlement (plan B14a)', () => {
   it('useSettleUp calls repos.settlements.settle (one write) and invalidates the settlements queries only', async () => {
     const client = new QueryClient();
     const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
-    const input = { fromUserId: 'u2', toUserId: 'u1', amount: 30, currency: 'USD', date: '2026-09-29' };
+    const input = {
+      fromUserId: 'u2',
+      toUserId: 'u1',
+      amount: 30,
+      currency: 'USD',
+      date: '2026-09-29',
+    };
     let settled = false;
     function Probe() {
       const mutation = useSettleUp();
@@ -315,17 +346,22 @@ describe('useEvent (non-live detail query, plan B9)', () => {
   });
 });
 
-describe('useGroups (plan B12 — the list island\'s live query)', () => {
+describe("useGroups (plan B12 — the list island's live query)", () => {
   it("subscribes 'expense_groups' with the memberIds array-contains filter, persisted", () => {
     function Probe() {
       useGroups('u1');
       return null;
     }
     withClient(<Probe />);
-    expect(liveQuerySpy).toHaveBeenCalledWith(['groups', 'u1'], 'expense_groups', groupsRepo.forUserFilters('u1'), {
-      enabled: true,
-      persist: true,
-    });
+    expect(liveQuerySpy).toHaveBeenCalledWith(
+      ['groups', 'u1'],
+      'expense_groups',
+      groupsRepo.forUserFilters('u1'),
+      {
+        enabled: true,
+        persist: true,
+      },
+    );
   });
 
   it('useGroups(undefined) is disabled (no signed-in user yet)', () => {
@@ -393,7 +429,9 @@ describe('useUpdateExpense (plan B9)', () => {
       return null;
     }
     withClient(<Probe />, client);
-    await waitFor(() => expect(expensesRepo.update).toHaveBeenCalledWith('e1', { description: 'Pizza' }, {}));
+    await waitFor(() =>
+      expect(expensesRepo.update).toHaveBeenCalledWith('e1', { description: 'Pizza' }, {}),
+    );
     await waitFor(() => expect(mutateResult).toMatchObject({ id: 'e1', description: 'Pizza' }));
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['expenses'] });
   });
@@ -465,17 +503,22 @@ describe('useProfiles', () => {
   });
 });
 
-describe('useFriends (plan B10 — B13\'s ADR hook, needed early by the expense form\'s participant picker)', () => {
+describe("useFriends (plan B10 — B13's ADR hook, needed early by the expense form's participant picker)", () => {
   it("useFriends(uid) subscribes 'friendships' with the users array-contains filter, persisted", () => {
     function Probe() {
       useFriends('u1');
       return null;
     }
     withClient(<Probe />);
-    expect(liveQuerySpy).toHaveBeenCalledWith(['friendships', 'u1'], 'friendships', friendshipsRepo.forUserFilters('u1'), {
-      enabled: true,
-      persist: true,
-    });
+    expect(liveQuerySpy).toHaveBeenCalledWith(
+      ['friendships', 'u1'],
+      'friendships',
+      friendshipsRepo.forUserFilters('u1'),
+      {
+        enabled: true,
+        persist: true,
+      },
+    );
   });
 
   it('useFriends(undefined) is disabled (no signed-in user yet)', () => {
@@ -497,16 +540,22 @@ describe('useCreateExpenseWithReceipts (plan B10)', () => {
     function Probe() {
       const mutation = useCreateExpenseWithReceipts();
       React.useEffect(() => {
-        void mutation.mutateAsync({ id: 'e1', input: { groupId: 'g1' } as never, files: [] }).then((r) => {
-          mutateResult = r;
-        });
+        void mutation
+          .mutateAsync({ id: 'e1', input: { groupId: 'g1' } as never, files: [] })
+          .then((r) => {
+            mutateResult = r;
+          });
         // eslint-disable-next-line react-hooks/exhaustive-deps
       }, []);
       return null;
     }
     withClient(<Probe />, client);
-    await waitFor(() => expect(expensesRepo.createWithReceipts).toHaveBeenCalledWith('e1', { groupId: 'g1' }, []));
-    await waitFor(() => expect(mutateResult).toMatchObject({ expense: { id: 'e1' }, failedUploadCount: 0 }));
+    await waitFor(() =>
+      expect(expensesRepo.createWithReceipts).toHaveBeenCalledWith('e1', { groupId: 'g1' }, []),
+    );
+    await waitFor(() =>
+      expect(mutateResult).toMatchObject({ expense: { id: 'e1' }, failedUploadCount: 0 }),
+    );
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['expenses'] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['groups', 'g1'] });
   });
@@ -550,7 +599,9 @@ describe('useRemoveReceipt (plan B10, edit flow)', () => {
       return null;
     }
     withClient(<Probe />, client);
-    await waitFor(() => expect(expensesRepo.removeReceipt).toHaveBeenCalledWith('e1', 'expenses/e1/a.jpg'));
+    await waitFor(() =>
+      expect(expensesRepo.removeReceipt).toHaveBeenCalledWith('e1', 'expenses/e1/a.jpg'),
+    );
     await waitFor(() => expect(settled).toBe(true));
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['expenses'] });
   });
@@ -572,7 +623,9 @@ describe('useUpdateFriendshipStatus (plan B13 — accept/reject)', () => {
       return null;
     }
     withClient(<Probe />, client);
-    await waitFor(() => expect(friendshipsRepo.update).toHaveBeenCalledWith('f1', { status: 'accepted' }));
+    await waitFor(() =>
+      expect(friendshipsRepo.update).toHaveBeenCalledWith('f1', { status: 'accepted' }),
+    );
     await waitFor(() => expect(mutateResult).toMatchObject({ id: 'f1', status: 'accepted' }));
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['friendships'] });
   });
@@ -637,7 +690,9 @@ describe('useSendFriendRequest (plan B13 — add-by-email)', () => {
       return null;
     }
     withClient(<Probe />, client);
-    await waitFor(() => expect(profilesRepo.byEmail).toHaveBeenCalledWith('unregistered@example.com'));
+    await waitFor(() =>
+      expect(profilesRepo.byEmail).toHaveBeenCalledWith('unregistered@example.com'),
+    );
     await waitFor(() => expect(mutateResult).toEqual({ kind: 'unregistered' }));
     expect(friendshipsRepo.request).not.toHaveBeenCalled();
     expect(invalidateSpy).not.toHaveBeenCalled();
@@ -682,7 +737,9 @@ describe('useUpdateGroup (plan B12 — member add/remove share this mutation)', 
       return null;
     }
     withClient(<Probe />, client);
-    await waitFor(() => expect(groupsRepo.update).toHaveBeenCalledWith('g1', { memberIds: ['u1', 'u2'] }, {}));
+    await waitFor(() =>
+      expect(groupsRepo.update).toHaveBeenCalledWith('g1', { memberIds: ['u1', 'u2'] }, {}),
+    );
     await waitFor(() => expect(mutateResult).toMatchObject({ id: 'g1', memberIds: ['u1', 'u2'] }));
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['groups'] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['groups', 'g1'] });

@@ -29,7 +29,9 @@ describe('ActionBar', () => {
   });
 
   it('toggles visibility as selectedCount changes (rerender)', () => {
-    const { rerender, container } = render(<ActionBar selectedCount={0} onClearSelection={() => {}} />);
+    const { rerender, container } = render(
+      <ActionBar selectedCount={0} onClearSelection={() => {}} />,
+    );
     expect(container).toBeEmptyDOMElement();
     rerender(<ActionBar selectedCount={5} onClearSelection={() => {}} />);
     expect(screen.getByText('5 items selected')).toBeInTheDocument();

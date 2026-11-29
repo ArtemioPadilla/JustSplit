@@ -31,7 +31,13 @@ vi.mock('@/lib/queryClient', async (importOriginal) => ({
 const { default: AuthGate } = await import('./AuthGate');
 const { JUSTSPLIT_QUERY_IDB_KEY } = await import('@/lib/queryClient');
 
-const USER = { uid: 'u1', email: 'a@b.com', displayName: 'Ana', photoURL: null, emailVerified: true };
+const USER = {
+  uid: 'u1',
+  email: 'a@b.com',
+  displayName: 'Ana',
+  photoURL: null,
+  emailVerified: true,
+};
 
 function Consumer() {
   const client = useQueryClient();
@@ -47,14 +53,17 @@ beforeEach(() => {
   $user.set(null);
   $profile.set(null);
   $authReady.set(false);
-  Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, replace: vi.fn() } });
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    value: { ...window.location, replace: vi.fn() },
+  });
 });
 
 afterEach(() => {
   attachPersister.mockClear();
 });
 
-describe('AuthGate provides the page\'s QueryClient (spec D3, ADR 0004)', () => {
+describe("AuthGate provides the page's QueryClient (spec D3, ADR 0004)", () => {
   it('gives signed-in content a QueryClient, so useQuery/useLiveQuery/useMutation work', async () => {
     $authReady.set(true);
     $user.set(USER);
@@ -66,7 +75,7 @@ describe('AuthGate provides the page\'s QueryClient (spec D3, ADR 0004)', () => 
     await waitFor(() => expect(screen.getByText('has client / loaded')).toBeInTheDocument());
   });
 
-  it('attaches the persister under the signed-in user\'s own idb key (plan B21b)', () => {
+  it("attaches the persister under the signed-in user's own idb key (plan B21b)", () => {
     $authReady.set(true);
     $user.set(USER);
     render(
@@ -75,7 +84,10 @@ describe('AuthGate provides the page\'s QueryClient (spec D3, ADR 0004)', () => 
       </AuthGate>,
     );
     expect(attachPersister).toHaveBeenCalledTimes(1);
-    expect(attachPersister).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ idbKey: `${JUSTSPLIT_QUERY_IDB_KEY}:u1` }));
+    expect(attachPersister).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ idbKey: `${JUSTSPLIT_QUERY_IDB_KEY}:u1` }),
+    );
     expect(JUSTSPLIT_QUERY_IDB_KEY).toBe('justsplit:query');
   });
 

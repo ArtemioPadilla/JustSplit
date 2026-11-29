@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { SettlementPartyNotAllowedError } from '@/lib/data/repos/settlements';
-import { PAYMENT_DENIED_MESSAGE, PAYMENT_FAILED_MESSAGE, isPaymentDenied, paymentFailureMessage } from './payment-errors';
+import {
+  PAYMENT_DENIED_MESSAGE,
+  PAYMENT_FAILED_MESSAGE,
+  isPaymentDenied,
+  paymentFailureMessage,
+} from './payment-errors';
 
 /**
  * A denied `settlements` insert (RLS) reaches the island as an `Error` whose
@@ -15,7 +20,11 @@ describe('isPaymentDenied', () => {
 
   it('recognises a row-level-security or permission denial from the adapter', () => {
     expect(
-      isPaymentDenied(new Error('RelationalSupabaseAdapter: setDocument(settlements/s1) failed: new row violates row-level security policy for table "settlements"')),
+      isPaymentDenied(
+        new Error(
+          'RelationalSupabaseAdapter: setDocument(settlements/s1) failed: new row violates row-level security policy for table "settlements"',
+        ),
+      ),
     ).toBe(true);
     expect(isPaymentDenied(new Error('permission denied for table settlements'))).toBe(true);
     expect(isPaymentDenied(new Error('failed with code 42501'))).toBe(true);
@@ -31,7 +40,9 @@ describe('isPaymentDenied', () => {
 
 describe('paymentFailureMessage', () => {
   it('is the plain denial sentence for a denial, and never carries the raw error text', () => {
-    const message = paymentFailureMessage(new Error('new row violates row-level security policy for table "settlements"'));
+    const message = paymentFailureMessage(
+      new Error('new row violates row-level security policy for table "settlements"'),
+    );
     expect(message).toBe(PAYMENT_DENIED_MESSAGE);
     expect(message).not.toMatch(/row-level|violates|settlements/i);
   });
@@ -44,6 +55,8 @@ describe('paymentFailureMessage', () => {
     expect(PAYMENT_DENIED_MESSAGE).toBe(
       "You can't record this payment. Only the two people involved can, and they must be friends or share the event.",
     );
-    expect(PAYMENT_FAILED_MESSAGE).toBe("We couldn't record this payment. Check your connection and try again.");
+    expect(PAYMENT_FAILED_MESSAGE).toBe(
+      "We couldn't record this payment. Check your connection and try again.",
+    );
   });
 });

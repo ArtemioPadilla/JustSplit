@@ -1,6 +1,6 @@
 name: Feature Request
 description: Propose a new feature or improvement
-labels: ["enhancement"]
+labels: ['enhancement']
 body:
   - type: input
     id: title

@@ -61,12 +61,17 @@ describe('one Cloudflare Pages deploy (plan B20a, ADR 0016)', () => {
   it('the GitHub Pages workflows are gone: deploy.yml is the only deploy, there is no staging workflow', () => {
     expect(existsSync(resolve(DIR, 'deploy-staging.yml'))).toBe(false);
     for (const f of files) {
-      expect(text(f), f).not.toMatch(/actions\/(deploy-pages|upload-pages-artifact|configure-pages)/);
+      expect(text(f), f).not.toMatch(
+        /actions\/(deploy-pages|upload-pages-artifact|configure-pages)/,
+      );
       expect(text(f), f).not.toMatch(/^\s*pages:\s*write/m);
     }
     // id-token: write was GitHub Pages' OIDC deploy grant; claude.yml's own use is unrelated
-    for (const f of ['ci.yml', 'deploy.yml', 'db-migrate.yml']) expect(text(f), f).not.toMatch(/^\s*id-token:\s*write/m);
-    expect(files.filter((f) => /cloudflare\/wrangler-action/.test(text(f)))).toEqual(['deploy.yml']);
+    for (const f of ['ci.yml', 'deploy.yml', 'db-migrate.yml'])
+      expect(text(f), f).not.toMatch(/^\s*id-token:\s*write/m);
+    expect(files.filter((f) => /cloudflare\/wrangler-action/.test(text(f)))).toEqual([
+      'deploy.yml',
+    ]);
   });
 
   it('publishes with a SHA-pinned wrangler-action at a pinned wrangler version', () => {
@@ -120,9 +125,14 @@ describe('one Cloudflare Pages deploy (plan B20a, ADR 0016)', () => {
     expect(used).toEqual(new Set(['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']));
     for (const step of steps(deploy)) {
       // the credentials preflight only ever sees whether a secret is set ('true'/'false'), never its value
-      const env = step.id === 'creds' ? Object.values(step.env ?? {}).filter((v) => !PRESENCE.test(v)) : step.env ?? {};
-      if (step.run !== undefined) expect(JSON.stringify({ ...step, env }), step.name).not.toMatch(/secrets\./);
-      if (!step.uses?.startsWith('cloudflare/wrangler-action@')) expect(JSON.stringify(env), step.name).not.toMatch(/secrets\./);
+      const env =
+        step.id === 'creds'
+          ? Object.values(step.env ?? {}).filter((v) => !PRESENCE.test(v))
+          : (step.env ?? {});
+      if (step.run !== undefined)
+        expect(JSON.stringify({ ...step, env }), step.name).not.toMatch(/secrets\./);
+      if (!step.uses?.startsWith('cloudflare/wrangler-action@'))
+        expect(JSON.stringify(env), step.name).not.toMatch(/secrets\./);
     }
     // the credentials are action inputs, which the action masks
     const wrangler = steps(deploy).find((s) => s.uses?.startsWith('cloudflare/wrangler-action@'))!;
@@ -164,7 +174,9 @@ describe('one Cloudflare Pages deploy (plan B20a, ADR 0016)', () => {
     expect(target!.env?.REF).toBe('${{ github.ref }}');
     expect(target!.run).not.toMatch(/\$\{\{/);
     const wrangler = steps(deploy).find((s) => s.uses?.startsWith('cloudflare/wrangler-action@'))!;
-    expect(wrangler.with?.command).toMatch(/--branch=\$\{\{\s*steps\.target\.outputs\.branch\s*\}\}/);
+    expect(wrangler.with?.command).toMatch(
+      /--branch=\$\{\{\s*steps\.target\.outputs\.branch\s*\}\}/,
+    );
     expect(wrangler.with?.command).not.toMatch(/github\.(ref|head_ref|ref_name)/);
   });
 
@@ -175,7 +187,9 @@ describe('one Cloudflare Pages deploy (plan B20a, ADR 0016)', () => {
     expect(ci.jobs.deploy!.permissions ?? { contents: 'read' }).toEqual({ contents: 'read' });
     expect(deploy.concurrency?.group).toMatch(/github\.ref\b/);
     // production deploys queue, previews are superseded by the next push
-    expect(String(deploy.concurrency?.['cancel-in-progress'])).toMatch(/github\.ref\s*!=\s*'refs\/heads\/main'/);
+    expect(String(deploy.concurrency?.['cancel-in-progress'])).toMatch(
+      /github\.ref\s*!=\s*'refs\/heads\/main'/,
+    );
     const node = steps(deploy).find((s) => s.uses?.startsWith('actions/setup-node@'));
     expect(node?.with?.['node-version']).toBe('22');
   });
@@ -198,7 +212,9 @@ describe('one Cloudflare Pages deploy (plan B20a, ADR 0016)', () => {
     expect(creds.run).toMatch(/refs\/heads\/main[\s\S]*::error::[\s\S]*exit 1/);
     expect(creds.run).not.toMatch(/\$\{\{/);
     for (const step of all.slice(1)) {
-      expect(step.if, step.name ?? step.uses ?? step.run).toMatch(/^steps\.creds\.outputs\.configured\s*==\s*'true'$/);
+      expect(step.if, step.name ?? step.uses ?? step.run).toMatch(
+        /^steps\.creds\.outputs\.configured\s*==\s*'true'$/,
+      );
     }
   });
 

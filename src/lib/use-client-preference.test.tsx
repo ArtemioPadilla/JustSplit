@@ -57,16 +57,14 @@ describe('useClientPreference', () => {
 
     const subscribe = (onChange: () => void) => {
       externalOnChange = onChange;
-      return () => { externalOnChange = null; };
+      return () => {
+        externalOnChange = null;
+      };
     };
     const getClientSnapshot = () => currentValue;
 
     render(
-      <Fixture
-        getClientSnapshot={getClientSnapshot}
-        serverDefault="light"
-        subscribe={subscribe}
-      />,
+      <Fixture getClientSnapshot={getClientSnapshot} serverDefault="light" subscribe={subscribe} />,
     );
 
     expect(screen.getByTestId('out').textContent).toBe('light');

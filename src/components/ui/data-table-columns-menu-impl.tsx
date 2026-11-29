@@ -15,7 +15,13 @@ import {
  * The real "Columns" menu (the heavy half of `ColumnsMenu`, loaded on first use,
  * plan B19). Mounted after the user's first click, so it opens itself.
  */
-export default function ColumnsMenuImpl<TData>({ table, defaultOpen = false }: { table: Table<TData>; defaultOpen?: boolean }) {
+export default function ColumnsMenuImpl<TData>({
+  table,
+  defaultOpen = false,
+}: {
+  table: Table<TData>;
+  defaultOpen?: boolean;
+}) {
   return (
     <DropdownMenu defaultOpen={defaultOpen}>
       <DropdownMenuTrigger className={columnsTriggerClass}>

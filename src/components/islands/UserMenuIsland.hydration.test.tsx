@@ -29,7 +29,13 @@ import UserMenuIsland from './UserMenuIsland';
 // ourselves; otherwise React logs an act-environment warning on every update.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const ANA = { uid: 'u1', email: 'ana@example.test', displayName: 'Ana', photoURL: null, emailVerified: true };
+const ANA = {
+  uid: 'u1',
+  email: 'ana@example.test',
+  displayName: 'Ana',
+  photoURL: null,
+  emailVerified: true,
+};
 const ANA_PROFILE = {
   id: 'u1',
   name: 'Ana',

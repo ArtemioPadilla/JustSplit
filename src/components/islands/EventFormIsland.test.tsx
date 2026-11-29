@@ -13,11 +13,17 @@ import { render, screen } from '@testing-library/react';
  * mounted in `mode="create"`. (`mounted-island-error-boundary.test.ts` asserts
  * the `ErrorBoundary` wrapper generically for every mounted island.)
  */
-vi.mock('./AuthIsland', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock('./AuthGate', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+vi.mock('./AuthIsland', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock('./AuthGate', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 
 const { EventForm } = vi.hoisted(() => ({
-  EventForm: vi.fn(({ mode }: { mode: string }) => <div data-testid="event-form" data-mode={mode} />),
+  EventForm: vi.fn(({ mode }: { mode: string }) => (
+    <div data-testid="event-form" data-mode={mode} />
+  )),
 }));
 vi.mock('@/components/features/events/EventForm', () => ({ EventForm }));
 

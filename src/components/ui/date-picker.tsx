@@ -27,7 +27,9 @@ import {
 // still safe to hydrate as a single island (docs/COMPONENTS.md §4).
 const loadImpl = () => import('@/components/ui/date-picker-impl');
 const DatePickerImpl = React.lazy(() => loadImpl().then((m) => ({ default: m.DatePicker })));
-const DateRangePickerImpl = React.lazy(() => loadImpl().then((m) => ({ default: m.DateRangePicker })));
+const DateRangePickerImpl = React.lazy(() =>
+  loadImpl().then((m) => ({ default: m.DateRangePicker })),
+);
 
 export type { DatePickerProps, DateRangePickerProps };
 
@@ -43,7 +45,16 @@ interface StandInProps {
 }
 
 /** Looks and reads like the real trigger; asks for the real picker when used. */
-function StandIn({ text, placeholder, width, disabled, className, triggerProps, busy, onRequest }: StandInProps) {
+function StandIn({
+  text,
+  placeholder,
+  width,
+  disabled,
+  className,
+  triggerProps,
+  busy,
+  onRequest,
+}: StandInProps) {
   const warm = () => void loadImpl();
   return (
     <Button
@@ -80,7 +91,14 @@ function StandIn({ text, placeholder, width, disabled, className, triggerProps, 
 
 /** Single-date picker: Popover trigger showing the formatted date + Calendar in `mode="single"`. */
 function DatePicker(props: DatePickerProps) {
-  const { value, defaultValue, placeholder = 'Pick a date', disabled, className, triggerProps } = props;
+  const {
+    value,
+    defaultValue,
+    placeholder = 'Pick a date',
+    disabled,
+    className,
+    triggerProps,
+  } = props;
   // Set by the first click: from then on the real picker mounts already open.
   const [requested, setRequested] = React.useState(false);
   const standIn = (busy: boolean) => (
@@ -106,7 +124,14 @@ DatePicker.displayName = 'DatePicker';
 
 /** Date-range picker: same trigger/positioning shell, Calendar in `mode="range"`. */
 function DateRangePicker(props: DateRangePickerProps) {
-  const { value, defaultValue, placeholder = 'Pick a date range', disabled, className, triggerProps } = props;
+  const {
+    value,
+    defaultValue,
+    placeholder = 'Pick a date range',
+    disabled,
+    className,
+    triggerProps,
+  } = props;
   const [requested, setRequested] = React.useState(false);
   const selected: DateRange | undefined = value !== undefined ? value : defaultValue;
   const standIn = (busy: boolean) => (

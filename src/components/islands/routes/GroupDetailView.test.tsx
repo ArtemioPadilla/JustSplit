@@ -7,7 +7,12 @@ import type { AuthUser } from '@cyber-eco/types';
 import type { ExpenseGroup } from '@/schemas/group';
 import { ExpenseGroupSchema } from '@/schemas/group';
 import { $authReady, $profile, $user } from '@/stores/session';
-import { OFFLINE_SENTENCE, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 /**
  * `GroupDetailView` (plan B12, risk:high) — the `/groups/<id>` route view,
@@ -19,10 +24,22 @@ import { OFFLINE_SENTENCE, restoreOnLine, setOnLine, visibleNotices } from '@/te
  * `totalExpenses`), the display-currency seed, the "Add expense" link,
  * admin-gated delete, and the props each sub-component receives.
  */
-vi.mock('../AuthIsland', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock('../AuthGate', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+vi.mock('../AuthIsland', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock('../AuthGate', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 
-const { useGroup, useGroupExpenses, useGroupEvents, useExpenses, useEvents, useFriends, useProfiles } = vi.hoisted(() => ({
+const {
+  useGroup,
+  useGroupExpenses,
+  useGroupEvents,
+  useExpenses,
+  useEvents,
+  useFriends,
+  useProfiles,
+} = vi.hoisted(() => ({
   useGroup: vi.fn(),
   useGroupExpenses: vi.fn(),
   useGroupEvents: vi.fn(),
@@ -48,7 +65,13 @@ vi.mock('@/components/features/groups/DeleteGroupDialog', () => ({ DeleteGroupDi
 
 const { default: GroupDetailView } = await import('./GroupDetailView');
 
-const USER: AuthUser = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
+const USER: AuthUser = {
+  uid: 'u1',
+  email: 'ana@example.com',
+  displayName: 'Ana',
+  photoURL: null,
+  emailVerified: true,
+};
 const NOW = '2026-09-28T00:00:00.000Z';
 
 function makeGroup(overrides: Partial<ExpenseGroup> = {}): ExpenseGroup {
@@ -98,7 +121,12 @@ describe('GroupDetailView', () => {
   });
 
   it('shows a skeleton while loading', () => {
-    useGroup.mockReturnValue({ data: undefined, isLoading: true, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isError: false,
+      refetch: vi.fn(),
+    });
     render(<GroupDetailView id="g1" />);
     expect(screen.queryByText('Roommates')).not.toBeInTheDocument();
   });
@@ -112,18 +140,57 @@ describe('GroupDetailView', () => {
   });
 
   it('renders the group name and an "Add expense" link to /expenses/new?group=<id>', () => {
-    useGroup.mockReturnValue({ data: makeGroup(), isLoading: false, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: makeGroup(),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
     render(<GroupDetailView id="g1" />);
     expect(screen.getByText('Roommates')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /add expense/i })).toHaveAttribute('href', '/expenses/new?group=g1');
+    expect(screen.getByRole('link', { name: /add expense/i })).toHaveAttribute(
+      'href',
+      '/expenses/new?group=g1',
+    );
   });
 
   it('seeds the display currency from group.currency, and totals the sum of the LOADED rows, never totalExpenses', async () => {
-    useGroup.mockReturnValue({ data: makeGroup({ currency: 'USD', totalExpenses: 999 }), isLoading: false, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: makeGroup({ currency: 'USD', totalExpenses: 999 }),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
     useGroupExpenses.mockReturnValue({
       data: [
-        { id: 'e1', groupId: 'g1', description: 'Tacos', amount: 30, currency: 'USD', paidBy: 'u1', splitType: 'equal', splits: [], date: '2026-09-28', memberIds: ['u1'], createdBy: 'u1', createdAt: NOW },
-        { id: 'e2', groupId: 'g1', description: 'Pizza', amount: 20, currency: 'USD', paidBy: 'u1', splitType: 'equal', splits: [], date: '2026-09-28', memberIds: ['u1'], createdBy: 'u1', createdAt: NOW },
+        {
+          id: 'e1',
+          groupId: 'g1',
+          description: 'Tacos',
+          amount: 30,
+          currency: 'USD',
+          paidBy: 'u1',
+          splitType: 'equal',
+          splits: [],
+          date: '2026-09-28',
+          memberIds: ['u1'],
+          createdBy: 'u1',
+          createdAt: NOW,
+        },
+        {
+          id: 'e2',
+          groupId: 'g1',
+          description: 'Pizza',
+          amount: 20,
+          currency: 'USD',
+          paidBy: 'u1',
+          splitType: 'equal',
+          splits: [],
+          date: '2026-09-28',
+          memberIds: ['u1'],
+          createdBy: 'u1',
+          createdAt: NOW,
+        },
       ],
     });
     render(<GroupDetailView id="g1" />);
@@ -134,40 +201,116 @@ describe('GroupDetailView', () => {
   });
 
   it('shows DeleteGroupDialog only for an admin viewer', () => {
-    useGroup.mockReturnValue({ data: makeGroup({ adminIds: ['u1'] }), isLoading: false, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: makeGroup({ adminIds: ['u1'] }),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
     render(<GroupDetailView id="g1" />);
     expect(screen.getByTestId('delete-group-dialog')).toBeInTheDocument();
   });
 
   it('hides DeleteGroupDialog for a non-admin viewer', () => {
     $user.set({ ...USER, uid: 'u2' });
-    useGroup.mockReturnValue({ data: makeGroup({ adminIds: ['u1'] }), isLoading: false, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: makeGroup({ adminIds: ['u1'] }),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
     render(<GroupDetailView id="g1" />);
     expect(screen.queryByTestId('delete-group-dialog')).not.toBeInTheDocument();
   });
 
   it('passes only UNGROUPED, eligible rows to AttachRowsPanel', () => {
-    useGroup.mockReturnValue({ data: makeGroup({ memberIds: ['u1', 'u2'] }), isLoading: false, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: makeGroup({ memberIds: ['u1', 'u2'] }),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
     useExpenses.mockReturnValue({
       data: [
-        { id: 'e1', groupId: null, description: 'Attachable', amount: 10, currency: 'USD', paidBy: 'u1', splitType: 'equal', splits: [{ userId: 'u1', amount: 10 }], date: '2026-09-28', memberIds: ['u1'], createdBy: 'u1', createdAt: NOW },
-        { id: 'e2', groupId: 'g-other', description: 'Already grouped', amount: 10, currency: 'USD', paidBy: 'u1', splitType: 'equal', splits: [{ userId: 'u1', amount: 10 }], date: '2026-09-28', memberIds: ['u1'], createdBy: 'u1', createdAt: NOW },
+        {
+          id: 'e1',
+          groupId: null,
+          description: 'Attachable',
+          amount: 10,
+          currency: 'USD',
+          paidBy: 'u1',
+          splitType: 'equal',
+          splits: [{ userId: 'u1', amount: 10 }],
+          date: '2026-09-28',
+          memberIds: ['u1'],
+          createdBy: 'u1',
+          createdAt: NOW,
+        },
+        {
+          id: 'e2',
+          groupId: 'g-other',
+          description: 'Already grouped',
+          amount: 10,
+          currency: 'USD',
+          paidBy: 'u1',
+          splitType: 'equal',
+          splits: [{ userId: 'u1', amount: 10 }],
+          date: '2026-09-28',
+          memberIds: ['u1'],
+          createdBy: 'u1',
+          createdAt: NOW,
+        },
       ],
     });
     render(<GroupDetailView id="g1" />);
 
     expect(AttachRowsPanel).toHaveBeenCalledWith(
-      expect.objectContaining({ groupId: 'g1', attachableExpenses: [{ id: 'e1', description: 'Attachable' }] }),
+      expect.objectContaining({
+        groupId: 'g1',
+        attachableExpenses: [{ id: 'e1', description: 'Attachable' }],
+      }),
       undefined,
     );
   });
 
   it('never offers an ungrouped row that only names someone else (visible through an event): moving it into a group needs the actor on it (ADR 0013)', () => {
-    useGroup.mockReturnValue({ data: makeGroup({ memberIds: ['u1', 'u2'] }), isLoading: false, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: makeGroup({ memberIds: ['u1', 'u2'] }),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
     useExpenses.mockReturnValue({
       data: [
-        { id: 'e1', groupId: null, description: 'Mine', amount: 10, currency: 'USD', paidBy: 'u1', splitType: 'equal', splits: [{ userId: 'u1', amount: 10 }], date: '2026-09-28', memberIds: ['u1'], createdBy: 'u1', createdAt: NOW },
-        { id: 'e3', groupId: null, description: 'Only names u2', amount: 10, currency: 'USD', paidBy: 'u2', splitType: 'equal', splits: [{ userId: 'u2', amount: 10 }], date: '2026-09-28', memberIds: ['u2'], createdBy: 'u2', createdAt: NOW, eventId: 'ev1' },
+        {
+          id: 'e1',
+          groupId: null,
+          description: 'Mine',
+          amount: 10,
+          currency: 'USD',
+          paidBy: 'u1',
+          splitType: 'equal',
+          splits: [{ userId: 'u1', amount: 10 }],
+          date: '2026-09-28',
+          memberIds: ['u1'],
+          createdBy: 'u1',
+          createdAt: NOW,
+        },
+        {
+          id: 'e3',
+          groupId: null,
+          description: 'Only names u2',
+          amount: 10,
+          currency: 'USD',
+          paidBy: 'u2',
+          splitType: 'equal',
+          splits: [{ userId: 'u2', amount: 10 }],
+          date: '2026-09-28',
+          memberIds: ['u2'],
+          createdBy: 'u2',
+          createdAt: NOW,
+          eventId: 'ev1',
+        },
       ],
     });
     render(<GroupDetailView id="g1" />);
@@ -200,7 +343,12 @@ describe('GroupDetailView', () => {
   });
 
   it('gives MembersSection no rows: removing a member no longer needs a "still on N expenses" preflight (ADR 0013)', () => {
-    useGroup.mockReturnValue({ data: makeGroup({ memberIds: ['u1', 'u2'] }), isLoading: false, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: makeGroup({ memberIds: ['u1', 'u2'] }),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
     render(<GroupDetailView id="g1" />);
 
     const props = (MembersSection.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
@@ -209,7 +357,12 @@ describe('GroupDetailView', () => {
   });
 
   it('passes accepted friends who are NOT already members as MembersSection candidates', () => {
-    useGroup.mockReturnValue({ data: makeGroup({ memberIds: ['u1', 'u2'] }), isLoading: false, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: makeGroup({ memberIds: ['u1', 'u2'] }),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
     useFriends.mockReturnValue({
       data: [
         { id: 'f1', users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u1', createdAt: NOW },
@@ -226,7 +379,12 @@ describe('GroupDetailView', () => {
   });
 
   it('links "New event" to /events/new?group=<id> (plan B11b: the entry point of the events form\'s ?group= context), and offers it in the empty events state too', () => {
-    useGroup.mockReturnValue({ data: makeGroup(), isLoading: false, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: makeGroup(),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
     useGroupEvents.mockReturnValue({ data: [] });
     render(<GroupDetailView id="g1" />);
 
@@ -237,11 +395,30 @@ describe('GroupDetailView', () => {
   });
 
   it('still links "New event" once the group has events', () => {
-    useGroup.mockReturnValue({ data: makeGroup(), isLoading: false, isError: false, refetch: vi.fn() });
-    useGroupEvents.mockReturnValue({ data: [{ id: 'ev1', name: 'Dinner', memberIds: ['u1'], kind: 'event', createdBy: 'u1', createdAt: NOW }] });
+    useGroup.mockReturnValue({
+      data: makeGroup(),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    useGroupEvents.mockReturnValue({
+      data: [
+        {
+          id: 'ev1',
+          name: 'Dinner',
+          memberIds: ['u1'],
+          kind: 'event',
+          createdBy: 'u1',
+          createdAt: NOW,
+        },
+      ],
+    });
     render(<GroupDetailView id="g1" />);
 
-    expect(screen.getByRole('link', { name: /new event/i })).toHaveAttribute('href', '/events/new?group=g1');
+    expect(screen.getByRole('link', { name: /new event/i })).toHaveAttribute(
+      'href',
+      '/events/new?group=g1',
+    );
     expect(screen.getByRole('link', { name: 'Dinner' })).toHaveAttribute('href', '/events/ev1');
   });
 });
@@ -256,27 +433,44 @@ describe('GroupDetailView — offline (plan B19c)', () => {
   });
 
   it('shows one sentence for an admin and hands the same state to the three write surfaces, before and after going offline', () => {
-    useGroup.mockReturnValue({ data: makeGroup({ adminIds: ['u1'] }), isLoading: false, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: makeGroup({ adminIds: ['u1'] }),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
     const { container } = render(<GroupDetailView id="g1" />);
     expect(visibleNotices(container)).toHaveLength(0);
 
     setOnLine(false);
     expect(visibleNotices(container)).toHaveLength(1);
     expect(visibleNotices(container)[0]).toHaveTextContent(OFFLINE_SENTENCE);
-    const lastProps = (spy: { mock: { calls: unknown[] } }) => (spy.mock.calls.at(-1) as unknown as [{ write: { canWrite: boolean; noticeId: string } }])[0];
+    const lastProps = (spy: { mock: { calls: unknown[] } }) =>
+      (spy.mock.calls.at(-1) as unknown as [{ write: { canWrite: boolean; noticeId: string } }])[0];
     const states = [MembersSection, AttachRowsPanel, DeleteGroupDialog].map(lastProps);
-    for (const props of states) expect(props.write).toMatchObject({ canWrite: false, noticeId: visibleNotices(container)[0]!.id });
+    for (const props of states)
+      expect(props.write).toMatchObject({
+        canWrite: false,
+        noticeId: visibleNotices(container)[0]!.id,
+      });
 
     setOnLine(true);
     expect(visibleNotices(container)).toHaveLength(0);
     for (const spy of [MembersSection, AttachRowsPanel, DeleteGroupDialog]) {
-      expect((spy.mock.calls.at(-1) as unknown as [{ write: { canWrite: boolean } }])[0].write.canWrite).toBe(true);
+      expect(
+        (spy.mock.calls.at(-1) as unknown as [{ write: { canWrite: boolean } }])[0].write.canWrite,
+      ).toBe(true);
     }
   });
 
   it('a non-admin with nothing to attach sees no sentence: there is nothing here they could write', () => {
     $user.set({ ...USER, uid: 'u2' });
-    useGroup.mockReturnValue({ data: makeGroup({ adminIds: ['u1'] }), isLoading: false, isError: false, refetch: vi.fn() });
+    useGroup.mockReturnValue({
+      data: makeGroup({ adminIds: ['u1'] }),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
     const { container } = render(<GroupDetailView id="g1" />);
     setOnLine(false);
     expect(visibleNotices(container)).toHaveLength(0);

@@ -5,7 +5,10 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CurrencySelector, useWarmCurrencyCombobox } from '@/components/features/currency/CurrencySelector';
+import {
+  CurrencySelector,
+  useWarmCurrencyCombobox,
+} from '@/components/features/currency/CurrencySelector';
 import { RemoveFriendDialog } from '@/components/features/friends/RemoveFriendDialog';
 import { balancesWithUser, involvingUser } from '@/domain/dashboard';
 import { parseCalendarDate } from '@/domain/dates';
@@ -26,7 +29,6 @@ import { $user } from '@/stores/auth';
 import AuthGate from '../AuthGate';
 import AuthIsland from '../AuthIsland';
 import NotFoundView from './NotFoundView';
-
 
 /**
  * `/friends/<id>`'s route view (plan B13, ADR 0006), loaded through
@@ -65,8 +67,12 @@ function FriendDetailContent({ friendId }: { friendId: string }) {
   const expensesQuery = useExpenses(uid || undefined);
   const settlementsQuery = useSettlements(uid || undefined);
 
-  const isError = Boolean(friendsQuery.isError || expensesQuery.isError || settlementsQuery.isError);
-  const isRetrying = Boolean(friendsQuery.isRetrying || expensesQuery.isRetrying || settlementsQuery.isRetrying);
+  const isError = Boolean(
+    friendsQuery.isError || expensesQuery.isError || settlementsQuery.isError,
+  );
+  const isRetrying = Boolean(
+    friendsQuery.isRetrying || expensesQuery.isRetrying || settlementsQuery.isRetrying,
+  );
   function handleRetry() {
     friendsQuery.refetch();
     expensesQuery.refetch();
@@ -87,7 +93,11 @@ function FriendDetailContent({ friendId }: { friendId: string }) {
     );
   }
 
-  if (friendsQuery.data === undefined || expensesQuery.data === undefined || settlementsQuery.data === undefined) {
+  if (
+    friendsQuery.data === undefined ||
+    expensesQuery.data === undefined ||
+    settlementsQuery.data === undefined
+  ) {
     return (
       <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-10" aria-busy="true">
         <Skeleton className="h-10 w-2/3" />
@@ -96,7 +106,9 @@ function FriendDetailContent({ friendId }: { friendId: string }) {
     );
   }
 
-  const friendshipRow = friendsQuery.data.find((f: Friendship) => f.status === 'accepted' && otherUser(f, uid) === friendId);
+  const friendshipRow = friendsQuery.data.find(
+    (f: Friendship) => f.status === 'accepted' && otherUser(f, uid) === friendId,
+  );
   if (!friendshipRow) return <NotFoundView resource="friend" />;
 
   // ADR 0013: the query returns every row the viewer can see; "shared with this
@@ -132,7 +144,10 @@ function FriendDetailLoaded({
   const profile = profilesQuery.data?.[0];
   const name = profile?.name ?? 'Unknown';
 
-  const sharedExpenses = React.useMemo(() => expenses.filter((e) => e.memberIds.includes(friendId)), [expenses, friendId]);
+  const sharedExpenses = React.useMemo(
+    () => expenses.filter((e) => e.memberIds.includes(friendId)),
+    [expenses, friendId],
+  );
 
   // This view's OWN local display currency, same one-way-seed pattern as
   // every other detail island (plan B9/B11a): initialised from
@@ -143,19 +158,30 @@ function FriendDetailLoaded({
   // every one of `uid`'s expenses to compute the balance, so every currency
   // it might call `convert()` with must have a resolved rate before `ready`
   // (same wiring `DashboardIsland`'s own `BalanceOverview` uses).
-  const currencies = React.useMemo(() => [...expenses.map((e) => e.currency), ...settlements.map((s) => s.currency)], [expenses, settlements]);
+  const currencies = React.useMemo(
+    () => [...expenses.map((e) => e.currency), ...settlements.map((s) => s.currency)],
+    [expenses, settlements],
+  );
   const { convert, ready, approximate } = useDisplayConversion(currencies, displayCurrency);
 
   const names = React.useMemo(() => ({ [friendId]: name }), [friendId, name]);
   const balance = React.useMemo(() => {
     if (!ready) return undefined;
-    return balancesWithUser(expenses, settlements, uid, names, convert).find((b) => b.userId === friendId);
+    return balancesWithUser(expenses, settlements, uid, names, convert).find(
+      (b) => b.userId === friendId,
+    );
   }, [expenses, settlements, uid, names, convert, ready, friendId]);
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-10">
       <div className="flex items-center gap-4">
-        <UserAvatar src={profile?.avatarUrl} name={name} alt="" className="h-14 w-14" fallbackClassName="text-lg" />
+        <UserAvatar
+          src={profile?.avatarUrl}
+          name={name}
+          alt=""
+          className="h-14 w-14"
+          fallbackClassName="text-lg"
+        />
         <h2 className="font-display text-2xl font-semibold text-foreground">{name}</h2>
       </div>
 
@@ -176,13 +202,20 @@ function FriendDetailLoaded({
               : `You owe ${name} ${displayCurrency} ${Math.abs(balance.balance).toFixed(2)}`}
           </p>
         ) : (
-          <p className="text-lg font-medium text-foreground">You&apos;re all settled up with {name}.</p>
+          <p className="text-lg font-medium text-foreground">
+            You&apos;re all settled up with {name}.
+          </p>
         )}
-        {ready && approximate && <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>}
+        {ready && approximate && (
+          <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <a href={withBase(`/expenses/new?friend=${friendId}`)} className={cn(buttonVariants({ variant: 'default' }))}>
+        <a
+          href={withBase(`/expenses/new?friend=${friendId}`)}
+          className={cn(buttonVariants({ variant: 'default' }))}
+        >
           Add shared expense
         </a>
         {/* The personal settlements view (plan B14b): this friend's balance is one of its rows. */}
@@ -195,19 +228,34 @@ function FriendDetailLoaded({
       <div>
         <h3 className="mb-2 text-sm font-medium text-muted-foreground">Shared expenses</h3>
         {sharedExpenses.length === 0 ? (
-          <EmptyState title="No shared expenses yet" description={`Expenses you split with ${name} will appear here.`} />
+          <EmptyState
+            title="No shared expenses yet"
+            description={`Expenses you split with ${name} will appear here.`}
+          />
         ) : (
           <ul className="flex flex-col gap-2">
             {sharedExpenses.map((expense) => (
-              <li key={expense.id} className="flex items-center justify-between gap-4 rounded-md border border-border px-4 py-3 text-sm">
+              <li
+                key={expense.id}
+                className="flex items-center justify-between gap-4 rounded-md border border-border px-4 py-3 text-sm"
+              >
                 <div className="flex flex-col">
-                  <a href={withBase(`/expenses/${expense.id}`)} className="underline underline-offset-2">
+                  <a
+                    href={withBase(`/expenses/${expense.id}`)}
+                    className="underline underline-offset-2"
+                  >
                     {expense.description}
                   </a>
-                  <span className="text-muted-foreground">{parseCalendarDate(expense.date).toLocaleDateString()}</span>
+                  <span className="text-muted-foreground">
+                    {parseCalendarDate(expense.date).toLocaleDateString()}
+                  </span>
                 </div>
                 <span>
-                  {ready ? `${displayCurrency} ${convert(expense.amount, expense.currency).toFixed(2)}` : <Skeleton className="h-4 w-16" />}
+                  {ready ? (
+                    `${displayCurrency} ${convert(expense.amount, expense.currency).toFixed(2)}`
+                  ) : (
+                    <Skeleton className="h-4 w-16" />
+                  )}
                 </span>
               </li>
             ))}

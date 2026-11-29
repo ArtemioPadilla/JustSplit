@@ -13,7 +13,9 @@ const valid = {
 function messages(values: unknown): Record<string, string> {
   const result = EventFormValuesSchema.safeParse(values);
   if (result.success) return {};
-  return Object.fromEntries(result.error.issues.map((issue) => [String(issue.path[0]), issue.message]));
+  return Object.fromEntries(
+    result.error.issues.map((issue) => [String(issue.path[0]), issue.message]),
+  );
 }
 
 describe('EventFormValuesSchema (plan B11b, Spec-DD)', () => {
@@ -27,13 +29,25 @@ describe('EventFormValuesSchema (plan B11b, Spec-DD)', () => {
   });
 
   it('requires a real start date, reported on the start field', () => {
-    expect(messages({ ...valid, startDate: '' })).toHaveProperty('startDate', 'Choose a start date.');
-    expect(messages({ ...valid, startDate: '2026-02-31' })).toHaveProperty('startDate', 'Choose a start date.');
+    expect(messages({ ...valid, startDate: '' })).toHaveProperty(
+      'startDate',
+      'Choose a start date.',
+    );
+    expect(messages({ ...valid, startDate: '2026-02-31' })).toHaveProperty(
+      'startDate',
+      'Choose a start date.',
+    );
   });
 
   it('reports an end before the start on the end field, and a garbage end likewise', () => {
-    expect(messages({ ...valid, endDate: '2026-05-01' })).toHaveProperty('endDate', 'The end date can’t be before the start date.');
-    expect(messages({ ...valid, endDate: 'soon' })).toHaveProperty('endDate', 'Enter the end date as a real date, or leave it empty.');
+    expect(messages({ ...valid, endDate: '2026-05-01' })).toHaveProperty(
+      'endDate',
+      'The end date can’t be before the start date.',
+    );
+    expect(messages({ ...valid, endDate: 'soon' })).toHaveProperty(
+      'endDate',
+      'Enter the end date as a real date, or leave it empty.',
+    );
   });
 
   it('accepts an empty end date and an end on the start day', () => {
@@ -42,7 +56,13 @@ describe('EventFormValuesSchema (plan B11b, Spec-DD)', () => {
   });
 
   it('requires a currency and at least one participant', () => {
-    expect(messages({ ...valid, preferredCurrency: '' })).toHaveProperty('preferredCurrency', 'Choose a currency.');
-    expect(messages({ ...valid, memberIds: [] })).toHaveProperty('memberIds', 'An event needs at least one participant.');
+    expect(messages({ ...valid, preferredCurrency: '' })).toHaveProperty(
+      'preferredCurrency',
+      'Choose a currency.',
+    );
+    expect(messages({ ...valid, memberIds: [] })).toHaveProperty(
+      'memberIds',
+      'An event needs at least one participant.',
+    );
   });
 });

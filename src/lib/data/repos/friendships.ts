@@ -1,5 +1,10 @@
 import type { QueryFilter } from '@cyber-eco/types';
-import { CreateFriendshipInputSchema, FriendshipSchema, type CreateFriendshipInput, type Friendship } from '@/schemas/friendship';
+import {
+  CreateFriendshipInputSchema,
+  FriendshipSchema,
+  type CreateFriendshipInput,
+  type Friendship,
+} from '@/schemas/friendship';
 import { assertOnline, requireStorageAdapter } from '../require-adapter';
 
 /** `friendships` repo (plan B5a). */
@@ -67,7 +72,9 @@ export async function remove(id: string): Promise<void> {
  */
 export class FriendshipAlreadyExistsError extends Error {
   constructor() {
-    super('repos.friendships.request: a friendship or request already exists between these two users');
+    super(
+      'repos.friendships.request: a friendship or request already exists between these two users',
+    );
     this.name = 'FriendshipAlreadyExistsError';
   }
 }

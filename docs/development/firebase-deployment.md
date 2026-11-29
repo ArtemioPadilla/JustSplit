@@ -35,6 +35,7 @@ npm run deploy
 ```
 
 This command:
+
 1. Builds your Next.js application with static export
 2. Deploys your application to Firebase Hosting
 3. Deploys your Firestore rules
@@ -62,22 +63,22 @@ name: Firebase Deploy
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   build_and_deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v2
-      
+
       - name: Set up Node.js
         uses: actions/setup-node@v2
         with:
           node-version: '18'
-          
+
       - name: Install dependencies
         run: npm ci
-        
+
       - name: Build
         run: npm run build:firebase
         env:
@@ -87,7 +88,7 @@ jobs:
           NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
           NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
           NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
-        
+
       - name: Deploy to Firebase
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
@@ -117,6 +118,7 @@ jobs:
 ### Accessing Deployed Application
 
 After successful deployment, your application will be accessible at:
+
 - `https://justsplit-eef51.web.app/`
 - `https://justsplit-eef51.firebaseapp.com/`
 

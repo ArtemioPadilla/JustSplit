@@ -38,5 +38,5 @@ rejected.
 
 ---
 
-*Numbering: sequential. Increment by 1 from the highest existing ADR number.
-Conflicts on merge are rare for a solo dev and easily resolved by renumbering.*
+_Numbering: sequential. Increment by 1 from the highest existing ADR number.
+Conflicts on merge are rare for a solo dev and easily resolved by renumbering._

@@ -10,7 +10,12 @@ import { z } from 'zod';
  * whitespace or casing.
  */
 export const AddFriendFormValuesSchema = z.object({
-  email: z.string().trim().toLowerCase().min(1, 'Email is required.').email('Enter a valid email address.'),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1, 'Email is required.')
+    .email('Enter a valid email address.'),
 });
 
 export type AddFriendFormValues = z.infer<typeof AddFriendFormValuesSchema>;

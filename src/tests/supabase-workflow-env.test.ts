@@ -21,9 +21,13 @@ interface Workflow {
 }
 
 const DIR = resolve(__dirname, '../../.github/workflows');
-const load = (f: string) => ({ text: readFileSync(resolve(DIR, f), 'utf8'), wf: parse(readFileSync(resolve(DIR, f), 'utf8')) as Workflow });
+const load = (f: string) => ({
+  text: readFileSync(resolve(DIR, f), 'utf8'),
+  wf: parse(readFileSync(resolve(DIR, f), 'utf8')) as Workflow,
+});
 const steps = (wf: Workflow) => Object.values(wf.jobs).flatMap((j) => j.steps ?? []);
-const buildSteps = (wf: Workflow) => steps(wf).filter((s) => /\bnpm run (build|check)\b/.test(s.run ?? ''));
+const buildSteps = (wf: Workflow) =>
+  steps(wf).filter((s) => /\bnpm run (build|check)\b/.test(s.run ?? ''));
 
 describe('deploy.yml (plan B2a, B20a)', () => {
   const { wf } = load('deploy.yml');
@@ -69,7 +73,12 @@ describe('ci.yml live smoke (plan A7)', () => {
     const live = runs('npm run test:live');
     expect(live).toBeGreaterThan(-1);
     expect(runs('npm run db:start')).toBeGreaterThan(-1);
-    for (const earlier of ['npm run db:start', 'npm run db:migrate', 'npm run test:rls', 'npm run test:contract:live']) {
+    for (const earlier of [
+      'npm run db:start',
+      'npm run db:migrate',
+      'npm run test:rls',
+      'npm run test:contract:live',
+    ]) {
       expect(runs(earlier), earlier).toBeLessThan(live);
     }
   });
@@ -87,7 +96,9 @@ describe('ci.yml live smoke (plan A7)', () => {
     // The only secret in the build and RLS jobs is the package-registry token used by
     // `npm ci`. The Cloudflare credentials appear only on the `deploy` job (plan B20a).
     const { build, rls: rlsJob } = wf.jobs as unknown as Record<string, unknown>;
-    const secrets = [...JSON.stringify([build, rlsJob]).matchAll(/secrets\.([A-Z_]+)/g)].map((m) => m[1]);
+    const secrets = [...JSON.stringify([build, rlsJob]).matchAll(/secrets\.([A-Z_]+)/g)].map(
+      (m) => m[1],
+    );
     expect(new Set(secrets)).toEqual(new Set(['GH_PACKAGES_TOKEN']));
   });
 
@@ -99,7 +110,9 @@ describe('ci.yml live smoke (plan A7)', () => {
   });
 
   it('is its own npm script and is never part of `npm run check`', () => {
-    const pkg = JSON.parse(readFileSync(resolve(__dirname, '../../package.json'), 'utf8')) as { scripts: Record<string, string> };
+    const pkg = JSON.parse(readFileSync(resolve(__dirname, '../../package.json'), 'utf8')) as {
+      scripts: Record<string, string>;
+    };
     expect(pkg.scripts['test:live']).toBe('node scripts/live-smoke.mjs');
     expect(pkg.scripts.check).not.toMatch(/test:live|live-smoke/);
   });

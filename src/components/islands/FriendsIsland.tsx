@@ -41,7 +41,9 @@ function byId(rows: PersonRow[] | undefined): Record<string, PersonRow> {
 export default function FriendsIsland() {
   return (
     <PageContainer>
-      <h1 className="mb-6 font-display text-2xl font-semibold tracking-tight text-foreground">Friends</h1>
+      <h1 className="mb-6 font-display text-2xl font-semibold tracking-tight text-foreground">
+        Friends
+      </h1>
       <ErrorBoundary name="FriendsIsland">
         <AuthIsland>
           <AuthGate>
@@ -123,7 +125,15 @@ function FriendsContent() {
             {partitioned.received.map((f) => {
               const id = otherUser(f, uid);
               if (!id) return null;
-              return <ReceivedRequestRow key={f.id} friendship={f} person={people[id]} otherId={id} write={write} />;
+              return (
+                <ReceivedRequestRow
+                  key={f.id}
+                  friendship={f}
+                  person={people[id]}
+                  otherId={id}
+                  write={write}
+                />
+              );
             })}
           </ul>
         </section>
@@ -134,13 +144,24 @@ function FriendsContent() {
           Friends ({partitioned.accepted.length})
         </h2>
         {partitioned.accepted.length === 0 ? (
-          <EmptyState title="No friends yet" description="Add a friend by email above to get started." />
+          <EmptyState
+            title="No friends yet"
+            description="Add a friend by email above to get started."
+          />
         ) : (
           <ul className="flex flex-col gap-3">
             {partitioned.accepted.map((f) => {
               const id = otherUser(f, uid);
               if (!id) return null;
-              return <FriendRow key={f.id} friendship={f} person={people[id]} otherId={id} write={write} />;
+              return (
+                <FriendRow
+                  key={f.id}
+                  friendship={f}
+                  person={people[id]}
+                  otherId={id}
+                  write={write}
+                />
+              );
             })}
           </ul>
         )}
@@ -155,7 +176,15 @@ function FriendsContent() {
             {partitioned.sent.map((f) => {
               const id = otherUser(f, uid);
               if (!id) return null;
-              return <SentRequestRow key={f.id} friendship={f} person={people[id]} otherId={id} write={write} />;
+              return (
+                <SentRequestRow
+                  key={f.id}
+                  friendship={f}
+                  person={people[id]}
+                  otherId={id}
+                  write={write}
+                />
+              );
             })}
           </ul>
         </section>
@@ -170,7 +199,15 @@ function FriendsContent() {
             {partitioned.declined.map((f) => {
               const id = otherUser(f, uid);
               if (!id) return null;
-              return <DeclinedRequestRow key={f.id} friendship={f} person={people[id]} otherId={id} write={write} />;
+              return (
+                <DeclinedRequestRow
+                  key={f.id}
+                  friendship={f}
+                  person={people[id]}
+                  otherId={id}
+                  write={write}
+                />
+              );
             })}
           </ul>
         </section>
@@ -183,7 +220,13 @@ function PersonBadge({ person }: { person: PersonRow | undefined }) {
   const name = person?.name ?? 'Unknown';
   return (
     <div className="flex items-center gap-3">
-      <UserAvatar src={person?.avatarUrl} name={name} alt="" className="h-9 w-9" fallbackClassName="text-xs" />
+      <UserAvatar
+        src={person?.avatarUrl}
+        name={name}
+        alt=""
+        className="h-9 w-9"
+        fallbackClassName="text-xs"
+      />
       <span className="font-medium text-foreground">{name}</span>
     </div>
   );
@@ -247,7 +290,11 @@ function FriendRow({ friendship, person, otherId, write }: RowProps) {
   const name = person?.name ?? 'Unknown';
   return (
     <li className="flex items-center justify-between gap-4 rounded-md border border-border px-4 py-3">
-      <a href={withBase(`/friends/${otherId}`)} className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring" aria-label={name}>
+      <a
+        href={withBase(`/friends/${otherId}`)}
+        className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring"
+        aria-label={name}
+      >
         <PersonBadge person={person ?? { id: otherId, name: null, avatarUrl: null }} />
       </a>
       <RemoveFriendDialog friendshipId={friendship.id} name={name} write={write} />

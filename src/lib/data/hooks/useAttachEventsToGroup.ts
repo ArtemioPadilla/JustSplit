@@ -10,7 +10,8 @@ export interface AttachEventsToGroupVars {
 export function useAttachEventsToGroup() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ groupId, eventIds }: AttachEventsToGroupVars) => groupsRepo.attachEvents(groupId, eventIds),
+    mutationFn: ({ groupId, eventIds }: AttachEventsToGroupVars) =>
+      groupsRepo.attachEvents(groupId, eventIds),
     onSuccess: (_data, { groupId }) => {
       void queryClient.invalidateQueries({ queryKey: ['events'] });
       void queryClient.invalidateQueries({ queryKey: ['groups', groupId] });

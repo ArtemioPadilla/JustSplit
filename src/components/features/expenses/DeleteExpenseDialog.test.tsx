@@ -6,7 +6,14 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DeleteExpenseDialog } from './DeleteExpenseDialog';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 /**
  * Plan B9: the expense detail island's delete-with-confirm — a Base UI
@@ -24,7 +31,10 @@ import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLi
 const { remove } = vi.hoisted(() => ({ remove: vi.fn() }));
 vi.mock('@/lib/data/repos/expenses', () => ({ remove }));
 
-const { notifySuccess, notifyError } = vi.hoisted(() => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
+const { notifySuccess, notifyError } = vi.hoisted(() => ({
+  notifySuccess: vi.fn(),
+  notifyError: vi.fn(),
+}));
 vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 
 function renderDialog() {
@@ -55,7 +65,10 @@ describe('DeleteExpenseDialog', () => {
     remove.mockResolvedValue(undefined);
     const assign = vi.fn();
     const realLocation = window.location;
-    Object.defineProperty(window, 'location', { configurable: true, value: { ...realLocation, assign } });
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...realLocation, assign },
+    });
 
     const user = userEvent.setup();
     renderDialog();
@@ -65,7 +78,10 @@ describe('DeleteExpenseDialog', () => {
     await waitFor(() => expect(remove).toHaveBeenCalledWith('e1'));
     // Plan B17b amendment (cross-navigation toasts): notify-then-navigate
     // is a full page load in this static MPA — afterNavigation queues it.
-    expect(notifySuccess).toHaveBeenCalledWith('Expense deleted', expect.objectContaining({ afterNavigation: true }));
+    expect(notifySuccess).toHaveBeenCalledWith(
+      'Expense deleted',
+      expect.objectContaining({ afterNavigation: true }),
+    );
     expect(assign).toHaveBeenCalledWith('/expenses/list');
 
     Object.defineProperty(window, 'location', { configurable: true, value: realLocation });
@@ -111,7 +127,10 @@ describe('DeleteExpenseDialog — offline (plan B19c)', () => {
     remove.mockResolvedValue(undefined);
     const assign = vi.fn();
     const realLocation = window.location;
-    Object.defineProperty(window, 'location', { configurable: true, value: { ...realLocation, assign } });
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...realLocation, assign },
+    });
     const user = userEvent.setup();
     renderDialog();
     await user.click(screen.getByRole('button', { name: /delete expense/i }));

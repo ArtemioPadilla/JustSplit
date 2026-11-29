@@ -38,7 +38,11 @@ export interface AuthGateProps {
  *   throws "No QueryClient set" (no island mounted one; their unit tests mock
  *   the hooks, which hid it). Layout islands still never mount it.
  */
-export default function AuthGate({ allow = ['user'], fallback = null, children }: AuthGateProps): React.ReactNode {
+export default function AuthGate({
+  allow = ['user'],
+  fallback = null,
+  children,
+}: AuthGateProps): React.ReactNode {
   const user = useStore($user);
   const profile = useStore($profile);
   const authReady = useStore($authReady);

@@ -26,7 +26,8 @@ export function parseMigrationColumns(sql: string): Record<string, string[]> {
     const columns: string[] = [];
     for (const rawLine of body.split('\n')) {
       const line = rawLine.trim().replace(/,$/, '');
-      if (!line || line.startsWith('--') || /^constraint\b/i.test(line) || /^check\b/i.test(line)) continue;
+      if (!line || line.startsWith('--') || /^constraint\b/i.test(line) || /^check\b/i.test(line))
+        continue;
       const columnMatch = line.match(/^"?([a-zA-Z_][a-zA-Z0-9_]*)"?\s+/);
       if (columnMatch) columns.push(columnMatch[1]!);
     }
@@ -58,12 +59,16 @@ function upSection(sql: string): string {
  */
 export function readMigrationColumns(): Record<string, string[]> {
   const tables: Record<string, string[]> = {};
-  for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort()) {
+  for (const file of readdirSync(MIGRATIONS_DIR)
+    .filter((f) => f.endsWith('.sql'))
+    .sort()) {
     const sql = upSection(readFileSync(resolve(MIGRATIONS_DIR, file), 'utf-8'));
     for (const [table, columns] of Object.entries(parseMigrationColumns(sql))) {
       if (!SERVER_ONLY_TABLES.includes(table)) tables[table] = columns;
     }
-    for (const m of sql.matchAll(/alter table public\.(\w+)\s+add column (?:if not exists )?"?([a-zA-Z_][a-zA-Z0-9_]*)"?/g)) {
+    for (const m of sql.matchAll(
+      /alter table public\.(\w+)\s+add column (?:if not exists )?"?([a-zA-Z_][a-zA-Z0-9_]*)"?/g,
+    )) {
       const [, table, column] = m;
       if (tables[table!] && !tables[table!]!.includes(column!)) tables[table!]!.push(column!);
     }

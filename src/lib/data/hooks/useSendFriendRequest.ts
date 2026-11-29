@@ -9,7 +9,8 @@ export interface SendFriendRequestVars {
   email: string;
 }
 
-export type SendFriendRequestResult = { kind: 'sent'; friendship: Friendship; name: string | null } | { kind: 'unregistered' };
+export type SendFriendRequestResult =
+  { kind: 'sent'; friendship: Friendship; name: string | null } | { kind: 'unregistered' };
 
 /**
  * The `/friends` add-by-email flow (plan B13, ADR 0006). Exact-email lookup

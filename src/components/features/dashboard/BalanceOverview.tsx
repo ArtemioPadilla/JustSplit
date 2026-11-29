@@ -15,7 +15,12 @@ export interface BalanceOverviewProps {
  */
 export function BalanceOverview({ balances, currency }: BalanceOverviewProps) {
   if (balances.length === 0) {
-    return <EmptyState title="All settled up" description="You have no outstanding balances with anyone." />;
+    return (
+      <EmptyState
+        title="All settled up"
+        description="You have no outstanding balances with anyone."
+      />
+    );
   }
 
   const maxAbsBalance = Math.max(...balances.map((b) => Math.abs(b.balance)));
@@ -25,7 +30,13 @@ export function BalanceOverview({ balances, currency }: BalanceOverviewProps) {
       <h2 className="text-base font-semibold text-foreground">Balance overview</h2>
       <div className="divide-y divide-border">
         {balances.map((b) => (
-          <BalanceLine key={b.userId} name={b.name} balance={b.balance} maxAbsBalance={maxAbsBalance} currency={currency} />
+          <BalanceLine
+            key={b.userId}
+            name={b.name}
+            balance={b.balance}
+            maxAbsBalance={maxAbsBalance}
+            currency={currency}
+          />
         ))}
       </div>
     </div>

@@ -13,7 +13,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { ROLE_LABELS, displayedRole, isLastAdmin, withAddedMembers, withRemovedMember } from '@/domain/groups';
+import {
+  ROLE_LABELS,
+  displayedRole,
+  isLastAdmin,
+  withAddedMembers,
+  withRemovedMember,
+} from '@/domain/groups';
 import { useUpdateGroup } from '@/lib/data/hooks/useUpdateGroup';
 import { refuseIfOffline, writeErrorMessage } from '@/lib/offline-write';
 import { GroupConflictError, GroupNotFoundError } from '@/lib/data/repos/groups';
@@ -44,14 +50,22 @@ export interface MembersSectionProps {
  * express. Removing a member no longer needs a preflight (ADR 0013): rows that
  * still name them stay readable and editable, so nothing is locked.
  */
-export function MembersSection({ group, names, uid, friendCandidates, write: pageWrite }: MembersSectionProps) {
+export function MembersSection({
+  group,
+  names,
+  uid,
+  friendCandidates,
+  write: pageWrite,
+}: MembersSectionProps) {
   const isAdmin = group.adminIds.includes(uid);
   const { write, owned } = useSharedWrite(pageWrite);
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-sm font-medium text-muted-foreground">Members ({group.members.length})</h2>
+        <h2 className="text-sm font-medium text-muted-foreground">
+          Members ({group.members.length})
+        </h2>
         {isAdmin && <AddMembersDialog group={group} candidates={friendCandidates} write={write} />}
       </div>
       {owned && isAdmin && <OfflineWriteNotice write={write} />}
@@ -60,17 +74,31 @@ export function MembersSection({ group, names, uid, friendCandidates, write: pag
           const name = names[member.userId] ?? member.displayName;
           const lastAdmin = isLastAdmin(member.userId, group.adminIds);
           return (
-            <li key={member.userId} className="flex flex-col gap-1 rounded-md border border-border px-4 py-3 text-sm">
+            <li
+              key={member.userId}
+              className="flex flex-col gap-1 rounded-md border border-border px-4 py-3 text-sm"
+            >
               <div className="flex items-center justify-between gap-4">
                 <span className="flex items-center gap-2 font-medium text-foreground">
                   {name}
                   {/* From admin_ids and created_by, never the stored members[].role that any member can edit (plan B19c, ADR 0015). */}
-                  <Badge variant="outline">{ROLE_LABELS[displayedRole(group, member.userId)]}</Badge>
+                  <Badge variant="outline">
+                    {ROLE_LABELS[displayedRole(group, member.userId)]}
+                  </Badge>
                 </span>
-                {isAdmin && !lastAdmin && <RemoveMemberDialog group={group} memberId={member.userId} name={name} write={write} />}
+                {isAdmin && !lastAdmin && (
+                  <RemoveMemberDialog
+                    group={group}
+                    memberId={member.userId}
+                    name={name}
+                    write={write}
+                  />
+                )}
               </div>
               {isAdmin && lastAdmin && (
-                <p className="text-xs text-muted-foreground">{name} is the last admin and can&apos;t be removed.</p>
+                <p className="text-xs text-muted-foreground">
+                  {name} is the last admin and can&apos;t be removed.
+                </p>
               )}
             </li>
           );
@@ -93,7 +121,8 @@ interface RemoveMemberDialogProps {
  * message (plan B21f): the member list is rewritten whole, so saving over someone else's change would undo it.
  */
 function groupWriteErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof GroupConflictError) return 'This group changed since you opened it. Reload the page to see the latest members, then try again.';
+  if (error instanceof GroupConflictError)
+    return 'This group changed since you opened it. Reload the page to see the latest members, then try again.';
   if (error instanceof GroupNotFoundError) return 'This group no longer exists.';
   return writeErrorMessage(error, fallback);
 }
@@ -109,7 +138,11 @@ function RemoveMemberDialog({ group, memberId, name, write }: RemoveMemberDialog
     if (refuseIfOffline()) return;
     const patch = withRemovedMember(group, memberId);
     try {
-      await updateGroup.mutateAsync({ id: group.id, patch: patch as Partial<ExpenseGroup>, ...(group.updatedAt ? { expectedUpdatedAt: group.updatedAt } : {}) });
+      await updateGroup.mutateAsync({
+        id: group.id,
+        patch: patch as Partial<ExpenseGroup>,
+        ...(group.updatedAt ? { expectedUpdatedAt: group.updatedAt } : {}),
+      });
       notifySuccess('Member removed');
       setOpen(false);
     } catch (error) {
@@ -125,7 +158,11 @@ function RemoveMemberDialog({ group, memberId, name, write }: RemoveMemberDialog
         setOpen(next);
       }}
     >
-      <DialogTrigger aria-label={`Remove ${name}`} className={cn(buttonVariants({ variant: 'outline' }))} {...write.blocked}>
+      <DialogTrigger
+        aria-label={`Remove ${name}`}
+        className={cn(buttonVariants({ variant: 'outline' }))}
+        {...write.blocked}
+      >
         Remove
       </DialogTrigger>
       <DialogContent>
@@ -168,15 +205,28 @@ function AddMembersDialog({ group, candidates, write }: AddMembersDialogProps) {
   const inDialog = useCanWrite();
 
   function toggle(id: string, checked: boolean) {
-    setSelectedIds((prev) => (checked ? [...prev, id] : prev.filter((existing) => existing !== id)));
+    setSelectedIds((prev) =>
+      checked ? [...prev, id] : prev.filter((existing) => existing !== id),
+    );
   }
 
   async function handleConfirm() {
     if (refuseIfOffline()) return;
-    const invitees = candidates.filter((c) => selectedIds.includes(c.id)).map((c) => ({ userId: c.id, displayName: c.name }));
-    const patch = withAddedMembers(group, invitees, group.adminIds[0] ?? group.createdBy, new Date().toISOString());
+    const invitees = candidates
+      .filter((c) => selectedIds.includes(c.id))
+      .map((c) => ({ userId: c.id, displayName: c.name }));
+    const patch = withAddedMembers(
+      group,
+      invitees,
+      group.adminIds[0] ?? group.createdBy,
+      new Date().toISOString(),
+    );
     try {
-      await updateGroup.mutateAsync({ id: group.id, patch: patch as Partial<ExpenseGroup>, ...(group.updatedAt ? { expectedUpdatedAt: group.updatedAt } : {}) });
+      await updateGroup.mutateAsync({
+        id: group.id,
+        patch: patch as Partial<ExpenseGroup>,
+        ...(group.updatedAt ? { expectedUpdatedAt: group.updatedAt } : {}),
+      });
       notifySuccess('Members added');
       setOpen(false);
       setSelectedIds([]);
@@ -199,14 +249,19 @@ function AddMembersDialog({ group, candidates, write }: AddMembersDialogProps) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add members</DialogTitle>
-          <DialogDescription>Members are picked from your accepted friends who aren&apos;t already in this group.</DialogDescription>
+          <DialogDescription>
+            Members are picked from your accepted friends who aren&apos;t already in this group.
+          </DialogDescription>
         </DialogHeader>
         {candidates.length === 0 ? (
           <p className="text-sm text-muted-foreground">No accepted friends left to add.</p>
         ) : (
           <fieldset className="flex flex-col gap-2">
             {candidates.map((candidate) => (
-              <label key={candidate.id} className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+              <label
+                key={candidate.id}
+                className="flex cursor-pointer items-center gap-2 text-sm text-foreground"
+              >
                 <Checkbox
                   checked={selectedIds.includes(candidate.id)}
                   onCheckedChange={(checked) => toggle(candidate.id, checked === true)}

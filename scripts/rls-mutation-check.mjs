@@ -24,9 +24,18 @@ if (!/@(127\.0\.0\.1|localhost):/.test(DB)) {
 
 const dir = 'src/tests/rls/';
 const FILES = {
-  expense_groups: [`${dir}expense-groups.test.ts`, `${dir}fk-lifecycle.test.ts`, `${dir}member-roles.test.ts`, `${dir}admin-labels.test.ts`],
+  expense_groups: [
+    `${dir}expense-groups.test.ts`,
+    `${dir}fk-lifecycle.test.ts`,
+    `${dir}member-roles.test.ts`,
+    `${dir}admin-labels.test.ts`,
+  ],
   expenses: [`${dir}expenses.test.ts`, `${dir}visibility.test.ts`, `${dir}membership-edit.test.ts`],
-  settlements: [`${dir}settlements.test.ts`, `${dir}settlements-event-counterparty.test.ts`, `${dir}visibility.test.ts`],
+  settlements: [
+    `${dir}settlements.test.ts`,
+    `${dir}settlements-event-counterparty.test.ts`,
+    `${dir}visibility.test.ts`,
+  ],
   events: [`${dir}events.test.ts`, `${dir}membership-edit.test.ts`, `${dir}fk-lifecycle.test.ts`],
   friendships: [`${dir}friendships.test.ts`],
   profiles: [`${dir}profiles.test.ts`],
@@ -36,7 +45,9 @@ const FILES = {
 };
 
 const psql = (sql) =>
-  execFileSync('psql', [DB, '-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' });
+  execFileSync('psql', [DB, '-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c', sql], {
+    encoding: 'utf8',
+  });
 /** Runs a query and returns its rows as objects (one json_agg round trip). */
 const rows = (sql) => JSON.parse(psql(`select coalesce(json_agg(r), '[]') from (${sql}) r`).trim());
 const q = (id) => `"${id.replaceAll('"', '""')}"`;
@@ -75,10 +86,18 @@ const triggers = rows(`
 // B2d: the membership helpers. Each is replaced by `select false` (same
 // signature and attributes, restored from pg_get_functiondef afterwards), so a
 // policy that stops honouring group/event membership goes red.
-const HELPERS = ['is_group_member(text)', 'is_event_member(text)', 'can_see_shared_row(text[], text, text)', 'can_see_expense(text)'];
+const HELPERS = [
+  'is_group_member(text)',
+  'is_event_member(text)',
+  'can_see_shared_row(text[], text, text)',
+  'can_see_expense(text)',
+];
 const helperMutations = HELPERS.map((signature) => {
   const original = psql(`select pg_get_functiondef('public.${signature}'::regprocedure)`).trim();
-  const neutered = original.replace(/AS \$function\$[\s\S]*\$function\$/, 'AS $function$ select false $function$');
+  const neutered = original.replace(
+    /AS \$function\$[\s\S]*\$function\$/,
+    'AS $function$ select false $function$',
+  );
   const table = signature.startsWith('can_see_expense') ? 'objects' : 'expenses';
   return {
     label: `function public.${signature} -> select false`,
@@ -109,8 +128,11 @@ const roleConstraint = rows(`
   select conname as name, pg_get_constraintdef(oid) as def
     from pg_constraint
    where conrelid = 'public.expense_groups'::regclass and contype = 'c' and conname = 'expense_groups_member_roles_valid'`)[0];
-if (!roleConstraint) throw new Error('expense_groups_member_roles_valid is missing: apply migration 016 first');
-const roleHelper = psql(`select pg_get_functiondef('public.group_members_roles_valid(jsonb)'::regprocedure)`).trim();
+if (!roleConstraint)
+  throw new Error('expense_groups_member_roles_valid is missing: apply migration 016 first');
+const roleHelper = psql(
+  `select pg_get_functiondef('public.group_members_roles_valid(jsonb)'::regprocedure)`,
+).trim();
 const roleMutations = [
   {
     label: `constraint expense_groups.${roleConstraint.name} dropped`,
@@ -123,7 +145,10 @@ const roleMutations = [
     label: 'function public.group_members_roles_valid(jsonb) -> select true',
     table: 'expense_groups',
     files: [`${dir}member-roles.test.ts`],
-    drop: roleHelper.replace(/AS \$function\$[\s\S]*\$function\$/, 'AS $function$ select true $function$'),
+    drop: roleHelper.replace(
+      /AS \$function\$[\s\S]*\$function\$/,
+      'AS $function$ select true $function$',
+    ),
     restore: roleHelper,
   },
 ];
@@ -134,8 +159,11 @@ const labelConstraint = rows(`
   select conname as name, pg_get_constraintdef(oid) as def
     from pg_constraint
    where conrelid = 'public.expense_groups'::regclass and contype = 'c' and conname = 'expense_groups_admin_labels_consistent'`)[0];
-if (!labelConstraint) throw new Error('expense_groups_admin_labels_consistent is missing: apply migration 017 first');
-const labelHelper = psql(`select pg_get_functiondef('public.group_admin_labels_consistent(jsonb, text[])'::regprocedure)`).trim();
+if (!labelConstraint)
+  throw new Error('expense_groups_admin_labels_consistent is missing: apply migration 017 first');
+const labelHelper = psql(
+  `select pg_get_functiondef('public.group_admin_labels_consistent(jsonb, text[])'::regprocedure)`,
+).trim();
 const labelMutations = [
   {
     label: `constraint expense_groups.${labelConstraint.name} dropped`,
@@ -148,7 +176,10 @@ const labelMutations = [
     label: 'function public.group_admin_labels_consistent(jsonb, text[]) -> select true',
     table: 'expense_groups',
     files: [`${dir}admin-labels.test.ts`],
-    drop: labelHelper.replace(/AS \$function\$[\s\S]*\$function\$/, 'AS $function$ select true $function$'),
+    drop: labelHelper.replace(
+      /AS \$function\$[\s\S]*\$function\$/,
+      'AS $function$ select true $function$',
+    ),
     restore: labelHelper,
   },
 ];
@@ -170,9 +201,12 @@ const attemptsMutations = [
 ];
 
 // B2d review: clause-level mutations (the whole policy/trigger still exists).
-const settlementInsert = rows(`select with_check as check from pg_policies where policyname = 'settlements_insert'`)[0].check;
+const settlementInsert = rows(
+  `select with_check as check from pg_policies where policyname = 'settlements_insert'`,
+)[0].check;
 const EVENT_CLAUSE = '((event_id IS NULL) OR is_event_member(event_id))';
-if (!settlementInsert.includes(EVENT_CLAUSE)) throw new Error('settlements_insert has no event_id clause to mutate');
+if (!settlementInsert.includes(EVENT_CLAUSE))
+  throw new Error('settlements_insert has no event_id clause to mutate');
 const clauseMutations = [
   {
     label: 'policy settlements_insert without its event_id membership clause',
@@ -185,7 +219,8 @@ const clauseMutations = [
 // B14a (migration 015): the event branch of settlements_insert, removed and widened.
 const EVENT_BRANCH_START = '((group_id IS NULL) AND (event_id IS NOT NULL) AND ';
 const branchStart = settlementInsert.indexOf(EVENT_BRANCH_START);
-if (branchStart < 0) throw new Error('settlements_insert has no event branch to mutate (migration 015)');
+if (branchStart < 0)
+  throw new Error('settlements_insert has no event branch to mutate (migration 015)');
 let depth = 0;
 let branchEnd = branchStart;
 for (; branchEnd < settlementInsert.length; branchEnd += 1) {
@@ -193,7 +228,8 @@ for (; branchEnd < settlementInsert.length; branchEnd += 1) {
   else if (settlementInsert[branchEnd] === ')' && (depth -= 1) === 0) break;
 }
 const EVENT_MEMBER_CHECK = 'm.uid = ANY (ev.member_ids)';
-if (!settlementInsert.includes(EVENT_MEMBER_CHECK)) throw new Error('settlements_insert event branch has no co-member check to mutate');
+if (!settlementInsert.includes(EVENT_MEMBER_CHECK))
+  throw new Error('settlements_insert event branch has no co-member check to mutate');
 clauseMutations.push(
   {
     label: 'policy settlements_insert without its event co-member branch',
@@ -203,7 +239,8 @@ clauseMutations.push(
     restore: `alter policy settlements_insert on public.settlements with check (${settlementInsert})`,
   },
   {
-    label: 'policy settlements_insert event branch accepting a counterparty who is not in the event',
+    label:
+      'policy settlements_insert event branch accepting a counterparty who is not in the event',
     table: 'settlements',
     files: FILES.settlements,
     drop: `alter policy settlements_insert on public.settlements with check (${settlementInsert.replace(EVENT_MEMBER_CHECK, 'true')})`,
@@ -212,7 +249,8 @@ clauseMutations.push(
 );
 for (const fn of ['guard_expenses', 'guard_events']) {
   const original = psql(`select pg_get_functiondef('public.${fn}'::regproc)`).trim();
-  if (!original.includes('pg_trigger_depth() <= 1')) throw new Error(`${fn} has no pg_trigger_depth() check to mutate`);
+  if (!original.includes('pg_trigger_depth() <= 1'))
+    throw new Error(`${fn} has no pg_trigger_depth() check to mutate`);
   for (const [what, replacement] of [
     ['leave check removed', 'false'],
     ['cascade exemption removed (the check also runs for ON DELETE SET NULL)', 'true'],
@@ -228,8 +266,10 @@ for (const fn of ['guard_expenses', 'guard_events']) {
 }
 
 const runFile = (file) =>
-  spawnSync('npx', ['vitest', 'run', '--config', 'vitest.rls.config.ts', file], { stdio: 'ignore', env: process.env })
-    .status;
+  spawnSync('npx', ['vitest', 'run', '--config', 'vitest.rls.config.ts', file], {
+    stdio: 'ignore',
+    env: process.env,
+  }).status;
 const filesOf = (m) => m.files ?? FILES[m.table];
 
 // Baseline: every file must be green unmutated, otherwise a "killed" result
@@ -243,7 +283,16 @@ for (const file of new Set(Object.values(FILES).flat())) {
 console.log('baseline green for every table file.');
 
 const results = [];
-for (const m of [...policies, ...triggers, ...helperMutations, ...fkMutations, ...attemptsMutations, ...roleMutations, ...labelMutations, ...clauseMutations]) {
+for (const m of [
+  ...policies,
+  ...triggers,
+  ...helperMutations,
+  ...fkMutations,
+  ...attemptsMutations,
+  ...roleMutations,
+  ...labelMutations,
+  ...clauseMutations,
+]) {
   const files = filesOf(m);
   if (!files) {
     results.push({ ...m, outcome: 'NO TEST FILE' });

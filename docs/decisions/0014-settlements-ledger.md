@@ -71,9 +71,9 @@ written where the retirement of Firebase and its data is planned (plan B20, spec
   is within 0.01 — strictly below one cent after `round2`, the tolerance the greedy
   suggestion pass has always used (`isSettledUp`).
 - **Event progress** = settled amount ÷ (settled amount + outstanding amount),
-  in the display currency, where *settled amount* = the sum of the scope's
+  in the display currency, where _settled amount_ = the sum of the scope's
   settlements plus the value of any legacy settled expense (what its debtors owed:
-  the non-payer `splits[]`), and *outstanding amount* = the sum of the positive net
+  the non-payer `splits[]`), and _outstanding amount_ = the sum of the positive net
   balances (`settlementProgress`).
 - A scope with nothing owed and nothing settled is **"Nothing to settle"** — not 0%
   and not 100% — and shows no progress bar. 100% ("Settled up") is shown only when
@@ -98,14 +98,14 @@ ledger nets it against the debts wherever they came from.
 
 ### 5. Scopes
 
-| Scope | Expenses | Settlements |
-|---|---|---|
-| Event | `eventId == id` | `eventId == id` (a real column since B2d) |
+| Scope                         | Expenses                                    | Settlements                                                                                             |
+| ----------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Event                         | `eventId == id`                             | `eventId == id` (a real column since B2d)                                                               |
 | Personal / global (dashboard) | rows that name the viewer (`involvingUser`) | rows that name the viewer, **whatever their `eventId` / `groupId`** — it moves money between two people |
-| Friend (`FriendDetailView`) | expenses that name both people | settlements between exactly the two of them, either direction |
+| Friend (`FriendDetailView`)   | expenses that name both people              | settlements between exactly the two of them, either direction                                           |
 
 A settlement made inside an event therefore also counts in the global and friend
-views. That is correct: money moved. A settlement between two *other* people never
+views. That is correct: money moved. A settlement between two _other_ people never
 enters a person's balances with someone else. The group scope is Track D issue D7.
 
 **Suggestions differ by scope (plan B14b).** The event scope shows the debt-simplified
@@ -198,7 +198,7 @@ then count only in the global and friend views).
 
 **Resolved by migration 015 (was an open limitation).** With `group_id` null,
 `settlements_insert` required the counterparty to be an accepted friend of the
-creator even inside an event, while an event *expense* could already name other event
+creator even inside an event, while an event _expense_ could already name other event
 members (B2d). B14's event settle-up suggests payments across the whole event, so it
 would have suggested payments between two non-friend co-members that the payer could
 not record. `db/migrations/20260928000015_settlements_event_counterparty.sql` makes the
@@ -223,15 +223,15 @@ event settlements between non-friend co-members; until then that insert is denie
 
 ## Stakeholder Analysis
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| The payer who records a settlement | Their balance with the payee changes at once and visibly to everyone who can see the row (the two parties, plus the members of the event it names). A mistaken row is corrected by deleting it. | `remove()` lets the creator undo it; the amount is whole cents and the parties are named in the input schema. |
-| The payee | A payer can attest a payment that never happened, lowering what the payee is owed, and the payee **cannot delete** the row (creator-only). Their balance in every view moves. | The row is labelled "Marked as paid by <name>", never "paid"; the payee can record a counter-settlement (the other direction) to restore the balance; the history shows both rows with dates. Not fixed by a policy change: deletion by the other party would let a payee erase real payments. |
-| A third party to a multi-person expense (Carla) | Under the old model another pair's settle-up erased her debt. Now it cannot: her balance changes only by settlements she is a party to. | The ledger nets each person's own debts; tests pin "three-person expense, one pair settles: the third person's debt is intact". |
-| Members of an event | They see every settlement of the event with its amount (ADR 0013), and event progress and balances include them; a settlement made in the event also moves the two parties' global and friend balances. | Disclosed here and in the test names; personal figures still count only rows that name the viewer; RLS decides visibility. |
-| Users with imported Firebase data (none planned) | Imported expenses with `settledAt` would stay settled and excluded. | Legacy `settledAt` handling is tested; an import must not also carry settlements for those expenses (Decision §2). |
-| Non-friend event co-members | Can record a settlement between themselves **only with that event's `event_id`** (migration 015), which is what the event's own suggestions produce; the same pair without an event still needs friendship. Recording one exposes the two parties' payment to every member of the event, as event expenses already do (ADR 0013). | The creator must belong to the event and the counterparty must be in it (or a friend); a stranger, or an event the counterparty is not in, is denied; proven in `settlements-event-counterparty.test.ts` and killed by two mutations. |
-| Future contributors | One module (`domain/ledger.ts`) owns balance maths; a new view must use it and pick its scope from the table above. | The scope table here; consumers listed in the plan's B14a entry; the forbidden-import and data-boundary suites still apply. |
+| Stakeholder                                      | Impact                                                                                                                                                                                                                                                                                                                            | Mitigation                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The payer who records a settlement               | Their balance with the payee changes at once and visibly to everyone who can see the row (the two parties, plus the members of the event it names). A mistaken row is corrected by deleting it.                                                                                                                                   | `remove()` lets the creator undo it; the amount is whole cents and the parties are named in the input schema.                                                                                                                                                                                  |
+| The payee                                        | A payer can attest a payment that never happened, lowering what the payee is owed, and the payee **cannot delete** the row (creator-only). Their balance in every view moves.                                                                                                                                                     | The row is labelled "Marked as paid by <name>", never "paid"; the payee can record a counter-settlement (the other direction) to restore the balance; the history shows both rows with dates. Not fixed by a policy change: deletion by the other party would let a payee erase real payments. |
+| A third party to a multi-person expense (Carla)  | Under the old model another pair's settle-up erased her debt. Now it cannot: her balance changes only by settlements she is a party to.                                                                                                                                                                                           | The ledger nets each person's own debts; tests pin "three-person expense, one pair settles: the third person's debt is intact".                                                                                                                                                                |
+| Members of an event                              | They see every settlement of the event with its amount (ADR 0013), and event progress and balances include them; a settlement made in the event also moves the two parties' global and friend balances.                                                                                                                           | Disclosed here and in the test names; personal figures still count only rows that name the viewer; RLS decides visibility.                                                                                                                                                                     |
+| Users with imported Firebase data (none planned) | Imported expenses with `settledAt` would stay settled and excluded.                                                                                                                                                                                                                                                               | Legacy `settledAt` handling is tested; an import must not also carry settlements for those expenses (Decision §2).                                                                                                                                                                             |
+| Non-friend event co-members                      | Can record a settlement between themselves **only with that event's `event_id`** (migration 015), which is what the event's own suggestions produce; the same pair without an event still needs friendship. Recording one exposes the two parties' payment to every member of the event, as event expenses already do (ADR 0013). | The creator must belong to the event and the counterparty must be in it (or a friend); a stranger, or an event the counterparty is not in, is denied; proven in `settlements-event-counterparty.test.ts` and killed by two mutations.                                                          |
+| Future contributors                              | One module (`domain/ledger.ts`) owns balance maths; a new view must use it and pick its scope from the table above.                                                                                                                                                                                                               | The scope table here; consumers listed in the plan's B14a entry; the forbidden-import and data-boundary suites still apply.                                                                                                                                                                    |
 
 ## Supersedes
 

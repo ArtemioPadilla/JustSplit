@@ -23,10 +23,19 @@ import { readAll, speakFocused, spokenWith, trackAnnouncements } from '@/tests/s
  *  - if the connection drops while it is open, its Save is spoken as disabled with the sentence.
  */
 vi.mock('@/lib/currency/useDisplayConversion', () => ({
-  useDisplayConversion: () => ({ convert: (amount: number) => amount, ready: true, approximate: false, rates: {}, refresh: vi.fn() }),
+  useDisplayConversion: () => ({
+    convert: (amount: number) => amount,
+    ready: true,
+    approximate: false,
+    rates: {},
+    refresh: vi.fn(),
+  }),
 }));
 vi.mock('@/stores/notifications', () => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
-vi.mock('@/lib/data/repos/settlements', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/data/repos/settlements')>()), settle: vi.fn() }));
+vi.mock('@/lib/data/repos/settlements', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/data/repos/settlements')>()),
+  settle: vi.fn(),
+}));
 
 const { RecordPaymentDialog } = await import('./RecordPaymentDialog');
 
@@ -42,7 +51,12 @@ beforeEach(async () => {
     <QueryClientProvider client={new QueryClient()}>
       <main>
         <h1>Settle up</h1>
-        <RecordPaymentDialog suggestion={{ fromUser: 'u1', toUser: 'u2', amount: 30 }} displayCurrency="USD" viewerId="u1" names={{ u1: 'Ana', u2: 'Beto' }} />
+        <RecordPaymentDialog
+          suggestion={{ fromUser: 'u1', toUser: 'u2', amount: 30 }}
+          displayCurrency="USD"
+          viewerId="u1"
+          names={{ u1: 'Ana', u2: 'Beto' }}
+        />
       </main>
     </QueryClientProvider>,
   );
@@ -102,7 +116,9 @@ describe('opening Record payment', () => {
     const { user, dialog } = await open();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Record payment from you to Beto' }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Record payment from you to Beto' }),
+    );
     expect(await speakFocused()).toContain('Record payment from you to Beto');
   });
 
@@ -110,7 +126,9 @@ describe('opening Record payment', () => {
     const { user, dialog } = await open();
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Record payment from you to Beto' }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Record payment from you to Beto' }),
+    );
   });
 });
 

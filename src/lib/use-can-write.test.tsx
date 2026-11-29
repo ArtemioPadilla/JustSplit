@@ -65,7 +65,10 @@ describe('useCanWrite', () => {
   it('a blocked control carries aria-disabled and aria-describedby, never a bare disabled', () => {
     const { result } = renderHook(() => useCanWrite());
     setOnLine(false);
-    expect(result.current.blocked).toEqual({ 'aria-disabled': true, 'aria-describedby': result.current.noticeId });
+    expect(result.current.blocked).toEqual({
+      'aria-disabled': true,
+      'aria-describedby': result.current.noticeId,
+    });
     expect(result.current.blocked).not.toHaveProperty('disabled');
   });
 

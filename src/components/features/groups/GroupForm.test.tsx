@@ -7,7 +7,13 @@ import userEvent from '@testing-library/user-event';
 import type { AuthUser } from '@cyber-eco/types';
 import { $authReady, $profile, $user } from '@/stores/session';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+} from '@/tests/offline-helpers';
 
 /**
  * `GroupForm` (plan B12, risk:high): `/groups/new`'s create form. Members
@@ -33,7 +39,10 @@ const { atom } = await import('nanostores');
 const $preferredCurrency = atom('USD');
 vi.mock('@/stores/preferences', () => ({ $preferredCurrency }));
 
-const { notifySuccess, notifyError } = vi.hoisted(() => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
+const { notifySuccess, notifyError } = vi.hoisted(() => ({
+  notifySuccess: vi.fn(),
+  notifyError: vi.fn(),
+}));
 vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 
 const { useFriends, useProfiles, useCreateGroup } = vi.hoisted(() => ({
@@ -47,11 +56,20 @@ vi.mock('@/lib/data/hooks/useCreateGroup', () => ({ useCreateGroup }));
 
 const { GroupForm } = await import('./GroupForm');
 
-const USER: AuthUser = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
+const USER: AuthUser = {
+  uid: 'u1',
+  email: 'ana@example.com',
+  displayName: 'Ana',
+  photoURL: null,
+  emailVerified: true,
+};
 const NAMES: Record<string, string> = { u2: 'Beto', u3: 'Caro' };
 
 function profilesFor(ids: string[]) {
-  return { data: ids.map((id) => ({ id, name: NAMES[id] ?? id, avatarUrl: null })), isError: false };
+  return {
+    data: ids.map((id) => ({ id, name: NAMES[id] ?? id, avatarUrl: null })),
+    isError: false,
+  };
 }
 
 let createMutateAsync: ReturnType<typeof vi.fn>;
@@ -59,15 +77,33 @@ let location: ReturnType<typeof stubLocationAssign>;
 
 beforeEach(() => {
   $user.set(USER);
-  $profile.set({ id: 'u1', name: 'Ana', apps: ['justsplit'], permissions: [], preferences: { preferredCurrency: 'USD' } });
+  $profile.set({
+    id: 'u1',
+    name: 'Ana',
+    apps: ['justsplit'],
+    permissions: [],
+    preferences: { preferredCurrency: 'USD' },
+  });
   $authReady.set(true);
   $preferredCurrency.set('USD');
   location = stubLocationAssign();
 
   useFriends.mockReturnValue({
     data: [
-      { id: 'f1', users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u1', createdAt: '2026-09-28T00:00:00.000Z' },
-      { id: 'f2', users: ['u1', 'u3'], status: 'pending', requestedBy: 'u1', createdAt: '2026-09-28T00:00:00.000Z' },
+      {
+        id: 'f1',
+        users: ['u1', 'u2'],
+        status: 'accepted',
+        requestedBy: 'u1',
+        createdAt: '2026-09-28T00:00:00.000Z',
+      },
+      {
+        id: 'f2',
+        users: ['u1', 'u3'],
+        status: 'pending',
+        requestedBy: 'u1',
+        createdAt: '2026-09-28T00:00:00.000Z',
+      },
     ],
     isError: false,
     isRetrying: false,
@@ -102,13 +138,17 @@ describe('GroupForm', () => {
     render(<GroupForm />);
     fireEvent.change(screen.getByLabelText(/group name/i), { target: { value: 'x'.repeat(101) } });
     await userEvent.click(screen.getByRole('button', { name: /create group/i }));
-    expect(await screen.findByText('Keep the group name to 100 characters or fewer.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Keep the group name to 100 characters or fewer.'),
+    ).toBeInTheDocument();
     expect(createMutateAsync).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText(/group name/i), { target: { value: 'Roommates' } });
     fireEvent.change(screen.getByLabelText(/description/i), { target: { value: 'y'.repeat(501) } });
     await userEvent.click(screen.getByRole('button', { name: /create group/i }));
-    expect(await screen.findByText('Keep the description to 500 characters or fewer.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Keep the description to 500 characters or fewer.'),
+    ).toBeInTheDocument();
     expect(createMutateAsync).not.toHaveBeenCalled();
   });
 
@@ -125,7 +165,13 @@ describe('GroupForm', () => {
     expect(input.currency).toBe('USD');
     expect(input.members).toEqual([
       { userId: 'u1', displayName: 'Ana', role: 'owner', joinedAt: expect.any(String) },
-      { userId: 'u2', displayName: 'Beto', role: 'member', joinedAt: expect.any(String), invitedBy: 'u1' },
+      {
+        userId: 'u2',
+        displayName: 'Beto',
+        role: 'member',
+        joinedAt: expect.any(String),
+        invitedBy: 'u1',
+      },
     ]);
     expect(input.memberIds).toEqual(['u1', 'u2']);
     expect(input.adminIds).toEqual(['u1']);
@@ -133,7 +179,10 @@ describe('GroupForm', () => {
     await waitFor(() => expect(location.assign).toHaveBeenCalledWith('/groups/g1'));
     // Plan B17b amendment (cross-navigation toasts): notify-then-navigate
     // is a full page load in this static MPA — afterNavigation queues it.
-    expect(notifySuccess).toHaveBeenCalledWith('Group created', expect.objectContaining({ afterNavigation: true }));
+    expect(notifySuccess).toHaveBeenCalledWith(
+      'Group created',
+      expect.objectContaining({ afterNavigation: true }),
+    );
   });
 
   it('shows a generic error toast on failure, without redirecting', async () => {

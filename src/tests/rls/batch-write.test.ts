@@ -15,7 +15,6 @@ beforeAll(async () => {
 });
 afterAll(() => done());
 
-
 function setOp(collection: string, row: Record<string, unknown>, merge = false) {
   const { id, ...data } = row;
   return { type: 'set', collection, id, data, merge };
@@ -53,7 +52,9 @@ describe('batch_write', () => {
   it('a batch containing one RLS-denied operation writes nothing (atomic)', async () => {
     const ok = expenseRow(A, [C]);
     const bad = expenseRow(A, [B]); // B is not A's friend: membership mirror denies it
-    const { error } = await A.db.rpc('batch_write', { ops: [setOp('expenses', ok), setOp('expenses', bad)] });
+    const { error } = await A.db.rpc('batch_write', {
+      ops: [setOp('expenses', ok), setOp('expenses', bad)],
+    });
     expect(error?.code).toBe('42501');
     expect(await truth('expenses', ok.id as string)).toBeNull();
   });
@@ -66,9 +67,19 @@ describe('batch_write', () => {
   });
 
   it('a partial update leaves untouched columns and unknown overflow keys intact', async () => {
-    const e = await seed('expenses', expenseRow(A, [C], { notes: 'keep', extra: { legacyKey: 'ev1', futureKey: 1 } }));
+    const e = await seed(
+      'expenses',
+      expenseRow(A, [C], { notes: 'keep', extra: { legacyKey: 'ev1', futureKey: 1 } }),
+    );
     const { error } = await C.db.rpc('batch_write', {
-      ops: [{ type: 'update', collection: 'expenses', id: e.id, data: { description: 'Updated', extra: { conceptId: 'c1' } } }],
+      ops: [
+        {
+          type: 'update',
+          collection: 'expenses',
+          id: e.id,
+          data: { description: 'Updated', extra: { conceptId: 'c1' } },
+        },
+      ],
     });
     expect(error).toBeNull();
     const row = (await truth('expenses', e.id as string))!;
@@ -92,7 +103,15 @@ describe('batch_write', () => {
   it('set with merge updates only the provided columns and merges extra', async () => {
     const e = await seed('expenses', expenseRow(A, [C], { notes: 'keep', extra: { a: 1 } }));
     const { error } = await A.db.rpc('batch_write', {
-      ops: [{ type: 'set', collection: 'expenses', id: e.id, merge: true, data: { description: 'Merged', extra: { b: 2 } } }],
+      ops: [
+        {
+          type: 'set',
+          collection: 'expenses',
+          id: e.id,
+          merge: true,
+          data: { description: 'Merged', extra: { b: 2 } },
+        },
+      ],
     });
     expect(error).toBeNull();
     const row = (await truth('expenses', e.id as string))!;
@@ -134,14 +153,23 @@ describe('batch_write', () => {
     expect(await truth('expenses', mine.id as string)).toBeNull();
 
     const theirs = await seed('expenses', expenseRow(A, [C]));
-    await B.db.rpc('batch_write', { ops: [{ type: 'delete', collection: 'expenses', id: theirs.id }] });
+    await B.db.rpc('batch_write', {
+      ops: [{ type: 'delete', collection: 'expenses', id: theirs.id }],
+    });
     expect(await truth('expenses', theirs.id as string)).not.toBeNull();
   });
 
   it('guard triggers apply inside a batch', async () => {
     const g = await seed('expense_groups', groupRow(A, [C]));
     const { error } = await C.db.rpc('batch_write', {
-      ops: [{ type: 'update', collection: 'expense_groups', id: g.id, data: { admin_ids: [A.id, C.id] } }],
+      ops: [
+        {
+          type: 'update',
+          collection: 'expense_groups',
+          id: g.id,
+          data: { admin_ids: [A.id, C.id] },
+        },
+      ],
     });
     expect(error?.code).toBe('42501');
   });

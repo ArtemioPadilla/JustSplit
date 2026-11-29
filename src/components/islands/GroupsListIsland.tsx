@@ -34,7 +34,9 @@ export default function GroupsListIsland() {
   return (
     <PageContainer>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Groups</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+          Groups
+        </h1>
         <NewGroupLink />
       </div>
       <ErrorBoundary name="GroupsListIsland">
@@ -60,7 +62,12 @@ function GroupsListContent() {
         title="Something went wrong loading your groups"
         hint='Please try again in a moment. If this keeps happening, you can report it with the "Report an issue" button.'
         action={
-          <Button type="button" onClick={() => groupsQuery.refetch()} disabled={groupsQuery.isRetrying} aria-busy={groupsQuery.isRetrying}>
+          <Button
+            type="button"
+            onClick={() => groupsQuery.refetch()}
+            disabled={groupsQuery.isRetrying}
+            aria-busy={groupsQuery.isRetrying}
+          >
             Retry
           </Button>
         }
@@ -79,14 +86,25 @@ function GroupsListContent() {
 
   const groups = groupsQuery.data;
   if (groups.length === 0) {
-    return <EmptyState title="No groups yet" description="Create a group to start tracking shared expenses together." />;
+    return (
+      <EmptyState
+        title="No groups yet"
+        description="Create a group to start tracking shared expenses together."
+      />
+    );
   }
 
   return (
     <ul className="flex flex-col gap-3">
       {groups.map((group) => (
-        <li key={group.id} className="flex items-center justify-between gap-4 rounded-md border border-border px-4 py-3">
-          <a href={withBase(`/groups/${group.id}`)} className="font-medium text-foreground underline-offset-2 hover:underline">
+        <li
+          key={group.id}
+          className="flex items-center justify-between gap-4 rounded-md border border-border px-4 py-3"
+        >
+          <a
+            href={withBase(`/groups/${group.id}`)}
+            className="font-medium text-foreground underline-offset-2 hover:underline"
+          >
             {group.name}
           </a>
           <span className="text-sm text-muted-foreground">

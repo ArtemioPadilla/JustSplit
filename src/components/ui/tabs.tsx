@@ -10,11 +10,7 @@ const Tabs = React.forwardRef<
   React.ComponentRef<typeof BaseTabs.Root>,
   React.ComponentPropsWithoutRef<typeof BaseTabs.Root>
 >(({ className, ...props }, ref) => (
-  <BaseTabs.Root
-    ref={ref}
-    className={cn('flex flex-col', className)}
-    {...props}
-  />
+  <BaseTabs.Root ref={ref} className={cn('flex flex-col', className)} {...props} />
 ));
 Tabs.displayName = 'Tabs';
 

@@ -32,7 +32,8 @@ function stripComments(source: string): string {
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
 }
 
-const SPANISH = /[¿¡ñáéíóú]|\b(Restablecer|Guardar|Cancelar|Eliminar|Cargando|Bienvenid[oa]|Contraseña|Configuración)\b/;
+const SPANISH =
+  /[¿¡ñáéíóú]|\b(Restablecer|Guardar|Cancelar|Eliminar|Cargando|Bienvenid[oa]|Contraseña|Configuración)\b/;
 
 describe('the English UI carries no stray Spanish (B19b)', () => {
   const components = walk(join(SRC, 'components')).filter(
@@ -43,10 +44,13 @@ describe('the English UI carries no stray Spanish (B19b)', () => {
     expect(components.length).toBeGreaterThan(50);
   });
 
-  it.each(components.map((f) => [relative(SRC, f), f]))('%s has no Spanish UI string', (_name, file) => {
-    const literal = stripComments(readFileSync(file, 'utf8')).match(SPANISH);
-    expect(literal?.[0] ?? null).toBeNull();
-  });
+  it.each(components.map((f) => [relative(SRC, f), f]))(
+    '%s has no Spanish UI string',
+    (_name, file) => {
+      const literal = stripComments(readFileSync(file, 'utf8')).match(SPANISH);
+      expect(literal?.[0] ?? null).toBeNull();
+    },
+  );
 
   it('FeedbackFAB falls back to English, not to its Spanish dictionary', () => {
     const fab = readFileSync(join(SRC, 'components/common/FeedbackFAB.astro'), 'utf8');

@@ -28,7 +28,11 @@ import { ReceiptUploader } from './ReceiptUploader';
  */
 describe('ReceiptUploader', () => {
   beforeEach(() => {
-    vi.stubGlobal('URL', { ...URL, createObjectURL: vi.fn(() => 'blob:mock-url'), revokeObjectURL: vi.fn() });
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: vi.fn(() => 'blob:mock-url'),
+      revokeObjectURL: vi.fn(),
+    });
   });
 
   afterEach(() => {
@@ -72,7 +76,10 @@ describe('ReceiptUploader', () => {
   });
 
   it('limits the number of files based on maxImages, counting existingCount (already-uploaded receipts) toward the limit', () => {
-    const files = [new File(['a'], 'a.jpg', { type: 'image/jpeg' }), new File(['b'], 'b.jpg', { type: 'image/jpeg' })];
+    const files = [
+      new File(['a'], 'a.jpg', { type: 'image/jpeg' }),
+      new File(['b'], 'b.jpg', { type: 'image/jpeg' }),
+    ];
     render(<ReceiptUploader files={files} existingCount={1} maxImages={3} onChange={vi.fn()} />);
 
     // 1 existing + 2 new = 3 = the limit -> the dropzone is hidden.

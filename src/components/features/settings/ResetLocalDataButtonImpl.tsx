@@ -31,7 +31,10 @@ import type { ResetLocalDataButtonProps } from './ResetLocalDataButton';
  * mounts it directly (`ShowcaseResetLocalDataButton`) so B15 only has to
  * mount the already-built, already-tested component.
  */
-export function ResetLocalDataButtonImpl({ className, defaultOpen = false }: ResetLocalDataButtonProps & { defaultOpen?: boolean }) {
+export function ResetLocalDataButtonImpl({
+  className,
+  defaultOpen = false,
+}: ResetLocalDataButtonProps & { defaultOpen?: boolean }) {
   const [open, setOpen] = React.useState(defaultOpen);
   const [isPending, setIsPending] = React.useState(false);
   // The dialog mounts already open (the shell's stand-in asked for it), so Base UI never saw focus on a
@@ -48,7 +51,10 @@ export function ResetLocalDataButtonImpl({ className, defaultOpen = false }: Res
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger ref={triggerRef} className={cn(buttonVariants({ variant: 'outline' }), className)}>
+      <DialogTrigger
+        ref={triggerRef}
+        className={cn(buttonVariants({ variant: 'outline' }), className)}
+      >
         Reset local data
       </DialogTrigger>
       <DialogContent finalFocus={triggerRef}>

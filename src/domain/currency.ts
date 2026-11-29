@@ -123,7 +123,8 @@ function isCacheValid(entry: RateCacheEntry, now: () => number): boolean {
 }
 
 /** A usable rate: finite and strictly positive (a 0 from the API would zero out every amount). */
-const isUsableRate = (rate: unknown): rate is number => typeof rate === 'number' && Number.isFinite(rate) && rate > 0;
+const isUsableRate = (rate: unknown): rate is number =>
+  typeof rate === 'number' && Number.isFinite(rate) && rate > 0;
 
 /** The frozen table's rate for a pair: direct, then inverse, then a cross through USD. `null` when the table cannot say. */
 function tableRate(from: string, to: string): number | null {
@@ -132,8 +133,16 @@ function tableRate(from: string, to: string): number | null {
   const inverse = FALLBACK_RATES[`${to}_${from}`];
   if (inverse != null) return 1 / inverse;
   // a -> USD -> b. Either leg may itself be the inverse of a table entry.
-  const toUsd = from === 'USD' ? 1 : (FALLBACK_RATES[`${from}_USD`] ?? (FALLBACK_RATES[`USD_${from}`] != null ? 1 / FALLBACK_RATES[`USD_${from}`]! : null));
-  const fromUsd = to === 'USD' ? 1 : (FALLBACK_RATES[`USD_${to}`] ?? (FALLBACK_RATES[`${to}_USD`] != null ? 1 / FALLBACK_RATES[`${to}_USD`]! : null));
+  const toUsd =
+    from === 'USD'
+      ? 1
+      : (FALLBACK_RATES[`${from}_USD`] ??
+        (FALLBACK_RATES[`USD_${from}`] != null ? 1 / FALLBACK_RATES[`USD_${from}`]! : null));
+  const fromUsd =
+    to === 'USD'
+      ? 1
+      : (FALLBACK_RATES[`USD_${to}`] ??
+        (FALLBACK_RATES[`${to}_USD`] != null ? 1 / FALLBACK_RATES[`${to}_USD`]! : null));
   return toUsd != null && fromUsd != null ? toUsd * fromUsd : null;
 }
 

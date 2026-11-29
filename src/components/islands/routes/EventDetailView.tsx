@@ -7,13 +7,21 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CurrencySelector, useWarmCurrencyCombobox } from '@/components/features/currency/CurrencySelector';
+import {
+  CurrencySelector,
+  useWarmCurrencyCombobox,
+} from '@/components/features/currency/CurrencySelector';
 import { EventTimeline } from '@/components/features/events/EventTimeline';
 import { ExportCsvButton } from '@/components/features/export/ExportCsvButton';
 import { OfflineWriteNotice } from '@/components/features/OfflineWriteNotice';
 import { UserAvatar } from '@/components/features/profile/UserAvatar';
 import { parseCalendarDate } from '@/domain/dates';
-import { eventBalances, eventStartDate, eventStats, settlementProgressPercent } from '@/domain/events';
+import {
+  eventBalances,
+  eventStartDate,
+  eventStats,
+  settlementProgressPercent,
+} from '@/domain/events';
 import { isLegacySettled } from '@/domain/ledger';
 import { useDisplayConversion } from '@/lib/currency/useDisplayConversion';
 import { useEvent } from '@/lib/data/hooks/useEvent';
@@ -34,7 +42,8 @@ import AuthGate from '../AuthGate';
 import AuthIsland from '../AuthIsland';
 import NotFoundView from './NotFoundView';
 
-const RETRY_HINT = 'Please try again in a moment. If this keeps happening, you can report it with the "Report an issue" button.';
+const RETRY_HINT =
+  'Please try again in a moment. If this keeps happening, you can report it with the "Report an issue" button.';
 
 /**
  * `/events/<id>`'s route view (plan B11b), loaded through `AppRouterIsland`'s
@@ -102,7 +111,9 @@ function EventDetailContent({ id }: { id: string }) {
   return <EventDetailLoaded event={eventQuery.data} />;
 }
 
-function namesFrom(rows: { id: string; name: string | null }[] | undefined): Record<string, string> {
+function namesFrom(
+  rows: { id: string; name: string | null }[] | undefined,
+): Record<string, string> {
   const map: Record<string, string> = {};
   for (const row of rows ?? []) map[row.id] = row.name ?? 'Unknown';
   return map;
@@ -119,7 +130,10 @@ function EventDetailLoaded({ event }: { event: Event }) {
   const settlementsQuery = useEventSettlements(event.id);
   // Newest first, like the legacy page; `date` is a calendar date, so a plain string compare orders it.
   const expenses = React.useMemo(
-    () => [...(expensesQuery.data ?? [])].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
+    () =>
+      [...(expensesQuery.data ?? [])].sort((a, b) =>
+        a.date < b.date ? 1 : a.date > b.date ? -1 : 0,
+      ),
     [expensesQuery.data],
   );
 
@@ -148,9 +162,14 @@ function EventDetailLoaded({ event }: { event: Event }) {
   // This view's OWN local display currency (same one-way seed as every detail
   // view, B9/B12): the event's preferred currency, else the visitor's — never
   // written back to the event.
-  const [displayCurrency, setDisplayCurrency] = React.useState(event.preferredCurrency ?? preferredCurrency);
+  const [displayCurrency, setDisplayCurrency] = React.useState(
+    event.preferredCurrency ?? preferredCurrency,
+  );
   const currencies = React.useMemo(
-    () => [...expenses.map((expense) => expense.currency), ...settlements.map((settlement) => settlement.currency)],
+    () => [
+      ...expenses.map((expense) => expense.currency),
+      ...settlements.map((settlement) => settlement.currency),
+    ],
     [expenses, settlements],
   );
   const { convert, ready, approximate } = useDisplayConversion(currencies, displayCurrency);
@@ -205,14 +224,23 @@ function EventDetailLoaded({ event }: { event: Event }) {
       {event.description && <p className="text-muted-foreground">{event.description}</p>}
 
       <div className="flex flex-wrap items-center gap-3">
-        <a href={withBase(`/expenses/new?event=${event.id}`)} className={cn(buttonVariants({ variant: 'default' }))}>
+        <a
+          href={withBase(`/expenses/new?event=${event.id}`)}
+          className={cn(buttonVariants({ variant: 'default' }))}
+        >
           Add expense
         </a>
-        <a href={withBase(`/events/edit/${event.id}`)} className={cn(buttonVariants({ variant: 'outline' }))}>
+        <a
+          href={withBase(`/events/edit/${event.id}`)}
+          className={cn(buttonVariants({ variant: 'outline' }))}
+        >
           Edit event
         </a>
         {/* The event scope of `/settlements` (plan B14b). */}
-        <a href={withBase(`/settlements?event=${event.id}`)} className={cn(buttonVariants({ variant: 'outline' }))}>
+        <a
+          href={withBase(`/settlements?event=${event.id}`)}
+          className={cn(buttonVariants({ variant: 'outline' }))}
+        >
           View Settlements
         </a>
         <ExportCsvButton
@@ -294,13 +322,33 @@ interface EventFiguresProps {
 }
 
 /** Everything that depends on the event's expenses: timeline, summary, balances and the list. */
-function EventFigures({ event, expenses, settlements, names, avatars, displayCurrency, onDisplayCurrencyChange, convert, ready, approximate }: EventFiguresProps) {
-  const stats = React.useMemo(() => eventStats(expenses, settlements, convert), [expenses, settlements, convert]);
-  const balances = React.useMemo(() => eventBalances(expenses, settlements, convert), [expenses, settlements, convert]);
+function EventFigures({
+  event,
+  expenses,
+  settlements,
+  names,
+  avatars,
+  displayCurrency,
+  onDisplayCurrencyChange,
+  convert,
+  ready,
+  approximate,
+}: EventFiguresProps) {
+  const stats = React.useMemo(
+    () => eventStats(expenses, settlements, convert),
+    [expenses, settlements, convert],
+  );
+  const balances = React.useMemo(
+    () => eventBalances(expenses, settlements, convert),
+    [expenses, settlements, convert],
+  );
   const progressPercent = settlementProgressPercent(stats);
 
   // Every current member, then anyone else an expense names (a former member with a balance).
-  const participantIds = React.useMemo(() => Array.from(new Set([...event.memberIds, ...Object.keys(balances)])), [event.memberIds, balances]);
+  const participantIds = React.useMemo(
+    () => Array.from(new Set([...event.memberIds, ...Object.keys(balances)])),
+    [event.memberIds, balances],
+  );
 
   const money = (amount: number) => `${displayCurrency} ${amount.toFixed(2)}`;
 
@@ -343,10 +391,20 @@ function EventFigures({ event, expenses, settlements, names, avatars, displayCur
             <span className="text-muted-foreground">Settlement progress</span>
             {/* Not 0% and not 100% when there is nothing to settle: that would claim something happened. */}
             <span className="text-foreground">
-              {!ready ? <Skeleton className="h-4 w-20" /> : progressPercent === null ? 'Nothing to settle' : progressPercent === 100 ? 'Settled up' : `${progressPercent}% settled`}
+              {!ready ? (
+                <Skeleton className="h-4 w-20" />
+              ) : progressPercent === null ? (
+                'Nothing to settle'
+              ) : progressPercent === 100 ? (
+                'Settled up'
+              ) : (
+                `${progressPercent}% settled`
+              )}
             </span>
           </div>
-          {ready && progressPercent !== null && <ProgressBar value={progressPercent} label="Settlement progress" />}
+          {ready && progressPercent !== null && (
+            <ProgressBar value={progressPercent} label="Settlement progress" />
+          )}
         </div>
       </section>
 
@@ -368,14 +426,20 @@ function EventFigures({ event, expenses, settlements, names, avatars, displayCur
           </div>
           <div>
             <dt className="text-sm text-muted-foreground">Total</dt>
-            <dd className="text-2xl font-semibold text-foreground">{ready ? money(stats.total) : <Skeleton className="h-8 w-28" />}</dd>
+            <dd className="text-2xl font-semibold text-foreground">
+              {ready ? money(stats.total) : <Skeleton className="h-8 w-28" />}
+            </dd>
           </div>
           <div>
             <dt className="text-sm text-muted-foreground">Still owed</dt>
-            <dd className="text-2xl font-semibold text-foreground">{ready ? money(stats.outstanding) : <Skeleton className="h-8 w-28" />}</dd>
+            <dd className="text-2xl font-semibold text-foreground">
+              {ready ? money(stats.outstanding) : <Skeleton className="h-8 w-28" />}
+            </dd>
           </div>
         </dl>
-        {ready && approximate && <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>}
+        {ready && approximate && (
+          <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>
+        )}
       </section>
 
       <section aria-labelledby="event-participants-heading" className="flex flex-col gap-2">
@@ -395,7 +459,10 @@ function EventFigures({ event, expenses, settlements, names, avatars, displayCur
                   ? `owes ${money(-balance)}`
                   : 'settled up';
             return (
-              <li key={userId} className="flex items-center justify-between gap-4 rounded-md border border-border px-4 py-3 text-sm">
+              <li
+                key={userId}
+                className="flex items-center justify-between gap-4 rounded-md border border-border px-4 py-3 text-sm"
+              >
                 <span className="flex items-center gap-2">
                   <UserAvatar src={avatars[userId]} name={name} alt="" className="size-7" />
                   <span className="font-medium text-foreground">{name}</span>
@@ -403,7 +470,17 @@ function EventFigures({ event, expenses, settlements, names, avatars, displayCur
                 {status === null ? (
                   <Skeleton className="h-4 w-28" />
                 ) : (
-                  <span className={cn(balance > 0 ? 'text-green-800 dark:text-green-200' : balance < 0 ? 'text-destructive' : 'text-muted-foreground')}>{status}</span>
+                  <span
+                    className={cn(
+                      balance > 0
+                        ? 'text-green-800 dark:text-green-200'
+                        : balance < 0
+                          ? 'text-destructive'
+                          : 'text-muted-foreground',
+                    )}
+                  >
+                    {status}
+                  </span>
                 )}
               </li>
             );
@@ -420,7 +497,10 @@ function EventFigures({ event, expenses, settlements, names, avatars, displayCur
             title="No expenses yet"
             description="Expenses added to this event will appear here."
             action={
-              <a href={withBase(`/expenses/new?event=${event.id}`)} className={cn(buttonVariants({ variant: 'default' }))}>
+              <a
+                href={withBase(`/expenses/new?event=${event.id}`)}
+                className={cn(buttonVariants({ variant: 'default' }))}
+              >
                 Add the first expense
               </a>
             }
@@ -433,18 +513,28 @@ function EventFigures({ event, expenses, settlements, names, avatars, displayCur
                 className="flex flex-col gap-2 rounded-md border border-border px-4 py-3 text-sm sm:flex-row sm:items-start sm:justify-between"
               >
                 <div className="flex flex-col gap-1">
-                  <a href={withBase(`/expenses/${expense.id}`)} className="font-medium text-foreground underline underline-offset-2">
+                  <a
+                    href={withBase(`/expenses/${expense.id}`)}
+                    className="font-medium text-foreground underline underline-offset-2"
+                  >
                     {expense.description}
                   </a>
                   <span className="text-muted-foreground">{localDate(expense.date)}</span>
-                  <span className="text-muted-foreground">Paid by {names[expense.paidBy] ?? 'Unknown'}</span>
                   <span className="text-muted-foreground">
-                    Split among {expense.splits.length} {expense.splits.length === 1 ? 'person' : 'people'}
+                    Paid by {names[expense.paidBy] ?? 'Unknown'}
+                  </span>
+                  <span className="text-muted-foreground">
+                    Split among {expense.splits.length}{' '}
+                    {expense.splits.length === 1 ? 'person' : 'people'}
                   </span>
                 </div>
                 <div className="flex flex-col items-start gap-1 sm:items-end">
                   <span className="text-foreground">
-                    {ready ? money(convert(expense.amount, expense.currency)) : <Skeleton className="h-4 w-20" />}
+                    {ready ? (
+                      money(convert(expense.amount, expense.currency))
+                    ) : (
+                      <Skeleton className="h-4 w-20" />
+                    )}
                   </span>
                   {ready && expense.currency !== displayCurrency && (
                     <span className="text-xs text-muted-foreground">

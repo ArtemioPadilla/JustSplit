@@ -117,15 +117,15 @@ without a JWT are not logged.
 
 ## Stakeholder Analysis
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| The actor | Their adds, edits and deletes become visible, with the changed money fields, to every member of the row. | Overt and symmetric: every member sees the same feed, including their own actions; neutral wording; no read tracking. |
-| Other members | Can see who changed what and when. | The summary whitelist; no notes, images, items or split contents. |
-| A member removed from a row | Sees the edit that removed them, and earlier entries for rows they shared. | Intended (old ∪ new); documented here. |
-| A deleted account | `actor_id` and summaries remain; the name stops resolving. | "A former member"; question 3 (scrub `actor_id` on deletion). |
-| A person in a controlling relationship | An edit history could be used to police spending. | Money-relevant fields only; the same record for every member; retention bound. |
-| Everyone writing data | A trigger failure could block business writes. | The trigger catches its own exceptions; failure-injection test. |
-| Future contributors | An audit trigger is a precedent for "just one more trigger". | Section 7 limits it to non-business, append-only rows; any other trigger needs its own D10 amendment. |
+| Stakeholder                            | Impact                                                                                                   | Mitigation                                                                                                            |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| The actor                              | Their adds, edits and deletes become visible, with the changed money fields, to every member of the row. | Overt and symmetric: every member sees the same feed, including their own actions; neutral wording; no read tracking. |
+| Other members                          | Can see who changed what and when.                                                                       | The summary whitelist; no notes, images, items or split contents.                                                     |
+| A member removed from a row            | Sees the edit that removed them, and earlier entries for rows they shared.                               | Intended (old ∪ new); documented here.                                                                                |
+| A deleted account                      | `actor_id` and summaries remain; the name stops resolving.                                               | "A former member"; question 3 (scrub `actor_id` on deletion).                                                         |
+| A person in a controlling relationship | An edit history could be used to police spending.                                                        | Money-relevant fields only; the same record for every member; retention bound.                                        |
+| Everyone writing data                  | A trigger failure could block business writes.                                                           | The trigger catches its own exceptions; failure-injection test.                                                       |
+| Future contributors                    | An audit trigger is a precedent for "just one more trigger".                                             | Section 7 limits it to non-business, append-only rows; any other trigger needs its own D10 amendment.                 |
 
 ## Supersedes
 

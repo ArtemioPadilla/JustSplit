@@ -24,13 +24,17 @@ describe('expense form amount', () => {
     expect(r.error?.issues[0]?.message).toBe('Amount is too large.');
   });
   it('accepts the largest storable amount', () => {
-    expect(ExpenseFormValuesSchema.safeParse({ ...form, amount: '999999999999.99' }).success).toBe(true);
+    expect(ExpenseFormValuesSchema.safeParse({ ...form, amount: '999999999999.99' }).success).toBe(
+      true,
+    );
   });
   it('rejects decimals for JPY, accepts them for USD', () => {
     const jpy = ExpenseFormValuesSchema.safeParse({ ...form, currency: 'JPY', amount: '10.5' });
     expect(jpy.success).toBe(false);
     expect(jpy.error?.issues[0]?.message).toBe('JPY has no decimals. Enter a whole amount.');
-    expect(ExpenseFormValuesSchema.safeParse({ ...form, currency: 'JPY', amount: '10' }).success).toBe(true);
+    expect(
+      ExpenseFormValuesSchema.safeParse({ ...form, currency: 'JPY', amount: '10' }).success,
+    ).toBe(true);
     expect(ExpenseFormValuesSchema.safeParse({ ...form, amount: '10.5' }).success).toBe(true);
   });
 });
@@ -42,15 +46,25 @@ describe('payment form amount', () => {
     expect(r.error?.issues[0]?.message).toBe('The amount is too large.');
   });
   it('rejects decimals for KRW', () => {
-    expect(RecordPaymentFormSchema.safeParse({ ...pay, currency: 'KRW', amount: '0.5' }).success).toBe(false);
-    expect(RecordPaymentFormSchema.safeParse({ ...pay, currency: 'KRW', amount: '5' }).success).toBe(true);
+    expect(
+      RecordPaymentFormSchema.safeParse({ ...pay, currency: 'KRW', amount: '0.5' }).success,
+    ).toBe(false);
+    expect(
+      RecordPaymentFormSchema.safeParse({ ...pay, currency: 'KRW', amount: '5' }).success,
+    ).toBe(true);
   });
 });
 
 describe('repo-level input schemas', () => {
   it('SettleInputSchema rejects an amount above the column limit', () => {
     expect(
-      SettleInputSchema.safeParse({ fromUserId: 'a', toUserId: 'b', amount: 1e12, currency: 'USD', date: '2026-09-28' }).success,
+      SettleInputSchema.safeParse({
+        fromUserId: 'a',
+        toUserId: 'b',
+        amount: 1e12,
+        currency: 'USD',
+        date: '2026-09-28',
+      }).success,
     ).toBe(false);
   });
   const create = {
@@ -70,7 +84,21 @@ describe('repo-level input schemas', () => {
   };
   it('CreateExpenseInputSchema rejects a negative split and an oversize amount', () => {
     expect(CreateExpenseInputSchema.safeParse(create).success).toBe(false);
-    expect(CreateExpenseInputSchema.safeParse({ ...create, splits: [{ userId: 'a', amount: 100 }], amount: 1e12 }).success).toBe(false);
-    expect(CreateExpenseInputSchema.safeParse({ ...create, splits: [{ userId: 'a', amount: 60 }, { userId: 'b', amount: 40 }] }).success).toBe(true);
+    expect(
+      CreateExpenseInputSchema.safeParse({
+        ...create,
+        splits: [{ userId: 'a', amount: 100 }],
+        amount: 1e12,
+      }).success,
+    ).toBe(false);
+    expect(
+      CreateExpenseInputSchema.safeParse({
+        ...create,
+        splits: [
+          { userId: 'a', amount: 60 },
+          { userId: 'b', amount: 40 },
+        ],
+      }).success,
+    ).toBe(true);
   });
 });

@@ -2,7 +2,14 @@ import * as React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useSendFriendRequest } from '@/lib/data/hooks/useSendFriendRequest';
 import { FriendshipAlreadyExistsError } from '@/lib/data/repos/friendships';
@@ -41,7 +48,12 @@ export interface AddFriendFormProps {
  * no personal data beyond the inviter's own name. Past the server-side lookup
  * limit (plan B2d, ADR 0013) a fixed inline sentence is shown instead.
  */
-export function AddFriendForm({ uid, selfEmail, inviterName, write: pageWrite }: AddFriendFormProps) {
+export function AddFriendForm({
+  uid,
+  selfEmail,
+  inviterName,
+  write: pageWrite,
+}: AddFriendFormProps) {
   const ownWrite = useCanWrite();
   const write = pageWrite ?? ownWrite;
   const form = useForm<AddFriendFormValues>({
@@ -76,7 +88,9 @@ export function AddFriendForm({ uid, selfEmail, inviterName, write: pageWrite }:
       } else if (error instanceof FriendshipAlreadyExistsError) {
         notifyError('You already have a request or friendship with this person');
       } else {
-        notifyError(writeErrorMessage(error, 'Could not send this friend request. Please try again.'));
+        notifyError(
+          writeErrorMessage(error, 'Could not send this friend request. Please try again.'),
+        );
       }
     }
   }
@@ -99,13 +113,23 @@ export function AddFriendForm({ uid, selfEmail, inviterName, write: pageWrite }:
               <FormItem className="min-w-64 flex-1">
                 <FormLabel htmlFor="add-friend-email">Add a friend by email</FormLabel>
                 <FormControl>
-                  <Input id="add-friend-email" type="email" placeholder="friend@example.com" {...field} />
+                  <Input
+                    id="add-friend-email"
+                    type="email"
+                    placeholder="friend@example.com"
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-          <Button type="submit" disabled={sendRequest.isPending} aria-busy={sendRequest.isPending} {...write.blocked}>
+          <Button
+            type="submit"
+            disabled={sendRequest.isPending}
+            aria-busy={sendRequest.isPending}
+            {...write.blocked}
+          >
             Send request
           </Button>
         </form>
@@ -133,7 +157,11 @@ export function AddFriendForm({ uid, selfEmail, inviterName, write: pageWrite }:
 function InvitePanel({ email, inviterName }: { email: string; inviterName: string | null }) {
   const signupUrl = `${window.location.origin}${withBase('/auth/signup/')}`;
   const subject = 'Join me on JustSplit';
-  const bodyLines = ["Hi! I'd like to split expenses with you on JustSplit.", '', `Sign up here: ${signupUrl}`];
+  const bodyLines = [
+    "Hi! I'd like to split expenses with you on JustSplit.",
+    '',
+    `Sign up here: ${signupUrl}`,
+  ];
   if (inviterName) bodyLines.push('', `— ${inviterName}`);
   const mailto = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
 
@@ -147,13 +175,20 @@ function InvitePanel({ email, inviterName }: { email: string; inviterName: strin
   }
 
   return (
-    <div role="status" className="flex flex-col gap-2 rounded-md border border-border bg-muted px-4 py-3 text-sm">
+    <div
+      role="status"
+      className="flex flex-col gap-2 rounded-md border border-border bg-muted px-4 py-3 text-sm"
+    >
       <p>No JustSplit account uses that email. You can invite them:</p>
       <div className="flex flex-wrap gap-2">
         <a href={mailto} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}>
           Email an invite
         </a>
-        <button type="button" onClick={handleCopy} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+        >
           Copy invite link
         </button>
       </div>

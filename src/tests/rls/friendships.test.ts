@@ -1,6 +1,16 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { admin, allowed, cast, createActor, denied, noRows, truth, uuid, type Actor } from './fixtures';
+import {
+  admin,
+  allowed,
+  cast,
+  createActor,
+  denied,
+  noRows,
+  truth,
+  uuid,
+  type Actor,
+} from './fixtures';
 
 /** Spec D10 policy table, `friendships` row + guard_friendships + pair index. */
 let A: Actor, B: Actor, C: Actor;
@@ -93,15 +103,30 @@ describe('friendships · update', () => {
 
   it('guard: users and requested_by are immutable', async () => {
     const { R, T, id } = await pending();
-    denied(await T.db.from('friendships').update({ users: [T.id, B.id] }).eq('id', id), '42501');
+    denied(
+      await T.db
+        .from('friendships')
+        .update({ users: [T.id, B.id] })
+        .eq('id', id),
+      '42501',
+    );
     denied(await T.db.from('friendships').update({ requested_by: T.id }).eq('id', id), '42501');
-    denied(await R.db.from('friendships').update({ users: [R.id, B.id] }).eq('id', id), '42501');
+    denied(
+      await R.db
+        .from('friendships')
+        .update({ users: [R.id, B.id] })
+        .eq('id', id),
+      '42501',
+    );
   });
 
   it('a stranger and anon match no row', async () => {
     const { id } = await pending();
     noRows(await B.db.from('friendships').update({ status: 'accepted' }).eq('id', id).select('id'));
-    expect((await anonDb.from('friendships').update({ status: 'accepted' }).eq('id', id).select('id')).data ?? []).toEqual([]);
+    expect(
+      (await anonDb.from('friendships').update({ status: 'accepted' }).eq('id', id).select('id'))
+        .data ?? [],
+    ).toEqual([]);
     expect((await truth('friendships', id))!.status).toBe('pending');
   });
 });
@@ -119,7 +144,9 @@ describe('friendships · delete', () => {
   it('a stranger and anon cannot', async () => {
     const { id } = await pending();
     noRows(await B.db.from('friendships').delete().eq('id', id).select('id'));
-    expect((await anonDb.from('friendships').delete().eq('id', id).select('id')).data ?? []).toEqual([]);
+    expect(
+      (await anonDb.from('friendships').delete().eq('id', id).select('id')).data ?? [],
+    ).toEqual([]);
     expect(await truth('friendships', id)).not.toBeNull();
   });
 });
@@ -127,6 +154,12 @@ describe('friendships · delete', () => {
 describe('friendships · maintenance paths', () => {
   it('guard: users stay immutable for the service role too', async () => {
     const { id } = await pending();
-    denied(await admin.from('friendships').update({ users: [A.id, B.id] }).eq('id', id), '42501');
+    denied(
+      await admin
+        .from('friendships')
+        .update({ users: [A.id, B.id] })
+        .eq('id', id),
+      '42501',
+    );
   });
 });

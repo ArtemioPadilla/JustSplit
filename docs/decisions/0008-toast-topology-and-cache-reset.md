@@ -31,23 +31,24 @@ modeled the real shape: root B mounts `<Toaster/>` (BaseLayout's role), root
 A only ever calls the imperative `toast()` (any other island's role). This
 passed — Base UI's `createToastManager()` (`ui/toast.tsx`'s `toastManager`)
 is a plain module-level singleton object (`add`/`close`/`update`/`promise`
-+ an internal `subscribe`), so every root that imports `ui/toast.tsx`
-shares the same manager instance and gets notified. That result select the
-topology: **one shared `<ToasterIsland client:idle/>` in `BaseLayout.astro`**,
-not one `<Toaster/>` per route island. A per-route Toaster would work too
-(the manager is process-wide either way) but would mean every route island
-pays for `BaseToast.Provider`/`Viewport`'s own render cost redundantly, and
-— worse — a route island mounted `client:only` (CLAUDE.md: "one route
-island per page, `client:only='react'`") would need its OWN Toaster mounted
-before it could show anything, re-introducing exactly the race this ADR's
-second finding below is about.
+
+- an internal `subscribe`), so every root that imports `ui/toast.tsx`
+  shares the same manager instance and gets notified. That result select the
+  topology: **one shared `<ToasterIsland client:idle/>` in `BaseLayout.astro`**,
+  not one `<Toaster/>` per route island. A per-route Toaster would work too
+  (the manager is process-wide either way) but would mean every route island
+  pays for `BaseToast.Provider`/`Viewport`'s own render cost redundantly, and
+  — worse — a route island mounted `client:only` (CLAUDE.md: "one route
+  island per page, `client:only='react'`") would need its OWN Toaster mounted
+  before it could show anything, re-introducing exactly the race this ADR's
+  second finding below is about.
 
 **Two real gaps the same test exposed, both fixed here:**
 
 1. **Pre-hydration toasts were silently dropped.**
    `createToastManager()`'s `add()` (Base UI source,
    `createToastManager.js`) just calls `emit()` to whatever listeners are
-   subscribed *at that instant* — it holds no buffer. A toast fired before
+   subscribed _at that instant_ — it holds no buffer. A toast fired before
    ANY `<Toaster/>` has mounted (a route island hydrating `client:only`,
    racing ahead of `BaseLayout`'s `client:idle` Toaster) would be lost with
    no error. Fixed with a small buffer in `ui/toast.tsx` itself:
@@ -87,7 +88,7 @@ ShowcaseResetLocalDataButton.CqSlOAAn.js  ToasterIsland.BV0nbJry.js
 ```
 
 Sixteen separate built chunks — every island that (transitively) imports
-`ui/toast.tsx` or `stores/notifications.ts` — all reference the *same*
+`ui/toast.tsx` or `stores/notifications.ts` — all reference the _same_
 `notifications.<hash>.js` chunk by its content hash. Vite's default
 code-splitting already deduplicates a shared module into one chunk
 referenced by every importer; nothing here needed a manual `manualChunks`
@@ -137,7 +138,7 @@ never skips the rest — idempotent and resilient by design):
 4. supabase-js's session storage (`sb-*` keys, its default prefix — no
    custom `storageKey` is configured in `lib/data/client.ts`), defensively.
 5. Unregisters every service worker registration (`navigator.serviceWorker
-   .getRegistrations()` → `unregister()`), guarded when unsupported.
+.getRegistrations()` → `unregister()`), guarded when unsupported.
 6. Reloads to `withBase('/')` — unconditionally, whether or not every step
    above succeeded.
 
@@ -203,11 +204,11 @@ page navigation (each navigation is a fresh document in this MPA, spec D2).
 
 ### Stakeholder Analysis
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| End users | Errors (including "Report an issue" prompts) were completely invisible before this issue — a failed save looked identical to a successful one. | `ToasterIsland` on every non-marketing page; the pre-hydration queue closes the remaining race; `notifyError`'s `timeout: 0` means an error can no longer disappear before it's read. |
-| Screen-reader users | The close button had no accessible name; error toasts were announced no differently from a success toast. | `aria-label="Dismiss notification"`; `priority: 'high'` for errors (Base UI's assertive announcement path). |
-| Users on a shared/borrowed device | `resetLocalData()` signs the user out and wipes cached data — a genuinely destructive action if triggered by accident. | Confirm dialog (`ResetLocalDataButton`) is the only way to reach it from the UI; no auto-trigger anywhere. |
+| Stakeholder                               | Impact                                                                                                                                                                                                                                                                               | Mitigation                                                                                                                                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| End users                                 | Errors (including "Report an issue" prompts) were completely invisible before this issue — a failed save looked identical to a successful one.                                                                                                                                       | `ToasterIsland` on every non-marketing page; the pre-hydration queue closes the remaining race; `notifyError`'s `timeout: 0` means an error can no longer disappear before it's read.    |
+| Screen-reader users                       | The close button had no accessible name; error toasts were announced no differently from a success toast.                                                                                                                                                                            | `aria-label="Dismiss notification"`; `priority: 'high'` for errors (Base UI's assertive announcement path).                                                                              |
+| Users on a shared/borrowed device         | `resetLocalData()` signs the user out and wipes cached data — a genuinely destructive action if triggered by accident.                                                                                                                                                               | Confirm dialog (`ResetLocalDataButton`) is the only way to reach it from the UI; no auto-trigger anywhere.                                                                               |
 | Users who hit a genuine persister failure | Previously an unhandled promise rejection with zero visible signal — the app would just silently start cold, indistinguishable from a normal fresh visit, with no path to a deliberate full reset if the cause was more persistent (e.g. IndexedDB quota exhausted by another site). | `QueryProvider`'s recovery banner names the failure and offers `ResetLocalDataButton` directly, without blocking the route content, which keeps fetching over the network underneath it. |
 
 ## Amendment (2026-09-28, plan B17b): cross-navigation toasts
@@ -352,11 +353,11 @@ handoff and don't use it.
 
 ### Stakeholder Analysis (new rows, this amendment)
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| End users | The receipt-upload partial-failure message — telling someone their expense saved but a specific receipt didn't and they need to re-add it from Edit — was silently lost on every save. Five other success/result toasts were equally invisible. | All six sites migrated; `drainPendingToasts()` fires them on the very next page load, through the same assertive/persistent rules a live error gets. |
-| Users on a shared/borrowed device | `resetLocalData()`'s OWN failure toast (naming that the reset was incomplete) is the most consequential one to lose — a user could believe their data was fully wiped when it wasn't. | Now queued and proven (by test) to survive the reset's own storage-clearing steps, landing on the very next page. |
-| Future contributors | A new notify-then-navigate call site is easy to write without realizing the toast will be silently discarded — there's no error, just a toast nobody ever sees. | This ADR's decision section states the rule explicitly (`{ afterNavigation: true }` whenever a `notify*` call precedes a navigation) as the documented pattern; no automated enforcement exists yet (named as a residual risk above). |
+| Stakeholder                       | Impact                                                                                                                                                                                                                                          | Mitigation                                                                                                                                                                                                                            |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| End users                         | The receipt-upload partial-failure message — telling someone their expense saved but a specific receipt didn't and they need to re-add it from Edit — was silently lost on every save. Five other success/result toasts were equally invisible. | All six sites migrated; `drainPendingToasts()` fires them on the very next page load, through the same assertive/persistent rules a live error gets.                                                                                  |
+| Users on a shared/borrowed device | `resetLocalData()`'s OWN failure toast (naming that the reset was incomplete) is the most consequential one to lose — a user could believe their data was fully wiped when it wasn't.                                                           | Now queued and proven (by test) to survive the reset's own storage-clearing steps, landing on the very next page.                                                                                                                     |
+| Future contributors               | A new notify-then-navigate call site is easy to write without realizing the toast will be silently discarded — there's no error, just a toast nobody ever sees.                                                                                 | This ADR's decision section states the rule explicitly (`{ afterNavigation: true }` whenever a `notify*` call precedes a navigation) as the documented pattern; no automated enforcement exists yet (named as a residual risk above). |
 
 ## Amendment (2026-09-29, plan B19): the sign-out wipe never depends on a lazy chunk
 
@@ -364,7 +365,7 @@ handoff and don't use it.
 
 B19 made the TanStack Query client (`@/lib/queryClient`: TanStack core, the
 persister and idb-keyval, about 40 kB) lazy on `/auth/*`. Its first cut had
-`signOut()` dynamically import that chunk *after* the Supabase sign-out had
+`signOut()` dynamically import that chunk _after_ the Supabase sign-out had
 already succeeded, in order to call `clearPersistedQueryCache()`. If that
 chunk failed to load (a network drop, or deploy skew leaving a stale hashed
 file), the sequence was:
@@ -399,10 +400,10 @@ function.
 
 ### Stakeholder Analysis (new rows, this amendment)
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| People on shared devices | A failed lazy-chunk load after sign-out would have left the previous user's cached groups, expenses and settlements readable on the device. | The wipe has no dependency on any lazy chunk (a static 0.6 kB import). It is pinned by a test that makes the Query client chunk unloadable. |
-| Signed-in users on flaky networks | `signOut()` could have rejected after actually signing out, which is a confusing half-state. | The only remaining async steps are the Supabase call and an IndexedDB delete. Neither needs a network fetch of app code. |
+| Stakeholder                       | Impact                                                                                                                                      | Mitigation                                                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| People on shared devices          | A failed lazy-chunk load after sign-out would have left the previous user's cached groups, expenses and settlements readable on the device. | The wipe has no dependency on any lazy chunk (a static 0.6 kB import). It is pinned by a test that makes the Query client chunk unloadable. |
+| Signed-in users on flaky networks | `signOut()` could have rejected after actually signing out, which is a confusing half-state.                                                | The only remaining async steps are the Supabase call and an IndexedDB delete. Neither needs a network fetch of app code.                    |
 
 ## Amendment (2026-09-29, plan B19b): a toast is a status, not a dialog
 
@@ -420,10 +421,10 @@ matched a bare `getByRole('dialog')`.
 `ui/toast.tsx` passes the role to `Toast.Root` (Base UI merges caller props over
 its own):
 
-| Toast | Root | Live region |
-|---|---|---|
-| plain (`notifySuccess`, `notifyInfo`) | `role="status"`, no `aria-modal` | polite (a status is implicitly polite) |
-| error (`priority: 'high'`, which `notifyError` sets, or the destructive variant) | `role="alert"`, no `aria-modal` | `aria-live="assertive"` |
+| Toast                                                                            | Root                             | Live region                            |
+| -------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------- |
+| plain (`notifySuccess`, `notifyInfo`)                                            | `role="status"`, no `aria-modal` | polite (a status is implicitly polite) |
+| error (`priority: 'high'`, which `notifyError` sets, or the destructive variant) | `role="alert"`, no `aria-modal`  | `aria-live="assertive"`                |
 
 Unchanged on purpose, so the topology and the focus model are exactly what this
 ADR and its tests already pin:
@@ -458,12 +459,12 @@ focused button for both kinds; the root stays focusable and named.
 
 ### Stakeholder Analysis (new rows, this amendment)
 
-| Stakeholder | Impact | Mitigation |
-|---|---|---|
-| Screen reader users | Confirmations stop being announced as dialogs; errors stay assertive and persistent. | `status` for plain toasts, `alert` + assertive for errors, error toasts do not auto-dismiss. |
-| Keyboard users | Must still reach a toast and hear it. | Focus behaviour, `tabindex` and the label/description wiring are unchanged and tested. |
-| Sighted users | No visual change. | Only ARIA attributes moved. |
-| Future contributors | A new toast variant that is an error must be marked `priority: 'high'` (or destructive) or it is announced politely. | `toastSemantics` in `ui/toast.tsx` is the single place; the test covers both signals. |
+| Stakeholder         | Impact                                                                                                               | Mitigation                                                                                   |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Screen reader users | Confirmations stop being announced as dialogs; errors stay assertive and persistent.                                 | `status` for plain toasts, `alert` + assertive for errors, error toasts do not auto-dismiss. |
+| Keyboard users      | Must still reach a toast and hear it.                                                                                | Focus behaviour, `tabindex` and the label/description wiring are unchanged and tested.       |
+| Sighted users       | No visual change.                                                                                                    | Only ARIA attributes moved.                                                                  |
+| Future contributors | A new toast variant that is an error must be marked `priority: 'high'` (or destructive) or it is announced politely. | `toastSemantics` in `ui/toast.tsx` is the single place; the test covers both signals.        |
 
 ## Supersedes
 

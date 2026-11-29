@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import { MAX_AMOUNT } from '../domain/currency';
 import { optionalColumn } from './nullable-column';
-import type { Expense as UniversalExpense, ExpenseSplit as UniversalExpenseSplit, SplitType as UniversalSplitType } from '@cyber-eco/types';
+import type {
+  Expense as UniversalExpense,
+  ExpenseSplit as UniversalExpenseSplit,
+  SplitType as UniversalSplitType,
+} from '@cyber-eco/types';
 
 /**
  * `expenses` (plan B3, spec D10).
@@ -96,7 +100,9 @@ export type _UniversalExpenseFieldsCovered = _ExpectTrue<
     ? true
     : false
 >;
-export type _ExpenseSplitCovered = _ExpectTrue<UniversalExpenseSplit extends ExpenseSplit ? true : false>;
+export type _ExpenseSplitCovered = _ExpectTrue<
+  UniversalExpenseSplit extends ExpenseSplit ? true : false
+>;
 export type _SplitTypeCovered = _ExpectTrue<UniversalSplitType extends SplitType ? true : false>;
 
 /**
@@ -126,7 +132,11 @@ export const CreateExpenseInputSchema = ExpenseSchema.omit({
   }
   input.splits.forEach((split, index) => {
     if (!Number.isFinite(split.amount) || split.amount < 0) {
-      ctx.addIssue({ code: 'custom', path: ['splits', index, 'amount'], message: 'a share cannot be negative' });
+      ctx.addIssue({
+        code: 'custom',
+        path: ['splits', index, 'amount'],
+        message: 'a share cannot be negative',
+      });
     }
   });
 });

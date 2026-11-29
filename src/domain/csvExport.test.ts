@@ -11,7 +11,10 @@ import { downloadCSV, exportExpensesToCSV, exportToCSV, expensesToCSV } from './
  */
 
 let nextId = 0;
-function makeExpense(overrides: Partial<Expense> & Pick<Expense, 'amount' | 'paidBy' | 'description'> & { participantIds: string[] }): Expense {
+function makeExpense(
+  overrides: Partial<Expense> &
+    Pick<Expense, 'amount' | 'paidBy' | 'description'> & { participantIds: string[] },
+): Expense {
   nextId += 1;
   const { participantIds, ...rest } = overrides;
   return {
@@ -24,7 +27,10 @@ function makeExpense(overrides: Partial<Expense> & Pick<Expense, 'amount' | 'pai
     createdBy: rest.paidBy,
     createdAt: '2023-01-01T00:00:00.000Z',
     settledAt: null,
-    splits: participantIds.map((userId) => ({ userId, amount: rest.amount / participantIds.length })),
+    splits: participantIds.map((userId) => ({
+      userId,
+      amount: rest.amount / participantIds.length,
+    })),
     ...rest,
   };
 }
@@ -37,14 +43,30 @@ describe('expensesToCSV', () => {
   it('generates the header row', () => {
     const rows = expensesToCSV([], [], []).split('\n');
     expect(rows.length).toBeGreaterThanOrEqual(1);
-    ['Date', 'Description', 'Amount', 'Currency', 'Paid By', 'Participants', 'Splits', 'Event', 'Status', 'Notes'].forEach((h) =>
-      expect(rows[0]).toContain(h),
-    );
+    [
+      'Date',
+      'Description',
+      'Amount',
+      'Currency',
+      'Paid By',
+      'Participants',
+      'Splits',
+      'Event',
+      'Status',
+      'Notes',
+    ].forEach((h) => expect(rows[0]).toContain(h));
   });
 
   it('formats expense data correctly', () => {
     const expenses = [
-      makeExpense({ description: 'Lunch', amount: 100.5, paidBy: 'user1', participantIds: ['user1', 'user2'], eventId: 'event1', notes: 'Test notes' }),
+      makeExpense({
+        description: 'Lunch',
+        amount: 100.5,
+        paidBy: 'user1',
+        participantIds: ['user1', 'user2'],
+        eventId: 'event1',
+        notes: 'Test notes',
+      }),
     ];
     const users = [
       { id: 'user1', name: 'Alice' },
@@ -69,8 +91,19 @@ describe('expensesToCSV', () => {
   });
 
   it('writes "Settled" only for a legacy (imported) settledAt, and an empty status otherwise', () => {
-    const legacy = makeExpense({ description: 'Old', amount: 10, paidBy: 'user1', participantIds: ['user1'], settledAt: '2023-01-02T00:00:00.000Z' });
-    const live = makeExpense({ description: 'New', amount: 10, paidBy: 'user1', participantIds: ['user1'] });
+    const legacy = makeExpense({
+      description: 'Old',
+      amount: 10,
+      paidBy: 'user1',
+      participantIds: ['user1'],
+      settledAt: '2023-01-02T00:00:00.000Z',
+    });
+    const live = makeExpense({
+      description: 'New',
+      amount: 10,
+      paidBy: 'user1',
+      participantIds: ['user1'],
+    });
     const rows = expensesToCSV([legacy, live], [{ id: 'user1', name: 'Alice' }], []).split('\n');
     expect(rows[1]).toContain('"Settled"');
     expect(rows[2]).not.toMatch(/settled/i);
@@ -158,7 +191,12 @@ describe('expensesToCSV', () => {
 
   it('neutralizes a formula-injection payload in a payer/participant name', () => {
     const expenses = [
-      makeExpense({ description: 'Dinner', amount: 20, paidBy: 'user1', participantIds: ['user1'] }),
+      makeExpense({
+        description: 'Dinner',
+        amount: 20,
+        paidBy: 'user1',
+        participantIds: ['user1'],
+      }),
     ];
     const users = [{ id: 'user1', name: '@SUM(A1)' }];
 
@@ -169,7 +207,13 @@ describe('expensesToCSV', () => {
 
   it('neutralizes a formula-injection payload in the event name', () => {
     const expenses = [
-      makeExpense({ description: 'Dinner', amount: 20, paidBy: 'user1', participantIds: ['user1'], eventId: 'event1' }),
+      makeExpense({
+        description: 'Dinner',
+        amount: 20,
+        paidBy: 'user1',
+        participantIds: ['user1'],
+        eventId: 'event1',
+      }),
     ];
     const users = [{ id: 'user1', name: 'Alice' }];
     const events = [{ id: 'event1', name: '-2+3' }];
@@ -180,7 +224,12 @@ describe('expensesToCSV', () => {
 
   it('neutralizes a value that starts with a tab or a carriage return', () => {
     const expenses = [
-      makeExpense({ description: '\tsneaky', amount: 10, paidBy: 'user1', participantIds: ['user1'] }),
+      makeExpense({
+        description: '\tsneaky',
+        amount: 10,
+        paidBy: 'user1',
+        participantIds: ['user1'],
+      }),
     ];
     const users = [{ id: 'user1', name: 'Alice' }];
 
@@ -190,7 +239,12 @@ describe('expensesToCSV', () => {
 
   it('leaves a benign description and the numeric amount column unchanged, including a negative amount', () => {
     const expenses = [
-      makeExpense({ description: 'Lunch', amount: -15, paidBy: 'user1', participantIds: ['user1'] }),
+      makeExpense({
+        description: 'Lunch',
+        amount: -15,
+        paidBy: 'user1',
+        participantIds: ['user1'],
+      }),
     ];
     const users = [{ id: 'user1', name: 'Alice' }];
 
@@ -224,7 +278,13 @@ describe('expensesToCSV', () => {
 
     it('renders the Date column as the calendar date, not the previous day', () => {
       const expenses = [
-        makeExpense({ description: 'Lunch', amount: 10, paidBy: 'user1', participantIds: ['user1'], date: '2026-03-01' }),
+        makeExpense({
+          description: 'Lunch',
+          amount: 10,
+          paidBy: 'user1',
+          participantIds: ['user1'],
+          date: '2026-03-01',
+        }),
       ];
       const users = [{ id: 'user1', name: 'Alice' }];
 
@@ -258,10 +318,12 @@ describe('exportToCSV formula-injection neutralization (B17a)', () => {
     // it from the createObjectURL call and read it back with Blob#text()
     // rather than racing exportToCSV's (synchronous) return.
     let capturedBlob: Blob | null = null;
-    (URL.createObjectURL as unknown as ReturnType<typeof vi.fn>).mockImplementation((blob: Blob) => {
-      capturedBlob = blob;
-      return 'mock-url';
-    });
+    (URL.createObjectURL as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      (blob: Blob) => {
+        capturedBlob = blob;
+        return 'mock-url';
+      },
+    );
 
     exportToCSV([{ label: '=cmd|/c calc', balance: -42 }], 'export');
 
@@ -286,7 +348,9 @@ describe('downloadCSV', () => {
     originalCreateObjectURL = URL.createObjectURL;
     originalRevokeObjectURL = URL.revokeObjectURL;
 
-    document.createElement = vi.fn().mockReturnValue({ setAttribute: vi.fn(), style: {}, click: mockClick });
+    document.createElement = vi
+      .fn()
+      .mockReturnValue({ setAttribute: vi.fn(), style: {}, click: mockClick });
     URL.createObjectURL = vi.fn().mockReturnValue('mock-url');
     URL.revokeObjectURL = vi.fn();
     vi.spyOn(document.body, 'appendChild').mockImplementation((node) => node);
@@ -311,7 +375,9 @@ describe('downloadCSV', () => {
 describe('exportExpensesToCSV', () => {
   beforeEach(() => {
     nextId = 0;
-    document.createElement = vi.fn().mockReturnValue({ setAttribute: vi.fn(), style: {}, click: vi.fn() });
+    document.createElement = vi
+      .fn()
+      .mockReturnValue({ setAttribute: vi.fn(), style: {}, click: vi.fn() });
     URL.createObjectURL = vi.fn().mockReturnValue('mock-url');
     URL.revokeObjectURL = vi.fn();
     vi.spyOn(document.body, 'appendChild').mockImplementation((node) => node);
@@ -323,7 +389,14 @@ describe('exportExpensesToCSV', () => {
   });
 
   it('converts expenses to CSV and triggers a download', () => {
-    const expenses = [makeExpense({ description: 'Lunch', amount: 100, paidBy: 'user1', participantIds: ['user1', 'user2'] })];
+    const expenses = [
+      makeExpense({
+        description: 'Lunch',
+        amount: 100,
+        paidBy: 'user1',
+        participantIds: ['user1', 'user2'],
+      }),
+    ];
     const users = [
       { id: 'user1', name: 'Alice' },
       { id: 'user2', name: 'Bob' },

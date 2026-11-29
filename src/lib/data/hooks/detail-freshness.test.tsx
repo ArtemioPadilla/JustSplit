@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import * as React from 'react';
 import { render, cleanup, waitFor, act } from '@testing-library/react';
-import { QueryClient, QueryClientProvider, focusManager, onlineManager } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  focusManager,
+  onlineManager,
+} from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -36,7 +41,11 @@ describe.each([
   }
   // Same defaults as the app's client: a long staleTime and no refetch on focus.
   function mount() {
-    const client = new QueryClient({ defaultOptions: { queries: { staleTime: 5 * 60_000, refetchOnWindowFocus: false, retry: false } } });
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: { staleTime: 5 * 60_000, refetchOnWindowFocus: false, retry: false },
+      },
+    });
     render(
       <QueryClientProvider client={client}>
         <Probe />

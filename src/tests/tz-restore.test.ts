@@ -32,7 +32,10 @@ describe('TZ restore in test suites (plan A7)', () => {
         .split('\n')
         .forEach((line, index) => {
           // `else process.env.TZ = originalTZ;` (after `if (…undefined) delete …`) is the correct form.
-          if (/process\.env\.TZ\s*=\s*originalTZ\b/.test(line) && !/\belse\s+process\.env\.TZ\s*=/.test(line)) {
+          if (
+            /process\.env\.TZ\s*=\s*originalTZ\b/.test(line) &&
+            !/\belse\s+process\.env\.TZ\s*=/.test(line)
+          ) {
             offenders.push(`${name}:${index + 1}`);
           }
         });

@@ -7,6 +7,7 @@ This document outlines the data models used in the JustSplit application, detail
 Represents a shared expense incurred by one or more users.
 
 ### Attributes
+
 - **id**: Unique identifier for the expense (String)
 - **description**: A brief description of the expense (String)
 - **amount**: Total amount of the expense (Number)
@@ -25,6 +26,7 @@ Represents a shared expense incurred by one or more users.
 Represents a user participating in the expense sharing.
 
 ### Attributes
+
 - **id**: Unique identifier for the user (String)
 - **name**: Full name of the user (String)
 - **email**: Email address of the user (String, optional)
@@ -37,6 +39,7 @@ Represents a user participating in the expense sharing.
 Represents an event that groups related expenses (formerly called Trip/Event).
 
 ### Attributes
+
 - **id**: Unique identifier for the event (String)
 - **name**: Name of the event (String)
 - **startDate**: Start date of the event (String in ISO format)
@@ -50,6 +53,7 @@ Represents an event that groups related expenses (formerly called Trip/Event).
 Represents a settlement transaction between users.
 
 ### Attributes
+
 - **id**: Unique identifier for the settlement (String)
 - **fromUser**: User ID of the person making the payment (String)
 - **toUser**: User ID of the person receiving the payment (String)

@@ -6,7 +6,14 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OfflineWriteError } from '@/lib/offline-write';
-import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
+import {
+  OFFLINE_SENTENCE,
+  expectBlocked,
+  expectWritable,
+  restoreOnLine,
+  setOnLine,
+  visibleNotices,
+} from '@/tests/offline-helpers';
 
 /**
  * `RecordPaymentDialog` (plan B14b): the small Base UI dialog form behind
@@ -24,9 +31,15 @@ import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLi
  */
 const { settle } = vi.hoisted(() => ({ settle: vi.fn() }));
 // Keep the real error classes (payment-errors recognises `SettlementPartyNotAllowedError`); only the write is replaced.
-vi.mock('@/lib/data/repos/settlements', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/data/repos/settlements')>()), settle }));
+vi.mock('@/lib/data/repos/settlements', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/data/repos/settlements')>()),
+  settle,
+}));
 
-const { notifySuccess, notifyError } = vi.hoisted(() => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }));
+const { notifySuccess, notifyError } = vi.hoisted(() => ({
+  notifySuccess: vi.fn(),
+  notifyError: vi.fn(),
+}));
 vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 
 // EUR is worth 2 USD here; everything else is 1:1.
@@ -35,7 +48,17 @@ vi.mock('@/lib/currency/useDisplayConversion', () => ({ useDisplayConversion }))
 
 // The real Combobox is slow and is covered by its own suite; a select keeps this about the dialog.
 vi.mock('@/components/features/currency/CurrencySelector', () => ({
-  CurrencySelector: ({ value, onChange, label, id }: { value: string; onChange: (code: string) => void; label?: string; id?: string }) => (
+  CurrencySelector: ({
+    value,
+    onChange,
+    label,
+    id,
+  }: {
+    value: string;
+    onChange: (code: string) => void;
+    label?: string;
+    id?: string;
+  }) => (
     <div>
       <label htmlFor={id}>{label}</label>
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
@@ -103,7 +126,9 @@ describe('RecordPaymentDialog', () => {
   it('has a trigger whose name says who pays whom, and opens a dialog', async () => {
     const user = userEvent.setup();
     renderDialog();
-    expect(screen.getByRole('button', { name: 'Record payment from you to Beto' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Record payment from you to Beto' }),
+    ).toBeInTheDocument();
     const dialog = await open(user);
     expect(within(dialog).getByRole('heading', { name: /record payment/i })).toBeInTheDocument();
   });
@@ -132,7 +157,9 @@ describe('RecordPaymentDialog', () => {
     const dialog = await open(user);
     expect(within(dialog).getByText(/doesn't move money/i)).toBeInTheDocument();
     // Others see the recorder's NAME, never "you" — the copy must say what they will read.
-    expect(within(dialog).getByText(/others will see it as "Marked as paid by Ana"/i)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/others will see it as "Marked as paid by Ana"/i),
+    ).toBeInTheDocument();
   });
 
   it('inside an event it says where it is recorded, by name, and "the event" when the name is unknown', async () => {
@@ -160,12 +187,19 @@ describe('RecordPaymentDialog', () => {
     const dialog = await open(user);
     await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
     await waitFor(() => expect(settle).toHaveBeenCalledTimes(1));
-    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u1', toUserId: 'u2', amount: 33.33, currency: 'USD', date: TODAY, id: expect.any(String) });
+    expect(settle).toHaveBeenCalledWith({
+      fromUserId: 'u1',
+      toUserId: 'u2',
+      amount: 33.33,
+      currency: 'USD',
+      date: TODAY,
+      id: expect.any(String),
+    });
     expect(notifySuccess).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
-  it('a retry after a failed save is the same payment: one id for the dialog\'s whole life (plan B21f)', async () => {
+  it("a retry after a failed save is the same payment: one id for the dialog's whole life (plan B21f)", async () => {
     settle.mockRejectedValueOnce(new Error('response lost'));
     const user = userEvent.setup();
     renderDialog();
@@ -201,7 +235,14 @@ describe('RecordPaymentDialog', () => {
     await user.type(date, '2026-09-01');
     await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
     await waitFor(() => expect(settle).toHaveBeenCalledTimes(1));
-    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u1', toUserId: 'u2', amount: 10, currency: 'MXN', date: '2026-09-01', id: expect.any(String) });
+    expect(settle).toHaveBeenCalledWith({
+      fromUserId: 'u1',
+      toUserId: 'u2',
+      amount: 10,
+      currency: 'MXN',
+      date: '2026-09-01',
+      id: expect.any(String),
+    });
     expect(within(dialog).queryByText(/more than/i)).not.toBeInTheDocument();
   });
 
@@ -213,7 +254,9 @@ describe('RecordPaymentDialog', () => {
     await user.clear(amount);
     await user.type(amount, '1.234');
     await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
-    expect(await within(dialog).findByText('Enter an amount with up to 2 decimals.')).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText('Enter an amount with up to 2 decimals.'),
+    ).toBeInTheDocument();
     expect(settle).not.toHaveBeenCalled();
   });
 
@@ -225,12 +268,16 @@ describe('RecordPaymentDialog', () => {
       const amount = within(dialog).getByLabelText('Amount');
       await user.clear(amount);
       await user.type(amount, '45');
-      const notice = await within(dialog).findByText('This is more than you owe. The difference will show as owed back to you.');
+      const notice = await within(dialog).findByText(
+        'This is more than you owe. The difference will show as owed back to you.',
+      );
       expect(notice.closest('[role="status"]')).not.toBeNull();
       const save = within(dialog).getByRole('button', { name: /save payment/i });
       expect(save).toBeEnabled();
       await user.click(save);
-      await waitFor(() => expect(settle).toHaveBeenCalledWith(expect.objectContaining({ amount: 45 })));
+      await waitFor(() =>
+        expect(settle).toHaveBeenCalledWith(expect.objectContaining({ amount: 45 })),
+      );
     });
 
     it('compares in the display currency: 20 EUR is 40 USD, more than 30', async () => {
@@ -253,7 +300,13 @@ describe('RecordPaymentDialog', () => {
       await user.type(amount, '30');
       expect(within(dialog).queryByText(/more than/i)).not.toBeInTheDocument();
 
-      useDisplayConversion.mockReturnValue({ convert: (a: number) => a, ready: false, approximate: false, rates: {}, refresh: vi.fn() });
+      useDisplayConversion.mockReturnValue({
+        convert: (a: number) => a,
+        ready: false,
+        approximate: false,
+        rates: {},
+        refresh: vi.fn(),
+      });
       await user.clear(amount);
       await user.type(amount, '45');
       expect(within(dialog).queryByText(/more than/i)).not.toBeInTheDocument();
@@ -266,18 +319,27 @@ describe('RecordPaymentDialog', () => {
       const amount = within(dialog).getByLabelText('Amount');
       await user.clear(amount);
       await user.type(amount, '45');
-      expect(await within(dialog).findByText('This is more than Ana owes you. The difference will show as owed back to Ana.')).toBeInTheDocument();
+      expect(
+        await within(dialog).findByText(
+          'This is more than Ana owes you. The difference will show as owed back to Ana.',
+        ),
+      ).toBeInTheDocument();
     });
   });
 
   describe('failure', () => {
     it('a denied insert shows the plain sentence in the dialog and in a toast, never the raw error', async () => {
-      settle.mockRejectedValue(new Error('RelationalSupabaseAdapter: setDocument(settlements/s1) failed: new row violates row-level security policy for table "settlements"'));
+      settle.mockRejectedValue(
+        new Error(
+          'RelationalSupabaseAdapter: setDocument(settlements/s1) failed: new row violates row-level security policy for table "settlements"',
+        ),
+      );
       const user = userEvent.setup();
       renderDialog();
       const dialog = await open(user);
       await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
-      const sentence = "You can't record this payment. Only the two people involved can, and they must be friends or share the event.";
+      const sentence =
+        "You can't record this payment. Only the two people involved can, and they must be friends or share the event.";
       expect(await within(dialog).findByRole('alert')).toHaveTextContent(sentence);
       expect(notifyError).toHaveBeenCalledTimes(1);
       expect(notifyError).toHaveBeenCalledWith(sentence);
@@ -292,7 +354,9 @@ describe('RecordPaymentDialog', () => {
       renderDialog();
       const dialog = await open(user);
       await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
-      expect(await within(dialog).findByRole('alert')).toHaveTextContent("We couldn't record this payment. Check your connection and try again.");
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        "We couldn't record this payment. Check your connection and try again.",
+      );
       await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
       await waitFor(() => expect(settle).toHaveBeenCalledTimes(2));
       await waitFor(() => expect(notifySuccess).toHaveBeenCalledTimes(1));
@@ -335,7 +399,9 @@ describe('RecordPaymentDialog', () => {
       await user.click(within(dialog).getByRole('button', { name: /cancel/i }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       // B19b: the trigger you clicked was a stand-in; focus goes back to the REAL trigger that replaced it.
-      await waitFor(() => expect(screen.getByRole('button', { name: /record payment/i })).toHaveFocus());
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: /record payment/i })).toHaveFocus(),
+      );
     });
 
     it('Escape closes it and returns focus to the trigger', async () => {
@@ -345,7 +411,9 @@ describe('RecordPaymentDialog', () => {
       await user.keyboard('{Escape}');
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       // B19b: the trigger you clicked was a stand-in; focus goes back to the REAL trigger that replaced it.
-      await waitFor(() => expect(screen.getByRole('button', { name: /record payment/i })).toHaveFocus());
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: /record payment/i })).toHaveFocus(),
+      );
     });
 
     it('after a successful save focus goes to the element the caller named (the row is about to change)', async () => {
@@ -376,7 +444,9 @@ describe('RecordPaymentDialog', () => {
       const dialog = await open(user);
       await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-      await waitFor(() => expect(screen.getByRole('heading', { name: 'Pending payments' })).toHaveFocus());
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { name: 'Pending payments' })).toHaveFocus(),
+      );
     });
   });
 });
@@ -438,7 +508,9 @@ describe('RecordPaymentDialog — offline (plan B19c)', () => {
     renderDialog();
     const dialog = await open(user);
     await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent("We couldn't record this payment. Check your connection and try again.");
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      "We couldn't record this payment. Check your connection and try again.",
+    );
     expect(notifySuccess).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
@@ -465,7 +537,11 @@ describe('RecordPaymentDialog: the debt currency (plan B21d)', () => {
     expect(within(dialog).getByLabelText('Payment currency')).toHaveValue('MXN');
     expect(within(dialog).getByText(/Suggested: .*1,?700\.00/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
-    await waitFor(() => expect(settle).toHaveBeenCalledWith(expect.objectContaining({ amount: 1700, currency: 'MXN' })));
+    await waitFor(() =>
+      expect(settle).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: 1700, currency: 'MXN' }),
+      ),
+    );
   });
 
   it('paying a debt in its own currency never shows the overpayment notice from a rate', async () => {
@@ -481,17 +557,31 @@ describe('RecordPaymentDialog: the debt currency (plan B21d)', () => {
 
   it('a debt in a currency with no decimals opens as a whole amount that saves without editing (B21c x B21d)', async () => {
     const user = userEvent.setup();
-    renderDialog({ suggestion: { fromUser: 'u1', toUser: 'u2', amount: 33.5, native: { amount: 5000, currency: 'JPY' } } });
+    renderDialog({
+      suggestion: {
+        fromUser: 'u1',
+        toUser: 'u2',
+        amount: 33.5,
+        native: { amount: 5000, currency: 'JPY' },
+      },
+    });
     const dialog = await open(user);
     expect(within(dialog).getByLabelText('Amount')).toHaveValue('5000');
     await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
-    await waitFor(() => expect(settle).toHaveBeenCalledWith(expect.objectContaining({ amount: 5000, currency: 'JPY' })));
+    await waitFor(() =>
+      expect(settle).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: 5000, currency: 'JPY' }),
+      ),
+    );
     expect(within(dialog).queryByText(/has no decimals/i)).not.toBeInTheDocument();
   });
 
   it('a display currency with no decimals pre-fills a whole amount too', async () => {
     const user = userEvent.setup();
-    renderDialog({ displayCurrency: 'JPY', suggestion: { fromUser: 'u1', toUser: 'u2', amount: 4999.6 } });
+    renderDialog({
+      displayCurrency: 'JPY',
+      suggestion: { fromUser: 'u1', toUser: 'u2', amount: 4999.6 },
+    });
     const dialog = await open(user);
     expect(within(dialog).getByLabelText('Amount')).toHaveValue('5000');
   });

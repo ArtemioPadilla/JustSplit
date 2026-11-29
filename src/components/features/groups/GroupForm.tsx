@@ -8,7 +8,12 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { acceptedFriendIds } from '@/domain/friends';
-import { MAX_GROUP_DESCRIPTION_LENGTH, MAX_GROUP_MEMBERS, MAX_GROUP_NAME_LENGTH, buildCreateGroupInput } from '@/domain/groups';
+import {
+  MAX_GROUP_DESCRIPTION_LENGTH,
+  MAX_GROUP_MEMBERS,
+  MAX_GROUP_NAME_LENGTH,
+  buildCreateGroupInput,
+} from '@/domain/groups';
 import { useCreateGroup } from '@/lib/data/hooks/useCreateGroup';
 import { useFriends } from '@/lib/data/hooks/useFriends';
 import { useProfiles } from '@/lib/data/hooks/useProfiles';
@@ -60,7 +65,9 @@ export function GroupForm() {
   const [groupId] = React.useState(newRowId);
 
   function toggle(id: string, checked: boolean) {
-    setSelectedIds((prev) => (checked ? [...prev, id] : prev.filter((existing) => existing !== id)));
+    setSelectedIds((prev) =>
+      checked ? [...prev, id] : prev.filter((existing) => existing !== id),
+    );
   }
 
   async function handleSubmit(event: React.FormEvent) {
@@ -95,7 +102,10 @@ export function GroupForm() {
       description: description.trim() || undefined,
       currency: preferredCurrency,
       creator: { userId: uid, displayName: profile?.name ?? user?.displayName ?? 'Unknown' },
-      invitees: selectedIds.map((id) => ({ userId: id, displayName: namesById.get(id) ?? 'Unknown' })),
+      invitees: selectedIds.map((id) => ({
+        userId: id,
+        displayName: namesById.get(id) ?? 'Unknown',
+      })),
       now: new Date().toISOString(),
     });
 
@@ -117,7 +127,12 @@ export function GroupForm() {
         title="Something went wrong loading your friends"
         hint='Please try again in a moment. If this keeps happening, you can report it with the "Report an issue" button.'
         action={
-          <Button type="button" onClick={() => friendsQuery.refetch()} disabled={friendsQuery.isRetrying} aria-busy={friendsQuery.isRetrying}>
+          <Button
+            type="button"
+            onClick={() => friendsQuery.refetch()}
+            disabled={friendsQuery.isRetrying}
+            aria-busy={friendsQuery.isRetrying}
+          >
             Retry
           </Button>
         }
@@ -138,7 +153,12 @@ export function GroupForm() {
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <Label htmlFor="group-form-name">Group name</Label>
-        <Input id="group-form-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Roommates" />
+        <Input
+          id="group-form-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="e.g., Roommates"
+        />
       </div>
 
       <div className="flex flex-col gap-1">
@@ -155,10 +175,15 @@ export function GroupForm() {
       <fieldset className="flex flex-col gap-2">
         <legend className="text-sm font-medium text-foreground">Members</legend>
         {candidates.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Add a friend first — members are picked from your accepted friends.</p>
+          <p className="text-sm text-muted-foreground">
+            Add a friend first — members are picked from your accepted friends.
+          </p>
         ) : (
           candidates.map((candidate) => (
-            <label key={candidate.id} className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+            <label
+              key={candidate.id}
+              className="flex cursor-pointer items-center gap-2 text-sm text-foreground"
+            >
               <Checkbox
                 checked={selectedIds.includes(candidate.id)}
                 onCheckedChange={(checked) => toggle(candidate.id, checked === true)}
@@ -177,7 +202,12 @@ export function GroupForm() {
       )}
 
       <OfflineWriteNotice write={write} />
-      <Button type="submit" disabled={createGroup.isPending} aria-busy={createGroup.isPending} {...write.blocked}>
+      <Button
+        type="submit"
+        disabled={createGroup.isPending}
+        aria-busy={createGroup.isPending}
+        {...write.blocked}
+      >
         Create group
       </Button>
     </form>
