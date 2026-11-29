@@ -466,7 +466,7 @@ describe('SettlementsIsland — pending tab', () => {
     expect(within(dialog).getByLabelText('Payment currency')).toHaveValue('USD');
     await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
     await waitFor(() => expect(settle).toHaveBeenCalledTimes(1));
-    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u2', toUserId: 'u1', amount: 33.33, currency: 'USD', date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u2', toUserId: 'u1', amount: 33.33, currency: 'USD', date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), id: expect.any(String) });
     expect(settle.mock.calls[0]![0]).not.toHaveProperty('eventId');
     await waitFor(() => expect(notifySuccess).toHaveBeenCalledTimes(1));
     expect(remove).not.toHaveBeenCalled();
@@ -763,7 +763,7 @@ describe('SettlementsIsland — where each personal row can be recorded (no dead
     expect(await within(dialog).findByLabelText('Amount')).toHaveValue('20.00');
     await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
     await waitFor(() => expect(settle).toHaveBeenCalledTimes(1));
-    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u2', toUserId: 'u3', amount: 20, currency: 'USD', date: expect.any(String), eventId: 'ev1' });
+    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u2', toUserId: 'u3', amount: 20, currency: 'USD', date: expect.any(String), id: expect.any(String), eventId: 'ev1' });
   });
 
   it('an event whose name is not available is called "the event" in the dialog', async () => {

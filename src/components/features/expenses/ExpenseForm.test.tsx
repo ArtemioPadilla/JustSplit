@@ -343,9 +343,11 @@ describe('ExpenseForm — edit mode no longer needs friendship with everyone on 
     expect(screen.queryByText(/only someone who is friends with everyone/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /save changes/i })).not.toBeDisabled();
 
+    await user.type(screen.getByLabelText(/description/i), '!');
     await user.click(screen.getByRole('button', { name: /save changes/i }));
     await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledTimes(1));
-    expect(updateMutateAsync.mock.calls[0]![0].patch.memberIds.slice().sort()).toEqual(['u1', 'u2']);
+    // The membership is not part of the patch: the row keeps the members it has (plan B21f sends only changes).
+    expect(updateMutateAsync.mock.calls[0]![0].patch).toEqual({ description: 'Tacos!' });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     location.restore();
   });
@@ -385,10 +387,11 @@ describe('ExpenseForm — edit mode no longer needs friendship with everyone on 
     const user = userEvent.setup();
     render(<ExpenseForm mode="edit" expense={expense} />);
     await screen.findByRole('checkbox', { name: 'Caro' });
+    await user.type(screen.getByLabelText(/description/i), '!');
     await user.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledTimes(1));
-    expect(updateMutateAsync.mock.calls[0]![0].patch.memberIds.slice().sort()).toEqual(['u1', 'u2', 'u3']);
+    expect(updateMutateAsync.mock.calls[0]![0].patch).not.toHaveProperty('memberIds');
     location.restore();
   });
 
@@ -402,10 +405,12 @@ describe('ExpenseForm — edit mode no longer needs friendship with everyone on 
     const user = userEvent.setup();
     render(<ExpenseForm mode="edit" expense={expense} />);
     await screen.findByRole('checkbox', { name: 'Ana' });
+    await user.type(screen.getByLabelText(/description/i), '!');
     await user.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledTimes(1));
-    expect(updateMutateAsync.mock.calls[0]![0].patch.memberIds.slice().sort()).toEqual(['u1', 'u2']);
+    // The membership is not part of the patch: the row keeps the members it has (plan B21f sends only changes).
+    expect(updateMutateAsync.mock.calls[0]![0].patch).toEqual({ description: 'Tacos!' });
     location.restore();
   });
 });

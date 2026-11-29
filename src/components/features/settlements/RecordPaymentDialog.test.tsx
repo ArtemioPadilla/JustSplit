@@ -201,7 +201,7 @@ describe('RecordPaymentDialog', () => {
     await user.type(date, '2026-09-01');
     await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
     await waitFor(() => expect(settle).toHaveBeenCalledTimes(1));
-    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u1', toUserId: 'u2', amount: 10, currency: 'MXN', date: '2026-09-01' });
+    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u1', toUserId: 'u2', amount: 10, currency: 'MXN', date: '2026-09-01', id: expect.any(String) });
     expect(within(dialog).queryByText(/more than/i)).not.toBeInTheDocument();
   });
 
