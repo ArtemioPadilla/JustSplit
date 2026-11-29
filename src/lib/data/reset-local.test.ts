@@ -71,6 +71,14 @@ describe('resetLocalData', () => {
     expect(del).not.toHaveBeenCalledWith('other-app:key');
   });
 
+  it('also removes the auth library\'s persisted logs, which hold the user\'s email, name and id', async () => {
+    localStorage.setItem('cybereco-auth-logs', '[{"userId":"u1"}]');
+    localStorage.setItem('cybereco-auth-metrics', '{}');
+    await resetLocalData({ reload });
+    expect(localStorage.getItem('cybereco-auth-logs')).toBeNull();
+    expect(localStorage.getItem('cybereco-auth-metrics')).toBeNull();
+  });
+
   it('clears every justsplit:* localStorage key and every sb-* supabase session key, leaving unrelated keys alone', async () => {
     await resetLocalData({ reload });
 

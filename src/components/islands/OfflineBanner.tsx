@@ -30,7 +30,9 @@ const BACK_ONLINE_MS = 4000;
  * - Motion only under `motion-safe:`: with prefers-reduced-motion the pills just appear.
  */
 function OfflineBannerContent() {
-  const online = useStore($online);
+  // ssr: 'initial' so the first client render equals the static (online) HTML; reading the live
+  // value mounted the store as offline before hydration and threw #418 (B21e).
+  const online = useStore($online, { ssr: 'initial' });
   const [backOnline, setBackOnline] = React.useState(false);
 
   React.useEffect(() => {

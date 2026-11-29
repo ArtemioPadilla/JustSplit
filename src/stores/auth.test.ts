@@ -94,6 +94,24 @@ describe('stores/auth actions (plan B4)', () => {
     expect(clearPersistedQueryCache).toHaveBeenCalledWith();
   });
 
+  it('signOut still wipes the cache and the device session when the network sign-out fails (offline)', async () => {
+    authAdapter.signOut.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    localStorage.setItem('sb-abc-auth-token', '{"access_token":"t"}');
+    localStorage.setItem('cybereco-auth-logs', '[{"userId":"u1"}]');
+    await expect(signOut()).resolves.toBeUndefined();
+    expect(clearPersistedQueryCache).toHaveBeenCalled();
+    expect(localStorage.getItem('sb-abc-auth-token')).toBeNull();
+    expect(localStorage.getItem('cybereco-auth-logs')).toBeNull();
+  });
+
+  it('signOut removes the auth library\'s persisted logs (email, name, user id)', async () => {
+    localStorage.setItem('cybereco-auth-logs', '[{"userId":"u1"}]');
+    localStorage.setItem('cybereco-auth-metrics', '{}');
+    await signOut();
+    expect(localStorage.getItem('cybereco-auth-logs')).toBeNull();
+    expect(localStorage.getItem('cybereco-auth-metrics')).toBeNull();
+  });
+
   it('resetPassword forwards a redirectTo built from withBase on the current origin', async () => {
     await resetPassword('ana@example.com');
     expect(authAdapter.resetPassword).toHaveBeenCalledWith('ana@example.com', {

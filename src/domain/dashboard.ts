@@ -136,6 +136,12 @@ export interface PersonBalance {
   name: string;
   /** Signed, in the display currency: positive = they owe you, negative = you owe them. */
   balance: number;
+  /**
+   * Set when everything between the two people is in ONE currency that is not the display currency (plan B21d):
+   * the same balance, signed the same way, in that currency. The debt is exact there whatever the exchange rate does
+   * later, so a payment is suggested and recorded in it.
+   */
+  native?: { amount: number; currency: string };
 }
 
 /**
@@ -165,8 +171,16 @@ export function balancesWithUser(
   currentUserId: string,
   names: Record<string, string>,
   convert: (amount: number, currency: string) => number,
+  displayCurrency?: string,
 ): PersonBalance[] {
   const raw = new Map<string, number>();
+  // The same balance per currency, so a pair that only ever dealt in one currency can be settled in it (plan B21d).
+  const byCurrency = new Map<string, Map<string, number>>();
+  const addNative = (userId: string, currency: string, amount: number) => {
+    const perCurrency = byCurrency.get(userId) ?? new Map<string, number>();
+    perCurrency.set(currency, (perCurrency.get(currency) ?? 0) + amount);
+    byCurrency.set(userId, perCurrency);
+  };
 
   for (const expense of expenses) {
     if (isLegacySettled(expense)) continue;
@@ -179,9 +193,11 @@ export function balancesWithUser(
       if (paidBy === currentUserId && split.userId !== currentUserId) {
         // The other person owes the current user their share.
         raw.set(split.userId, (raw.get(split.userId) ?? 0) + converted);
+        addNative(split.userId, currency, split.amount);
       } else if (split.userId === currentUserId && paidBy !== currentUserId) {
         // The current user owes the payer their own share.
         raw.set(paidBy, (raw.get(paidBy) ?? 0) - converted);
+        addNative(paidBy, currency, -split.amount);
       }
       // Neither party is the current user: irrelevant to this selector.
     }
@@ -194,17 +210,29 @@ export function balancesWithUser(
     if (settlement.fromUserId === currentUserId) {
       // The current user paid them: they owe the current user more (or the current user owes them less).
       raw.set(settlement.toUserId, (raw.get(settlement.toUserId) ?? 0) + converted);
+      addNative(settlement.toUserId, settlement.currency, settlement.amount);
     } else if (settlement.toUserId === currentUserId) {
       // They paid the current user: they owe less.
       raw.set(settlement.fromUserId, (raw.get(settlement.fromUserId) ?? 0) - converted);
+      addNative(settlement.fromUserId, settlement.currency, -settlement.amount);
     }
     // Neither party is the current user: irrelevant to this selector.
   }
 
-  return [...raw.entries()]
-    .map(([userId, balance]) => ({ userId, name: names[userId] ?? 'Unknown', balance: round2(balance) }))
-    .filter((b) => b.balance !== 0)
-    .sort((a, b) => b.balance - a.balance);
+  const rows: PersonBalance[] = [];
+  for (const [userId, balance] of raw) {
+    const perCurrency = byCurrency.get(userId);
+    const only = perCurrency && perCurrency.size === 1 ? [...perCurrency.entries()][0]! : undefined;
+    const nativeAmount = only ? round2(only[1]) : undefined;
+    // A debt that is exactly zero in its own currency is settled, whatever a moved rate says about it in the display one.
+    if (round2(balance) === 0 || nativeAmount === 0) continue;
+    const row: PersonBalance = { userId, name: names[userId] ?? 'Unknown', balance: round2(balance) };
+    if (only && nativeAmount !== undefined && displayCurrency !== undefined && only[0].toUpperCase() !== displayCurrency.toUpperCase()) {
+      row.native = { amount: nativeAmount, currency: only[0] };
+    }
+    rows.push(row);
+  }
+  return rows.sort((a, b) => b.balance - a.balance);
 }
 
 // ─── totalSpent / openBalanceCount ─────────────────────────────────────────

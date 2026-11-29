@@ -213,7 +213,7 @@ beforeEach(() => {
   useEvents.mockReturnValue(live([EVENT]));
   useFriends.mockReturnValue(live(FRIENDS));
   useProfiles.mockReturnValue({ data: PROFILES, isError: false, isFetching: false, refetch: vi.fn() });
-  useDisplayConversion.mockReturnValue({ convert, ready: true, approximate: false, rates: RATES, refresh: vi.fn() });
+  useDisplayConversion.mockReturnValue({ convert, ready: true, approximate: false, unavailable: [], rates: RATES, refresh: vi.fn() });
   settle.mockResolvedValue({ id: 'new' });
   remove.mockResolvedValue(undefined);
 });
@@ -260,7 +260,7 @@ describe('SettlementsIsland — chrome and states', () => {
   });
 
   it('shows no amount until the exchange rates are ready, only a busy placeholder', async () => {
-    useDisplayConversion.mockReturnValue({ convert, ready: false, approximate: false, rates: {}, refresh: vi.fn() });
+    useDisplayConversion.mockReturnValue({ convert, ready: false, approximate: false, unavailable: [], rates: {}, refresh: vi.fn() });
     const { container } = render(<SettlementsIsland />);
     await screen.findByRole('tab', { name: 'Pending' });
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
@@ -466,7 +466,7 @@ describe('SettlementsIsland — pending tab', () => {
     expect(within(dialog).getByLabelText('Payment currency')).toHaveValue('USD');
     await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
     await waitFor(() => expect(settle).toHaveBeenCalledTimes(1));
-    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u2', toUserId: 'u1', amount: 33.33, currency: 'USD', date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u2', toUserId: 'u1', amount: 33.33, currency: 'USD', date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), id: expect.any(String) });
     expect(settle.mock.calls[0]![0]).not.toHaveProperty('eventId');
     await waitFor(() => expect(notifySuccess).toHaveBeenCalledTimes(1));
     expect(remove).not.toHaveBeenCalled();
@@ -607,15 +607,21 @@ describe('SettlementsIsland — balances tab', () => {
     useExpenses.mockReturnValue(
       live([makeExpense({ id: 'x9', currency: 'EUR', paidBy: 'u1', amount: 20, memberIds: ['u1', 'u2'], splits: [{ userId: 'u1', amount: 10 }, { userId: 'u2', amount: 10 }] })]),
     );
-    useDisplayConversion.mockReturnValue({ convert, ready: true, approximate: true, rates: { EUR: { rate: 2, isFallback: true } }, refresh: vi.fn() });
+    useDisplayConversion.mockReturnValue({ convert, ready: true, approximate: true, unavailable: [], rates: { EUR: { rate: 2, isFallback: true } }, refresh: vi.fn() });
     await openBalances();
     const table = screen.getByRole('table', { name: 'Exchange rates used' });
     const cells = within(within(table).getAllByRole('row')[1]!).getAllByRole('cell');
     expect(cells.map((cell) => cell.textContent)).toEqual(['EUR', 'USD', '1 EUR = 2.0000 USD', 'Approximate']);
   });
 
+  it('says plainly when a currency has no exchange rate at all, instead of presenting it as converted (plan B21d)', async () => {
+    useDisplayConversion.mockReturnValue({ convert, ready: true, approximate: true, unavailable: ['KRW'], rates: {}, refresh: vi.fn() });
+    await openBalances();
+    expect(screen.getByText(/no exchange rate is available for KRW/i)).toBeInTheDocument();
+  });
+
   it('shows no rates table when nothing needed converting', async () => {
-    useDisplayConversion.mockReturnValue({ convert, ready: true, approximate: false, rates: {}, refresh: vi.fn() });
+    useDisplayConversion.mockReturnValue({ convert, ready: true, approximate: false, unavailable: [], rates: {}, refresh: vi.fn() });
     await openBalances();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
@@ -632,7 +638,7 @@ describe('SettlementsIsland — balances tab', () => {
     const user = userEvent.setup();
     const view = render(<SettlementsIsland />);
     await user.click(await screen.findByRole('tab', { name: 'Balances' }));
-    useDisplayConversion.mockReturnValue({ convert, ready: false, approximate: false, rates: {}, refresh: vi.fn() });
+    useDisplayConversion.mockReturnValue({ convert, ready: false, approximate: false, unavailable: [], rates: {}, refresh: vi.fn() });
     view.rerender(<SettlementsIsland />);
     expect(screen.queryByRole('list', { name: 'Owes' })).not.toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/USD \d/);
@@ -763,7 +769,7 @@ describe('SettlementsIsland — where each personal row can be recorded (no dead
     expect(await within(dialog).findByLabelText('Amount')).toHaveValue('20.00');
     await user.click(within(dialog).getByRole('button', { name: /save payment/i }));
     await waitFor(() => expect(settle).toHaveBeenCalledTimes(1));
-    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u2', toUserId: 'u3', amount: 20, currency: 'USD', date: expect.any(String), eventId: 'ev1' });
+    expect(settle).toHaveBeenCalledWith({ fromUserId: 'u2', toUserId: 'u3', amount: 20, currency: 'USD', date: expect.any(String), id: expect.any(String), eventId: 'ev1' });
   });
 
   it('an event whose name is not available is called "the event" in the dialog', async () => {

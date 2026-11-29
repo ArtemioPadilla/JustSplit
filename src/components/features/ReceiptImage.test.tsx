@@ -34,6 +34,16 @@ describe('ReceiptImage', () => {
     expect(signedUrl).toHaveBeenCalledWith('expenses/e1/a.jpg', undefined);
   });
 
+  it('defers off-screen thumbnails: lazy loading and async decoding by default, overridable (B21k)', async () => {
+    signedUrl.mockResolvedValue('https://signed.example/a.jpg');
+    const { rerender } = render(<ReceiptImage path="expenses/e1/a.jpg" alt="Receipt A" />);
+    const img = await screen.findByRole('img', { name: 'Receipt A' });
+    expect(img).toHaveAttribute('loading', 'lazy');
+    expect(img).toHaveAttribute('decoding', 'async');
+    rerender(<ReceiptImage path="expenses/e1/a.jpg" alt="Receipt A" loading="eager" />);
+    expect(screen.getByRole('img', { name: 'Receipt A' })).toHaveAttribute('loading', 'eager');
+  });
+
   it('shows an accessible fallback when the signed URL cannot be resolved', async () => {
     signedUrl.mockRejectedValue(new Error('object not found'));
     render(<ReceiptImage path="expenses/e1/missing.jpg" alt="Taco receipt" />);

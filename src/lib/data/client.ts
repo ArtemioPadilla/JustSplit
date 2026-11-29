@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { resolveSupabaseEnv } from './env';
+import { createTimeoutFetch } from './fetch-timeout';
 
 /**
  * The ONLY module that creates a Supabase client (plan B2a; CLAUDE.md rule 7).
@@ -22,6 +23,8 @@ export const supabaseEnabled = env.enabled;
 
 export const supabase: SupabaseClient | null = env.enabled
   ? createClient(env.url, env.key, {
+      // A hung request becomes an error (and the screen's Retry) instead of a skeleton forever (B21e).
+      global: { fetch: createTimeoutFetch() },
       auth: {
         persistSession: true,
         autoRefreshToken: true,

@@ -65,21 +65,51 @@ describe('getExchangeRate', () => {
   it('falls back to a positive rate when the API call rejects', async () => {
     const fetchImpl = vi.fn().mockRejectedValue(new Error('API Error'));
     const result = await getExchangeRate('EUR', 'USD', { fetchImpl });
-    expect(result.rate).toBeGreaterThan(0);
-    expect(result.isFallback).toBe(true);
+    expect(result?.rate).toBeGreaterThan(0);
+    expect(result?.isFallback).toBe(true);
   });
 
   it('falls back to the inverse rate when only USD_AUD (not AUD_USD) is known', async () => {
     const fetchImpl = vi.fn().mockRejectedValue(new Error('API Error'));
     const result = await getExchangeRate('AUD', 'USD', { fetchImpl });
-    expect(result.isFallback).toBe(true);
-    expect(result.rate).toBeCloseTo(1 / 1.52, 5);
+    expect(result?.isFallback).toBe(true);
+    expect(result?.rate).toBeCloseTo(1 / 1.52, 5);
   });
 
-  it('falls back to 1:1 when no fallback rate exists in either direction', async () => {
+  it('is unavailable (null), never a fabricated 1:1, when no fallback rate exists', async () => {
     const fetchImpl = vi.fn().mockRejectedValue(new Error('API Error'));
-    const result = await getExchangeRate('XXX', 'YYY', { fetchImpl });
-    expect(result).toEqual({ rate: 1, isFallback: true });
+    expect(await getExchangeRate('XXX', 'YYY', { fetchImpl })).toBeNull();
+  });
+
+  it('crosses through USD for a pair the table lacks (KRW to JPY is ~0.11, not 1)', async () => {
+    const fetchImpl = vi.fn().mockRejectedValue(new Error('API Error'));
+    const result = await getExchangeRate('KRW', 'JPY', { fetchImpl });
+    expect(result?.isFallback).toBe(true);
+    expect(result?.rate).toBeCloseTo(149.5 / 1345.8, 6);
+    const chf = await getExchangeRate('CHF', 'INR', { fetchImpl });
+    expect(chf?.rate).toBeCloseTo(83.45 / 0.89, 6);
+  });
+
+  it('prefers a stale cached table (marked fallback) over the frozen table when the API is down', async () => {
+    const fetchImpl = vi.fn().mockRejectedValue(new Error('API Error'));
+    const cache = createRateCache();
+    cache.set('USD', { rates: { JPY: 158.2 }, timestamp: 0 });
+    const result = await getExchangeRate('USD', 'JPY', { fetchImpl, cache, now: () => 7 * 60 * 60 * 1000 });
+    expect(result).toEqual({ rate: 158.2, isFallback: true });
+  });
+
+  it('rejects a zero, negative or non-finite rate from the API', async () => {
+    for (const bad of [0, -2, Number.NaN]) {
+      const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ result: 'success', rates: { USD: bad } }));
+      const result = await getExchangeRate('EUR', 'USD', { fetchImpl, cache: createRateCache() });
+      expect(result?.isFallback).toBe(true);
+      expect(result?.rate).toBeCloseTo(1.08, 5);
+    }
+  });
+
+  it('treats a successful response without the target currency as a fallback, not 1:1', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ result: 'success', rates: { GBP: 0.85 } }));
+    expect(await getExchangeRate('XXX', 'YYY', { fetchImpl, cache: createRateCache() })).toBeNull();
   });
 });
 
@@ -102,5 +132,10 @@ describe('convertCurrency', () => {
     const result = await convertCurrency(100, 'EUR', 'USD', { fetchImpl });
     expect(result.convertedAmount).toBeGreaterThan(0);
     expect(result.isFallback).toBe(true);
+  });
+
+  it('throws when no rate is available instead of returning the unconverted amount', async () => {
+    const fetchImpl = vi.fn().mockRejectedValue(new Error('Network Error'));
+    await expect(convertCurrency(100, 'XXX', 'YYY', { fetchImpl })).rejects.toThrow(/exchange rate/i);
   });
 });

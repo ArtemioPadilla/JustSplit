@@ -11,8 +11,7 @@ import {
   seed,
   settlementRow,
   uuid,
-  type Actor,
-} from './fixtures';
+  type Actor, membersFor } from './fixtures';
 
 /**
  * Plan B2d migration C (ADR 0013): visibility follows membership.
@@ -78,7 +77,7 @@ describe('expenses · select follows group membership', () => {
     const e = await seed('expenses', expenseRow(A, [], { group_id: g.id }));
     expect(ids(await C.db.from('expenses').select('id').eq('id', e.id))).toEqual([]);
 
-    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id, C.id] }).eq('id', g.id));
+    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id, C.id], members: membersFor(A, C) }).eq('id', g.id));
 
     expect(ids(await C.db.from('expenses').select('id').eq('id', e.id))).toEqual([e.id]);
   });
@@ -89,7 +88,7 @@ describe('expenses · select follows group membership', () => {
     const onlyA = await seed('expenses', expenseRow(A, [], { group_id: g.id }));
     expect(ids(await C.db.from('expenses').select('id').eq('group_id', g.id)).sort()).toEqual([namesC.id, onlyA.id].sort());
 
-    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id] }).eq('id', g.id));
+    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id], members: membersFor(A) }).eq('id', g.id));
 
     expect(ids(await C.db.from('expenses').select('id').eq('group_id', g.id))).toEqual([namesC.id]);
     expect(ids(await C.db.from('expense_groups').select('id').eq('id', g.id))).toEqual([]);
@@ -174,7 +173,7 @@ describe('receipts follow the expense visibility', () => {
     expect((await upload(A, path)).error).toBeNull();
     expect((await D.db.storage.from('receipts').download(path)).error).toBeNull();
 
-    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id] }).eq('id', g.id));
+    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id], members: membersFor(A) }).eq('id', g.id));
 
     expect((await D.db.storage.from('receipts').download(path)).error).not.toBeNull();
   });

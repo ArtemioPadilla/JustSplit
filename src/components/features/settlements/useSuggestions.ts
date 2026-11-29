@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { calculateSettlementsWithConversion, type ConvertCurrency } from '@/domain/expenseCalculator';
 import type { Convert } from '@/domain/ledger';
-import type { PairwiseSuggestion } from '@/domain/settlements';
+import { singleCurrency, type PairwiseSuggestion } from '@/domain/settlements';
 import type { Expense } from '@/schemas/expense';
 import type { Settlement } from '@/schemas/settlement';
 
@@ -61,10 +61,27 @@ export function useSuggestions({ expenses, settlements, displayCurrency, convert
     if (!ready) return undefined;
     let cancelled = false;
     const toDisplay: ConvertCurrency = async (amount, from) => ({ convertedAmount: convert(amount, from), isFallback: false });
+    // An event whose money is all in one currency is settled in it (plan B21d): exact whatever the rate does later.
+    // The rows `calculateSettlementsWithConversion` reads are the event's own, already scoped by the caller.
+    const debtCurrency = singleCurrency(expenses, settlements);
+    const inDebtCurrency = debtCurrency !== null && debtCurrency.toUpperCase() !== displayCurrency.toUpperCase() ? debtCurrency : null;
+    const sameCurrency: ConvertCurrency = async (amount) => ({ convertedAmount: amount, isFallback: false });
     const finish = (result: SuggestionsResult) => {
       if (!cancelled) setDone({ expenses, settlements, displayCurrency, convert, eventId, result });
     };
-    calculateSettlementsWithConversion(expenses, settlements, peopleIn(expenses, settlements), displayCurrency, toDisplay, eventId).then(
+    const people = peopleIn(expenses, settlements);
+    const run: Promise<PairwiseSuggestion[]> = inDebtCurrency
+      ? calculateSettlementsWithConversion(expenses, settlements, people, inDebtCurrency, sameCurrency, eventId).then((rows) =>
+          rows.map(({ fromUser, toUser, amount }) => ({
+            fromUser,
+            toUser,
+            // What the debt is worth in the display currency today; the payment itself is recorded in `native`.
+            amount: Math.round(convert(amount, inDebtCurrency) * 100) / 100,
+            native: { amount, currency: inDebtCurrency },
+          })),
+        )
+      : calculateSettlementsWithConversion(expenses, settlements, people, displayCurrency, toDisplay, eventId);
+    run.then(
       (suggestions) => finish({ status: 'ready', suggestions }),
       () => finish({ status: 'error' }),
     );

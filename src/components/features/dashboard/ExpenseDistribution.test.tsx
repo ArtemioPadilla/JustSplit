@@ -48,4 +48,18 @@ describe('ExpenseDistribution', () => {
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.getByText(/no expense data/i)).toBeInTheDocument();
   });
+
+  // B21h behaviour contract: category labels read as words, and a donut is not drawn for one slice.
+  it('capitalizes lowercase category labels', () => {
+    render(<ExpenseDistribution data={[{ category: 'food', total: 60, percentage: 60 }, { category: 'other', total: 40, percentage: 40 }]} currency="USD" />);
+    expect(screen.getAllByText('Other').length).toBeGreaterThan(0);
+    expect(screen.queryByText('other')).not.toBeInTheDocument();
+  });
+
+  it('shows text instead of a one-slice donut', () => {
+    render(<ExpenseDistribution data={[{ category: 'other', total: 183.5, percentage: 100 }]} currency="USD" />);
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.getByText(/all your spending is in other/i)).toBeInTheDocument();
+    expect(screen.getByText(/\$183\.50/)).toBeInTheDocument();
+  });
 });

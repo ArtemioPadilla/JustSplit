@@ -8,6 +8,7 @@ import {
   newestFirst,
   pairwiseLists,
   pairwiseSuggestions,
+  singleCurrency,
   parseSettlementsScope,
   recordingRoute,
   splitBalances,
@@ -358,5 +359,28 @@ describe('recordingRoute', () => {
       route({}),
     ];
     for (const c of cases) expect(['direct', 'event', 'from-events']).toContain(c.kind);
+  });
+});
+
+describe('pairwiseSuggestions carry the debt currency (plan B21d)', () => {
+  it('a row whose balance has a native amount suggests it in that currency, positive, in the right direction', () => {
+    const balances = [
+      { userId: 'b', name: 'B', balance: 6, native: { amount: 100, currency: 'MXN' } },
+      { userId: 'c', name: 'C', balance: -3, native: { amount: -50, currency: 'MXN' } },
+      { userId: 'd', name: 'D', balance: 1 },
+    ];
+    expect(pairwiseSuggestions(balances, 'a')).toEqual([
+      { fromUser: 'b', toUser: 'a', amount: 6, native: { amount: 100, currency: 'MXN' } },
+      { fromUser: 'a', toUser: 'c', amount: 3, native: { amount: 50, currency: 'MXN' } },
+      { fromUser: 'd', toUser: 'a', amount: 1 },
+    ]);
+  });
+});
+
+describe('singleCurrency (plan B21d)', () => {
+  it('is the one currency of every expense and settlement, or null when mixed or empty', () => {
+    expect(singleCurrency([{ currency: 'MXN' }, { currency: 'MXN' }], [{ currency: 'MXN' }])).toBe('MXN');
+    expect(singleCurrency([{ currency: 'MXN' }], [{ currency: 'USD' }])).toBeNull();
+    expect(singleCurrency([], [])).toBeNull();
   });
 });

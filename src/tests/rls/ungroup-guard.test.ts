@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { allowed, cast, createActor, denied, eventRow, expenseRow, groupRow, seed, truth, type Actor } from './fixtures';
+import { allowed, cast, createActor, denied, eventRow, expenseRow, groupRow, seed, truth, type Actor, membersFor } from './fixtures';
 
 /**
  * Plan B2d review (ADR 0013): pulling a row OUT of a group or an event is as
@@ -44,7 +44,7 @@ describe('expenses · leaving a group', () => {
   it('a removed member who is still named on the row cannot ungroup it', async () => {
     const g = await seed('expense_groups', groupRow(A, [C, D]));
     const e = await seed('expenses', expenseRow(A, [D], { group_id: g.id }));
-    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id, C.id] }).eq('id', g.id));
+    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id, C.id], members: membersFor(A, C) }).eq('id', g.id));
     denied(await D.db.from('expenses').update({ group_id: null }).eq('id', e.id), '42501');
     expect((await link(e.id))[0]).toBe(g.id);
   });
@@ -61,7 +61,7 @@ describe('expenses · leaving a group', () => {
     const first = await seed('expense_groups', groupRow(A, [D]));
     const second = await seed('expense_groups', groupRow(D, []));
     const e = await seed('expenses', expenseRow(A, [D], { group_id: first.id, paid_by: D.id, splits: [{ userId: D.id, amount: 100 }] }));
-    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id] }).eq('id', first.id));
+    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id], members: membersFor(A) }).eq('id', first.id));
     // D left `first` but is a member of `second` and is named on the row (and pays it, so the row stays consistent).
     denied(await D.db.from('expenses').update({ group_id: second.id, member_ids: [D.id] }).eq('id', e.id), '42501');
     expect((await link(e.id))[0]).toBe(first.id);
@@ -90,7 +90,7 @@ describe('events · leaving a group', () => {
     const g = await seed('expense_groups', groupRow(A, [C, D]));
     const stays = await seed('events', eventRow(A, [C, D], { group_id: g.id }));
     const guarded = await seed('events', eventRow(A, [C, D], { group_id: g.id }));
-    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id, C.id] }).eq('id', g.id));
+    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id, C.id], members: membersFor(A, C) }).eq('id', g.id));
 
     denied(await D.db.from('events').update({ group_id: null }).eq('id', guarded.id), '42501');
     expect((await truth('events', guarded.id as string))!.group_id).toBe(g.id);

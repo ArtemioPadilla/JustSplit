@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_AMOUNT } from '../domain/currency';
 import { optionalColumn } from './nullable-column';
 import type { Expense as UniversalExpense, ExpenseSplit as UniversalExpenseSplit, SplitType as UniversalSplitType } from '@cyber-eco/types';
 
@@ -115,5 +116,18 @@ export const CreateExpenseInputSchema = ExpenseSchema.omit({
   updatedAt: true,
   conceptId: true,
   settledAt: true,
+}).superRefine((input, ctx) => {
+  // Write-side only (B21c): rows already stored are never re-judged by this. A
+  // negative share would make its owner a creditor and invert the debt; the
+  // ceiling is what `numeric(14,2)` holds, so the person gets a reason, not a
+  // generic save failure. RLS stays the authority; this is the early, honest no.
+  if (input.amount > MAX_AMOUNT) {
+    ctx.addIssue({ code: 'custom', path: ['amount'], message: 'amount is too large' });
+  }
+  input.splits.forEach((split, index) => {
+    if (!Number.isFinite(split.amount) || split.amount < 0) {
+      ctx.addIssue({ code: 'custom', path: ['splits', index, 'amount'], message: 'a share cannot be negative' });
+    }
+  });
 });
 export type CreateExpenseInput = z.infer<typeof CreateExpenseInputSchema>;
