@@ -4,10 +4,13 @@ import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import * as idb from 'idb-keyval';
 import type { AuthUser } from '@cyber-eco/types';
 import type { Expense } from '@/schemas/expense';
 import type { Event } from '@/schemas/event';
 import { $authReady, $profile, $user } from '@/stores/session';
+import { $preferredCurrency, $rateCache } from '@/stores/preferences';
+import { keepPersistedStoresMounted, stubRatesFetch } from '@/tests/island-env';
 
 /**
  * ExpenseListIsland (plan B9) — the `/expenses/list` route island. Same
@@ -91,6 +94,11 @@ vi.mock('@/lib/data/hooks/useExpenses', () => ({ useExpenses }));
 vi.mock('@/lib/data/hooks/useEvents', () => ({ useEvents }));
 vi.mock('@/lib/data/hooks/useProfiles', () => ({ useProfiles }));
 
+keepPersistedStoresMounted();
+
+// jsdom has no IndexedDB; see src/tests/island-env.ts.
+vi.mock('idb-keyval', async () => (await import('@/tests/island-env')).createIdbKeyvalStub());
+
 const { default: ExpenseListIsland } = await import('./ExpenseListIsland');
 
 const USER: AuthUser = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
@@ -124,6 +132,7 @@ function makeEvent(overrides: Partial<Event> & Pick<Event, 'id' | 'name'>): Even
 }
 
 beforeEach(() => {
+  stubRatesFetch();
   adapterState.listeners = [];
   adapterState.profile = { id: 'u1', apps: ['justsplit'], permissions: [], preferences: { preferredCurrency: 'USD' } };
   $user.set(null);
@@ -136,9 +145,41 @@ beforeEach(() => {
   useProfiles.mockReturnValue({ data: [], isError: false, error: null, isFetching: false, refetch: vi.fn() });
 });
 
+// Captured at load so afterEach can undo the CSV test's patch even when that test fails part-way.
+const urlStatics = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL };
+
 afterEach(() => {
+  Object.assign(URL, urlStatics);
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.clearAllMocks();
   window.history.replaceState(null, '', '/');
+});
+
+/**
+ * B21n: this file must not depend on anything outside the test process. The
+ * "Museum" row is EUR, so the island resolves a real rate through
+ * `fetchExchangeRate`; unstubbed, that is a live call to open.er-api.com whose
+ * latency decides whether `findByText` (1s) sees the rows or the "Loading"
+ * skeleton. Likewise jsdom has no IndexedDB, so the real persister fails its
+ * restore on every signed-in render and lazily loads the recovery dialog stack.
+ */
+describe('test isolation (B21n)', () => {
+  it('never reaches the real exchange-rate API: fetch is a stub', () => {
+    expect(vi.isMockFunction(globalThis.fetch)).toBe(true);
+  });
+
+  it('never reaches a real IndexedDB: the persister backend is a stub', () => {
+    expect(vi.isMockFunction(idb.get)).toBe(true);
+  });
+
+  // A persistentAtom whose last subscriber leaves schedules its cleanup 1s later (nanostores
+  // STORE_UNMOUNT_DELAY); if that falls after jsdom teardown it throws "window is not defined".
+  it('keeps the persisted stores mounted, so no unmount timer can outlive jsdom', () => {
+    // `lc` is nanostores' listener count (public on every store, used by its own lifecycle code).
+    expect(($preferredCurrency as unknown as { lc: number }).lc).toBeGreaterThan(0);
+    expect(($rateCache as unknown as { lc: number }).lc).toBeGreaterThan(0);
+  });
 });
 
 describe('ExpenseListIsland', () => {
@@ -301,7 +342,9 @@ describe('ExpenseListIsland', () => {
     useProfiles.mockReturnValue({ data: [{ id: 'u1', name: 'Ana', avatarUrl: null }] });
 
     let capturedFilename: string | null = null;
-    vi.stubGlobal('URL', { ...URL, createObjectURL: vi.fn(() => 'blob:mock'), revokeObjectURL: vi.fn() });
+    // Patch only the two statics. Replacing the global `URL` with a plain object removed its constructor, so any
+    // `new URL(...)` in the island (URL-state hooks) threw whenever this test ran before one had warmed it up.
+    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:mock'), revokeObjectURL: vi.fn() });
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       capturedFilename = this.download;
     });
@@ -317,9 +360,6 @@ describe('ExpenseListIsland', () => {
     await user.selectOptions(screen.getByLabelText(/filter by event/i), 'ev1');
     await user.click(screen.getByRole('button', { name: 'Export as CSV' }));
     await waitFor(() => expect(capturedFilename).toBe('Team Trip-expenses.csv'));
-
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
   });
 
   it('renders an error state with a working Retry when a query fails', async () => {

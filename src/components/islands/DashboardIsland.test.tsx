@@ -4,10 +4,13 @@ import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import * as idb from 'idb-keyval';
 import type { AuthUser } from '@cyber-eco/types';
 import type { Expense } from '@/schemas/expense';
 import type { Event } from '@/schemas/event';
 import { $authReady, $profile, $user } from '@/stores/session';
+import { $preferredCurrency, $rateCache } from '@/stores/preferences';
+import { keepPersistedStoresMounted, stubRatesFetch } from '@/tests/island-env';
 import { OfflineWriteError } from '@/lib/offline-write';
 import { OFFLINE_SENTENCE, expectBlocked, expectWritable, restoreOnLine, setOnLine, visibleNotices } from '@/tests/offline-helpers';
 
@@ -79,6 +82,14 @@ vi.mock('@/components/features/dashboard/preload-charts', async (orig) => {
   return { ...m, preloadDashboardCharts: () => { preload(); return m.preloadDashboardCharts(); } };
 });
 
+keepPersistedStoresMounted();
+
+// jsdom has no IndexedDB; see src/tests/island-env.ts.
+vi.mock('idb-keyval', async () => (await import('@/tests/island-env')).createIdbKeyvalStub());
+// The real chunk pulls in Recharts: it loads on a later tick (after the test may have ended) and, once warm,
+// makes the same text appear twice (tile + chart), so a test's outcome depended on test order and load.
+vi.mock('@/components/features/dashboard/DashboardCharts.lazy', () => ({ default: () => null }));
+
 const { default: DashboardIsland } = await import('./DashboardIsland');
 
 const USER: AuthUser = { uid: 'u1', email: 'ana@example.com', displayName: 'Ana', photoURL: null, emailVerified: true };
@@ -114,6 +125,7 @@ function makeEvent(overrides: Partial<Event> & Pick<Event, 'id' | 'name'>): Even
 const replace = vi.fn();
 
 beforeEach(() => {
+  stubRatesFetch();
   adapterState.listeners = [];
   adapterState.profile = { id: 'u1', apps: ['justsplit'], permissions: [], preferences: { preferredCurrency: 'USD' } };
   $user.set(null);
@@ -130,6 +142,48 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.clearAllMocks();
+});
+
+/**
+ * B21n: nothing this file renders may depend on state outside the test.
+ * Unstubbed, the exchange-rate ticker calls the live API and the persister
+ * hits a missing IndexedDB, and both finish (and write to `window`-backed
+ * stores or lazily import modules) after jsdom is torn down. The Recharts
+ * chunk is also loaded for real, which makes "All settled up" appear twice
+ * (tile + BalanceOverview) once the chunk is warm, i.e. depending on test order.
+ */
+describe('test isolation (B21n)', () => {
+  it('never reaches the real exchange-rate API: fetch is a stub', () => {
+    expect(vi.isMockFunction(globalThis.fetch)).toBe(true);
+  });
+
+  it('never reaches a real IndexedDB: the persister backend is a stub', () => {
+    expect(vi.isMockFunction(idb.get)).toBe(true);
+  });
+
+  // A persistentAtom whose last subscriber leaves schedules its cleanup 1s later (nanostores
+  // STORE_UNMOUNT_DELAY); if that falls after jsdom teardown it throws "window is not defined".
+  it('keeps the persisted stores mounted, so no unmount timer can outlive jsdom', () => {
+    // `lc` is nanostores' listener count (public on every store, used by its own lifecycle code).
+    expect(($preferredCurrency as unknown as { lc: number }).lc).toBeGreaterThan(0);
+    expect(($rateCache as unknown as { lc: number }).lc).toBeGreaterThan(0);
+  });
+
+  it('is independent of whether the charts chunk is already loaded (test order)', async () => {
+    const { loadDashboardCharts } = await import('@/components/features/dashboard/preload-charts');
+    await loadDashboardCharts();
+    useExpenses.mockReturnValue({
+      data: [makeExpense({ id: 'exp1', description: 'Dinner', amount: 90, paidBy: 'u1', date: '2026-05-10', memberIds: ['u1', 'u2'], splits: [{ userId: 'u1', amount: 45 }, { userId: 'u2', amount: 45 }] })],
+    });
+    useEvents.mockReturnValue({ data: [] });
+    useSettlements.mockReturnValue({
+      data: [{ id: 's1', groupId: null, fromUserId: 'u2', toUserId: 'u1', amount: 45, currency: 'USD', date: '2026-05-12', memberIds: ['u2', 'u1'], createdBy: 'u2', createdAt: '2026-05-12T00:00:00.000Z', eventId: null }],
+    });
+    useProfiles.mockReturnValue({ data: [{ id: 'u1', name: 'Ana', avatarUrl: null }] });
+    render(<DashboardIsland />);
+    emit(USER);
+    expect(await screen.findByText('All settled up')).toBeInTheDocument();
+  });
 });
 
 describe('DashboardIsland', () => {
