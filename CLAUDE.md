@@ -28,7 +28,7 @@ Two trees coexist in the plan's timeline; check which one you are in:
 
 | | `main` until cutover (Next, frozen) | `inceptor` branch → `main` at cutover (Astro, **this tree from B1**) |
 |---|---|---|
-| Framework | Next.js 15 App Router, React 18 | Astro 5 `output: 'static'` + React 19 islands |
+| Framework | Next.js 15 App Router, React 18 | Astro 7 `output: 'static'` + React 19 islands |
 | Styling | MUI 7 + CSS Modules | Tailwind v4 (`@tailwindcss/vite`) + shadcn on Base UI |
 | Data / auth | Firebase Auth + Firestore (client SDK) | Supabase via `@cyber-eco/types` / `auth` / `supabase` behind `src/lib/data/` |
 | State | React Context (`src/context/*`) | Nano Stores (session, prefs, toasts) + TanStack Query (data) |

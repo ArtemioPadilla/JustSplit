@@ -3,7 +3,7 @@
 ## Status (2026-09-27)
 
 JustSplit is being re-platformed from Next.js 15 + Firebase onto the
-[Inceptor](https://github.com/ArtemioPadilla/inceptor) scaffold (Astro 5 +
+[Inceptor](https://github.com/ArtemioPadilla/inceptor) scaffold (Astro 7 +
 React 19 islands + Tailwind v4 + Base UI) with **Supabase through the CyberEco
 data layer** (`@cyber-eco/*`) as the backend. No user data is migrated; Firebase
 is retired at cutover. The full design is the
