@@ -16,7 +16,8 @@ import { round2 } from './ledger';
  *   input to any function here.
  * - An expense whose amount cannot be converted (the `convert` returns
  *   null/undefined/NaN, or throws) goes to `missingRate`; no guessed value is
- *   ever used (the B16 pattern).
+ *   ever used (the B16 pattern). Build it from `useDisplayConversion()` with
+ *   `fromDisplayConversion`, which honours its `unavailable` list (ADR 0021).
  * - Deliberately NO per-member consumption or share ranking: everything is
  *   about the viewer or the group as a whole.
  */
@@ -26,6 +27,19 @@ import { round2 } from './ledger';
  * null/undefined. A plain `Convert` is assignable to it.
  */
 export type InsightConvert = (amount: number, currency: string) => number | null | undefined;
+
+/**
+ * Adapts `useDisplayConversion()` (B21d, ADR 0021). Its `convert` hands back the RAW amount for a currency with
+ * no rate and lists that currency in `unavailable`; summing the raw amount would be the silent 1:1 rate ADR 0021
+ * removed, so those currencies become "no rate" here and land in `missingRate`.
+ */
+export function fromDisplayConversion(conversion: {
+  convert: (amount: number, currency: string) => number;
+  unavailable: readonly string[];
+}): InsightConvert {
+  const unavailable = new Set(conversion.unavailable.map((code) => code.toUpperCase()));
+  return (amount, currency) => (unavailable.has(currency.toUpperCase()) ? null : conversion.convert(amount, currency));
+}
 
 const UNCATEGORIZED = 'Uncategorized';
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
