@@ -246,7 +246,7 @@ function FriendRow({ friendship, person, otherId, write }: RowProps) {
   const name = person?.name ?? 'Unknown';
   return (
     <li className="flex items-center justify-between gap-4 rounded-md border border-border px-4 py-3">
-      <a href={withBase(`/friends/${otherId}`)} className="flex items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={name}>
+      <a href={withBase(`/friends/${otherId}`)} className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring" aria-label={name}>
         <PersonBadge person={person ?? { id: otherId, name: null, avatarUrl: null }} />
       </a>
       <RemoveFriendDialog friendshipId={friendship.id} name={name} write={write} />

@@ -5,7 +5,10 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Editable } from '@/components/ui/editable';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CurrencySelector, useWarmCurrencyCombobox } from '@/components/features/currency/CurrencySelector';
+import {
+  CurrencySelector,
+  useWarmCurrencyCombobox,
+} from '@/components/features/currency/CurrencySelector';
 import { DeleteExpenseDialog } from '@/components/features/expenses/DeleteExpenseDialog';
 import { ExportCsvButton } from '@/components/features/export/ExportCsvButton';
 import { OfflineWriteNotice } from '@/components/features/OfflineWriteNotice';
@@ -63,7 +66,9 @@ export default function ExpenseDetailView({ id }: { id: string }) {
   );
 }
 
-function namesFrom(rows: { id: string; name: string | null }[] | undefined): Record<string, string> {
+function namesFrom(
+  rows: { id: string; name: string | null }[] | undefined,
+): Record<string, string> {
   const map: Record<string, string> = {};
   for (const row of rows ?? []) map[row.id] = row.name ?? 'Unknown';
   return map;
@@ -127,10 +132,9 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
   // `editable.behavior.test.tsx`) so typing isn't fought by a fixed `value`
   // prop; these two draft states hold what's currently DISPLAYED and are
   // kept in sync with the server-confirmed `expense` prop (a real update
-  // landing invalidates the query, which flows back here). `key={draft}`
-  // below forces `Editable` to remount with the new `defaultValue` on both
-  // an optimistic forward update AND a revert — the only way to change an
-  // uncontrolled component's displayed value from outside itself.
+  // landing invalidates the query, which flows back here). `Editable` adopts a changed `defaultValue` in place (no `key` remount,
+  // which would drop keyboard focus), on both an optimistic forward update
+  // AND a revert.
   //
   // Adjusted DURING RENDER (React's own "adjusting state when a prop
   // changes" pattern), not inside a `useEffect` — an effect would commit
@@ -183,7 +187,10 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
   );
 
   const canDelete = Boolean(uid && ((expense.createdBy ?? '') === uid || expense.paidBy === uid));
-  const csvUsers = React.useMemo(() => Object.entries(names).map(([userId, name]) => ({ id: userId, name })), [names]);
+  const csvUsers = React.useMemo(
+    () => Object.entries(names).map(([userId, name]) => ({ id: userId, name })),
+    [names],
+  );
   const csvEvents = React.useMemo(
     () => (eventQuery.data ? [{ id: eventQuery.data.id, name: eventQuery.data.name }] : []),
     [eventQuery.data],
@@ -193,7 +200,7 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
     <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <Editable
-          key={descriptionDraft}
+          label="description"
           defaultValue={descriptionDraft}
           onValueCommit={handleDescriptionCommit}
           readOnly={!write.canWrite}
@@ -233,7 +240,9 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
       <dl className="grid grid-cols-2 gap-4 text-sm">
         <div>
           <dt className="text-muted-foreground">Date</dt>
-          <dd className="text-foreground">{parseCalendarDate(expense.date).toLocaleDateString()}</dd>
+          <dd className="text-foreground">
+            {parseCalendarDate(expense.date).toLocaleDateString()}
+          </dd>
         </div>
         <div>
           <dt className="text-muted-foreground">Paid by</dt>
@@ -243,7 +252,10 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
           <dt className="text-muted-foreground">Event</dt>
           <dd className="text-foreground">
             {eventQuery.data ? (
-              <a href={withBase(`/events/${eventQuery.data.id}`)} className="underline underline-offset-2">
+              <a
+                href={withBase(`/events/${eventQuery.data.id}`)}
+                className="underline underline-offset-2"
+              >
                 {eventQuery.data.name}
               </a>
             ) : (
@@ -258,7 +270,9 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
       </dl>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">Split among ({expense.splits.length})</h2>
+        <h2 className="mb-2 text-sm font-medium text-muted-foreground">
+          Split among ({expense.splits.length})
+        </h2>
         {expense.splits.length > 0 ? (
           <ul className="flex flex-col gap-1">
             {expense.splits.map((split) => (
@@ -271,14 +285,16 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">This expense isn&apos;t split with anyone.</p>
+          <p className="text-sm text-muted-foreground">
+            This expense isn&apos;t split with anyone.
+          </p>
         )}
       </div>
 
       <div>
         <h2 className="mb-2 text-sm font-medium text-muted-foreground">Notes</h2>
         <Editable
-          key={notesDraft}
+          label="notes"
           defaultValue={notesDraft}
           placeholder="Click to add notes"
           onValueCommit={handleNotesCommit}
@@ -298,11 +314,21 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
         {/* Plan B10: shown to any member, not just the creator/payer — RLS
             (update = member) is the authority, no client-side gate (unlike
             Delete, below, which stays creator/payer-only). */}
-        <a href={withBase(`/expenses/edit/${expense.id}`)} className={cn(buttonVariants({ variant: 'outline' }))}>
+        <a
+          href={withBase(`/expenses/edit/${expense.id}`)}
+          className={cn(buttonVariants({ variant: 'outline' }))}
+        >
           Edit
         </a>
-        <ExportCsvButton expenses={[expense]} users={csvUsers} events={csvEvents} filename={`expense-${expense.id}.csv`} />
-        {canDelete && <DeleteExpenseDialog id={expense.id} description={expense.description} write={write} />}
+        <ExportCsvButton
+          expenses={[expense]}
+          users={csvUsers}
+          events={csvEvents}
+          filename={`expense-${expense.id}.csv`}
+        />
+        {canDelete && (
+          <DeleteExpenseDialog id={expense.id} description={expense.description} write={write} />
+        )}
       </div>
     </div>
   );

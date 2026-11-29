@@ -97,7 +97,7 @@ export function ReceiptUploader({
                 type="button"
                 onClick={() => remove(index)}
                 aria-label={`Remove ${file.name}`}
-                className="absolute -right-1.5 -top-1.5 rounded-full bg-background p-0.5 text-muted-foreground shadow ring-1 ring-border hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="absolute -right-1.5 -top-1.5 rounded-full bg-background p-0.5 text-muted-foreground shadow ring-1 ring-border hover:text-foreground focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <XIcon className="h-3.5 w-3.5" />
               </button>

@@ -24,7 +24,7 @@ export function Gauge({ value, max = 100, height = 180, className, colorIndex = 
     <div role="img" aria-label={ariaLabel} className={cn('relative w-full', className)} style={{ height }}>
       {mounted && (
         <ResponsiveContainer width="100%" height="100%">
-          <RadialBarChart
+          <RadialBarChart accessibilityLayer={false}
             innerRadius="72%"
             outerRadius="100%"
             data={[{ value }]}

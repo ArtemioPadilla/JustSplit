@@ -77,7 +77,7 @@ const ORDER_LABELS: Record<EventSortField, Record<SortOrder, string>> = {
   total: { desc: 'Highest first', asc: 'Lowest first' },
 };
 
-const SELECT_CLASS = 'h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const SELECT_CLASS = 'h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring';
 
 function EventsListContent() {
   const user = useStore($user);

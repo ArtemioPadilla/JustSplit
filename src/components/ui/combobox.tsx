@@ -38,6 +38,11 @@ function itemToCode(item: ComboboxItem): string {
   return isObjectItem(item) ? item.code : item;
 }
 
+/** Text a search query is matched against: code, name and symbol for objects. */
+function itemToSearchText(item: ComboboxItem): string {
+  return isObjectItem(item) ? `${item.code} ${item.name} ${item.symbol}` : item;
+}
+
 function defaultRenderItem(item: ComboboxItem): React.ReactNode {
   return isObjectItem(item) ? `${item.code} — ${item.name} (${item.symbol})` : item;
 }
@@ -66,6 +71,9 @@ function Combobox({
       items={items}
       value={selectedItem ?? undefined}
       itemToStringLabel={itemToCode}
+      // The input shows the code, but people also search by name ("peso") or
+      // symbol, so match over all three instead of the display label alone.
+      filter={(item, query) => itemToSearchText(item).toLowerCase().includes(query.trim().toLowerCase())}
       itemToStringValue={itemToCode}
       isItemEqualToValue={(a, b) => itemToCode(a) === itemToCode(b)}
       onValueChange={(v) => onValueChange?.(v == null ? null : itemToCode(v))}

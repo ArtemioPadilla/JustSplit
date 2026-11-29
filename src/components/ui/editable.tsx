@@ -27,6 +27,12 @@ export interface EditableProps {
   readOnly?: boolean;
   /** Id of the element explaining why the edit is unavailable; used only while `readOnly`. */
   describedBy?: string;
+  /**
+   * What is being edited ("description", "notes"). Names the edit button
+   * ("Edit description") and the input, so several Editables on one page are
+   * told apart by assistive tech.
+   */
+  label?: string;
   className?: string;
   /** @default 'click' — clicking the preview text (or the edit button) enters edit mode. */
   activationMode?: 'focus' | 'dblclick' | 'click' | 'none';
@@ -41,6 +47,7 @@ function Editable({
   disabled,
   readOnly,
   describedBy,
+  label,
   className,
   activationMode = 'click',
 }: EditableProps) {
@@ -86,19 +93,60 @@ function Editable({
   });
   const api = editable.connect(service, normalizeProps);
 
+  // A parent that confirms (or reverts) a value passes a new `defaultValue`;
+  // adopt it in place rather than forcing a remount via `key`, which would
+  // destroy the focused element. Not while editing: that would clobber typing.
+  const editingRef = React.useRef(false);
+  React.useLayoutEffect(() => {
+    editingRef.current = api.editing;
+  });
+  const syncedDefaultRef = React.useRef(defaultValue);
+  React.useEffect(() => {
+    if (defaultValue === undefined || defaultValue === syncedDefaultRef.current) return;
+    syncedDefaultRef.current = defaultValue;
+    lastValidValueRef.current = defaultValue;
+    if (!editingRef.current)
+      sendRef.current?.({ type: 'VALUE.SET', value: defaultValue, src: 'setValue' });
+  }, [defaultValue]);
+
+  // After Enter/Save the machine unmounts the focused control; put focus back
+  // on the Edit button so keyboard users do not land on <body>.
+  const wasEditingRef = React.useRef(false);
+  const rootRef = React.useRef<HTMLDivElement | null>(null);
+  React.useEffect(() => {
+    if (wasEditingRef.current && !api.editing) {
+      const active = document.activeElement;
+      if (!active || active === document.body || rootRef.current?.contains(active)) {
+        rootRef.current?.querySelector<HTMLElement>('[data-part="edit-trigger"]')?.focus();
+      }
+    }
+    wasEditingRef.current = api.editing;
+  }, [api.editing]);
+  const editLabel = label ? `Edit ${label}` : 'Edit';
+
   return (
-    <div {...api.getRootProps()} className={cn('inline-flex items-center gap-1', className)}>
+    <div
+      {...api.getRootProps()}
+      ref={rootRef}
+      className={cn('inline-flex items-center gap-1', className)}
+    >
       <div {...api.getAreaProps()} className="relative inline-flex">
         <input
           {...api.getInputProps()}
+          aria-label={label ?? api.getInputProps()['aria-label']}
           className={cn(
             'h-8 rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground',
             'ring-offset-background placeholder:text-muted-foreground',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+            'focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
           )}
         />
         <span
           {...api.getPreviewProps()}
+          // The machine makes the preview a tab stop with a bare "edit" label
+          // but gives it no role or key handler, so it is a dead stop. The
+          // Edit button is the keyboard path; mouse users still click the text.
+          tabIndex={undefined}
+          aria-label={undefined}
           className={cn(
             'inline-flex h-8 items-center rounded-md px-2 py-1 text-sm text-foreground',
             !api.empty && 'hover:bg-accent',
@@ -117,7 +165,7 @@ function Editable({
             variant="ghost"
             size="icon"
             className="size-7"
-            aria-label="Edit"
+            aria-label={editLabel}
             {...(readOnly ? { 'aria-disabled': true, 'aria-describedby': describedBy } : {})}
           >
             <PencilIcon className="size-3.5" />

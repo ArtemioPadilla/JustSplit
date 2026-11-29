@@ -94,7 +94,7 @@ export function ExpenseSplitter({
                   value={shares[id] ?? ''}
                   onChange={(e) => handleShareChange(id, e.target.value)}
                   aria-label={`${names[id] ?? 'Unknown'}'s share`}
-                  className="h-9 w-24 rounded-md border border-input bg-background px-2 text-right text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-9 w-24 rounded-md border border-input bg-background px-2 text-right text-sm tabular-nums focus-visible:outline-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-ring"
                 />
                 {splitType === 'percentage' && <span className="text-sm text-muted-foreground">%</span>}
               </div>
