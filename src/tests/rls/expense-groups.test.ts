@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { allowed, befriend, cast, createActor, denied, groupRow, noRows, seed, truth, type Actor } from './fixtures';
+import { allowed, befriend, cast, createActor, denied, groupRow, noRows, seed, truth, type Actor, membersFor } from './fixtures';
 
 /** Spec D10 policy table, `expense_groups` row + guard_expense_groups. */
 let A: Actor, B: Actor, C: Actor;
@@ -53,9 +53,10 @@ describe('expense_groups · insert', () => {
 });
 
 describe('expense_groups · update', () => {
-  it('any member may edit ordinary fields', async () => {
+  it('an admin may edit ordinary fields; a plain member may not (B21a, 42501)', async () => {
     const g = await seed('expense_groups', groupRow(A, [C]));
-    allowed(await C.db.from('expense_groups').update({ name: 'Renamed' }).eq('id', g.id));
+    denied(await C.db.from('expense_groups').update({ name: 'Renamed' }).eq('id', g.id), '42501');
+    allowed(await A.db.from('expense_groups').update({ name: 'Renamed' }).eq('id', g.id));
     expect((await truth('expense_groups', g.id as string))!.name).toBe('Renamed');
   });
 
@@ -75,7 +76,7 @@ describe('expense_groups · update', () => {
 
   it('guard: an admin may add an accepted friend', async () => {
     const g = await seed('expense_groups', groupRow(A, []));
-    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id, C.id] }).eq('id', g.id));
+    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id, C.id], members: membersFor(A, C) }).eq('id', g.id));
   });
 
   it('guard: an admin cannot add a non-friend', async () => {
@@ -98,7 +99,7 @@ describe('expense_groups · update', () => {
     const D = await createActor('D');
     await befriend(A, D);
     const g = await seed('expense_groups', groupRow(A, [C, D]));
-    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id, C.id] }).eq('id', g.id));
+    allowed(await A.db.from('expense_groups').update({ member_ids: [A.id, C.id], members: membersFor(A, C) }).eq('id', g.id));
     expect((await D.db.from('expense_groups').select('id').eq('id', g.id)).data).toEqual([]);
   });
 });

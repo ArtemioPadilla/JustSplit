@@ -82,16 +82,17 @@ describe('expense_groups.members[].role vs admin_ids · insert', () => {
 });
 
 describe('expense_groups.members[].role vs admin_ids · update (the forgery this closes)', () => {
-  it.each(['admin', 'owner'])('a plain member cannot label themselves %s (23514), and the row keeps its labels', async (role) => {
+  it.each(['admin', 'owner'])('a plain member cannot label themselves %s (42501 since B21a; the constraint still answers 23514 for an admin), and the row keeps its labels', async (role) => {
     const g = await seed('expense_groups', group('member'));
-    denied(await C.db.from('expense_groups').update({ members: [member(A, 'owner'), member(C, role)] }).eq('id', g.id), CHECK_VIOLATION);
+    denied(await C.db.from('expense_groups').update({ members: [member(A, 'owner'), member(C, role)] }).eq('id', g.id), '42501');
+    denied(await A.db.from('expense_groups').update({ members: [member(A, 'owner'), member(C, role)] }).eq('id', g.id), CHECK_VIOLATION);
     const members = (await truth('expense_groups', g.id as string))!.members as { role: string }[];
     expect(members.map((m) => m.role)).toEqual(['owner', 'member']);
   });
 
   it('a plain member cannot promote someone else by label either', async () => {
     const g = await seed('expense_groups', group('member'));
-    denied(await C.db.from('expense_groups').update({ members: [member(A, 'owner'), member(C, 'member'), member(C, 'admin')] }).eq('id', g.id), CHECK_VIOLATION);
+    denied(await C.db.from('expense_groups').update({ members: [member(A, 'owner'), member(C, 'member'), member(C, 'admin')] }).eq('id', g.id), '42501');
   });
 
   it('a real admin promoting someone writes admin_ids and the label together, and that is accepted', async () => {
@@ -121,9 +122,9 @@ describe('expense_groups.members[].role vs admin_ids · update (the forgery this
     allowed(await A.db.from('expense_groups').update({ members: [member(A, 'owner')], member_ids: [A.id], admin_ids: [A.id] }).eq('id', g.id));
   });
 
-  it('an update that leaves the labels alone is unaffected (a member may still rename the group)', async () => {
+  it('an update that leaves the labels alone is unaffected (an admin may still rename the group)', async () => {
     const g = await seed('expense_groups', group('member'));
-    allowed(await C.db.from('expense_groups').update({ name: 'Renamed' }).eq('id', g.id));
+    allowed(await A.db.from('expense_groups').update({ name: 'Renamed' }).eq('id', g.id));
   });
 });
 
@@ -196,7 +197,10 @@ describe('migration 017 down path and rollout', () => {
       { userId: 'u5', displayName: 'Five', role: 'admin', joinedAt: 'x' }, // in admin_ids: kept
       { displayName: 'Six', role: 'admin', joinedAt: 'x' }, // no userId: demoted
     ]);
+    // Rows written before migration 021 may name more or fewer people in members[] than in
+    // member_ids; its constraint is dropped inside this rolled-back transaction to replay them.
     const out = psql(`begin;
+alter table public.expense_groups drop constraint expense_groups_members_match_ids;
 ${down}
 insert into public.expense_groups (id, name, currency, members, member_ids, admin_ids, created_by)
   values ('b19c-normalise', 'Legacy', 'MXN', '${members}'::jsonb, '{u1,u2,u3,u4,u5}', '{u1,u5}', 'u1');

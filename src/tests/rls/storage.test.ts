@@ -105,10 +105,11 @@ describe('expenses/{expenseId}/…', () => {
 });
 
 describe('avatars/{uid}/…', () => {
-  it('the owner uploads; any signed-in user can read; anon cannot', async () => {
+  it('the owner uploads; a friend can read; a stranger and anon cannot (B21a: no directory of avatars)', async () => {
     const path = `avatars/${A.id}/${uuid()}.jpg`;
     expect((await upload(A.db, path)).error).toBeNull();
-    expect((await bucket(B).download(path)).error).toBeNull();
+    expect((await bucket(C).download(path)).error).toBeNull();
+    expect((await bucket(B).download(path)).error).not.toBeNull();
     expect((await anonDb.storage.from('receipts').download(path)).error).not.toBeNull();
   });
 
