@@ -121,7 +121,9 @@ export function pwaOptions(base) {
       // images/ held the pre-migration logo files (one PNG was 1.2 MB) until B20b
       // moved them to design/brand/; the ignore keeps a re-added legacy directory
       // out of every install (app-icons.test.ts also forbids it in public/).
-      globIgnores: ['icons/logo-maskable.svg', 'images/**'],
+      // showcase/ is the developer component gallery: no user needs it offline, and its
+      // page was downloaded (twice, with the alias) by every install (B21k).
+      globIgnores: ['icons/logo-maskable.svg', 'images/**', 'showcase/**'],
       directoryIndex: 'index.html',
       manifestTransforms: [directoryAliasTransform(base)],
       // The offline shell (spec D2): an offline navigation to an app route with no

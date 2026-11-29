@@ -36,9 +36,10 @@ import AuthGate from './AuthGate';
 import AuthIsland from './AuthIsland';
 import CurrencyExchangeTicker from './CurrencyExchangeTicker';
 import ErrorBoundary from './ErrorBoundary';
+import { loadDashboardCharts, preloadDashboardCharts } from '@/components/features/dashboard/preload-charts';
 import { useWarmCurrencyCombobox } from '@/components/features/currency/CurrencySelector';
 
-const DashboardCharts = React.lazy(() => import('@/components/features/dashboard/DashboardCharts.lazy'));
+const DashboardCharts = React.lazy(() => loadDashboardCharts());
 const RECENT_EXPENSES_LIMIT = 5;
 const RECENT_SETTLEMENTS_LIMIT = 3;
 
@@ -80,6 +81,10 @@ function DashboardContent() {
   const profile = useStore($profile);
   const preferredCurrency = useStore($preferredCurrency);
   const uid = user?.uid;
+  // Fetch the charts chunk in parallel with the data instead of one round trip after it (B21k).
+  React.useEffect(() => {
+    if (uid) preloadDashboardCharts();
+  }, [uid]);
   // Plan B19c (ADR 0015): the preferred currency writes the profile; the header shows the one sentence when it is blocked.
   const write = useCanWrite();
 
