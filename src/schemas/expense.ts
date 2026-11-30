@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MAX_AMOUNT } from '../domain/currency';
+import { ItemExtrasSchema, ItemsSchema, type Item, type ItemExtra } from './items';
 import { optionalColumn } from './nullable-column';
 import type {
   Expense as UniversalExpense,
@@ -74,6 +75,19 @@ const ExpenseShapeSchema = z.object({
   // an expense (a per-expense flag is wrong for any expense with three or more people, for partial
   // payments and for debt-simplified suggestions).
   settledAt: z.string().nullable().optional(),
+  // Itemized expenses (F5, ADR 0025): JustSplit-only overflow keys, flat at the top level; the SchemaMap routes
+  // them into the overflow column and the app never spells that column. DESCRIPTIVE ONLY: no policy inspects them
+  // (ADR 0002) and balances read `splits`. A READ tolerates a malformed value (`.catch`) by treating it as absent,
+  // so one bad row can neither break a list nor change money; a WRITE is strict (`CreateExpenseInputSchema`).
+  // `null` is how a patch clears a key: the overflow merge cannot delete, only overwrite.
+  items: ItemsSchema.nullish()
+    .transform((value) => value ?? undefined)
+    .catch(undefined)
+    .optional(),
+  itemExtras: ItemExtrasSchema.nullish()
+    .transform((value) => value ?? undefined)
+    .catch(undefined)
+    .optional(),
 });
 
 export const ExpenseSchema = ExpenseShapeSchema
@@ -83,6 +97,17 @@ export const ExpenseSchema = ExpenseShapeSchema
 
 export type Expense = z.infer<typeof ExpenseSchema>;
 type _ExpenseShape = z.infer<typeof ExpenseShapeSchema>;
+
+/**
+ * A partial update of an expense (`repos.expenses.update`). Differs from `Partial<Expense>` only in that the two
+ * itemized overflow keys may be `null`: an overflow merge cannot delete a key, so clearing it means overwriting
+ * it with `null`, which a read treats as absent (ADR 0025). Built from the shape (no index signature) so `Omit` keeps
+ * the known keys.
+ */
+export type ExpensePatch = Partial<Omit<_ExpenseShape, 'items' | 'itemExtras'>> & {
+  items?: Item[] | null;
+  itemExtras?: ItemExtra[] | null;
+};
 
 /**
  * Compile-time guard: every universal `Expense` field (besides the D10
@@ -95,7 +120,7 @@ type _ExpectTrue<T extends true> = T;
 export type _UniversalExpenseFieldsCovered = _ExpectTrue<
   Omit<UniversalExpense, 'groupId' | 'memberIds'> extends Omit<
     _ExpenseShape,
-    'groupId' | 'memberIds' | 'eventId' | 'conceptId' | 'settledAt'
+    'groupId' | 'memberIds' | 'eventId' | 'conceptId' | 'settledAt' | 'items' | 'itemExtras'
   >
     ? true
     : false
@@ -122,22 +147,25 @@ export const CreateExpenseInputSchema = ExpenseSchema.omit({
   updatedAt: true,
   conceptId: true,
   settledAt: true,
-}).superRefine((input, ctx) => {
-  // Write-side only (B21c): rows already stored are never re-judged by this. A
-  // negative share would make its owner a creditor and invert the debt; the
-  // ceiling is what `numeric(14,2)` holds, so the person gets a reason, not a
-  // generic save failure. RLS stays the authority; this is the early, honest no.
-  if (input.amount > MAX_AMOUNT) {
-    ctx.addIssue({ code: 'custom', path: ['amount'], message: 'amount is too large' });
-  }
-  input.splits.forEach((split, index) => {
-    if (!Number.isFinite(split.amount) || split.amount < 0) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['splits', index, 'amount'],
-        message: 'a share cannot be negative',
-      });
+})
+  // F5b: strict here, unlike the tolerant read above. `.optional()` (no null): a create never clears anything.
+  .extend({ items: ItemsSchema.optional(), itemExtras: ItemExtrasSchema.optional() })
+  .superRefine((input, ctx) => {
+    // Write-side only (B21c): rows already stored are never re-judged by this. A
+    // negative share would make its owner a creditor and invert the debt; the
+    // ceiling is what `numeric(14,2)` holds, so the person gets a reason, not a
+    // generic save failure. RLS stays the authority; this is the early, honest no.
+    if (input.amount > MAX_AMOUNT) {
+      ctx.addIssue({ code: 'custom', path: ['amount'], message: 'amount is too large' });
     }
+    input.splits.forEach((split, index) => {
+      if (!Number.isFinite(split.amount) || split.amount < 0) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['splits', index, 'amount'],
+          message: 'a share cannot be negative',
+        });
+      }
+    });
   });
-});
 export type CreateExpenseInput = z.infer<typeof CreateExpenseInputSchema>;
