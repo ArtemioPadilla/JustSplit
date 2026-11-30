@@ -2,7 +2,12 @@ import type { AuthUser } from '@cyber-eco/types';
 import type { AuthProfile, JustSplitProfile } from '@/schemas/profile';
 import type { GuardUser } from '@/lib/route-guard';
 import { authAdapter, profileStore } from '@/lib/data/adapter';
-import { SupabaseDisabledError, signInWithOAuthRedirect, waitForSession } from '@/lib/data/client';
+import {
+  SupabaseDisabledError,
+  signInWithOAuthRedirect,
+  signUpWithEmailRedirect,
+  waitForSession,
+} from '@/lib/data/client';
 import { safeNext, withBase } from '@/lib/href';
 import { assertOnline } from '@/lib/offline-write';
 import {
@@ -49,8 +54,27 @@ export async function signIn(email: string, password: string): Promise<void> {
   await requireAuthAdapter().signIn(email, password);
 }
 
-export async function signUp(email: string, password: string, displayName: string): Promise<void> {
-  await requireAuthAdapter().signUp(email, password, displayName);
+/**
+ * Creates the account (plan B4) and says whether the person must confirm their
+ * email before they can sign in (plan B21q): production Supabase requires it
+ * (ADR 0009 decision 7), the local stack does too. The confirmation link lands
+ * on `/auth/callback/` on the current origin, like Google sign-in, so the PKCE
+ * exchange runs where the code verifier was stored.
+ */
+export async function signUp(
+  email: string,
+  password: string,
+  displayName: string,
+): Promise<{ needsConfirmation: boolean }> {
+  const redirectTo = new URL(withBase('/auth/callback/'), location.origin).href;
+  const { needsConfirmation, error } = await signUpWithEmailRedirect(
+    email,
+    password,
+    displayName,
+    redirectTo,
+  );
+  if (error) throw error;
+  return { needsConfirmation };
 }
 
 /**

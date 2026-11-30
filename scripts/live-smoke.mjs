@@ -724,6 +724,58 @@ async function main() {
       },
     );
 
+    // ── 9. Sign-up with email confirmation on (plan B21q, runbook L0) ─────────
+    // supabase/config.toml requires confirmation, as production does (ADR 0009). The emailed
+    // link is Supabase's to verify; the smoke confirms through the admin API instead (no mail
+    // catcher in the stack) and checks what the app owns: the notice, no session, the stored
+    // name, and a normal sign-in afterwards that creates the profile. Signing in BEFORE
+    // confirming is left to auth-errors.test.ts: the 400 it causes is a console error here.
+    const newcomerContext = await newContext('Newcomer');
+    const n = await newcomerContext.newPage();
+    await flow('sign-up: check your email, confirm, then sign in', n, async () => {
+      const email = `newcomer-${data.tag}@live-smoke.test`;
+      await n.goto(url('/auth/signup/'), { waitUntil: 'networkidle' });
+      await n.locator('#signup-name').fill('Newcomer Smoke');
+      await n.locator('#signup-email').fill(email);
+      await n.locator('#signup-password').fill(PASSWORD);
+      await n.getByRole('button', { name: /^sign up$/i }).click();
+      const notice = n.getByRole('status').filter({ hasText: /check your email/i });
+      await notice.waitFor();
+      assert((await notice.innerText()).includes(email), 'the notice names the address');
+      assert(
+        new URL(n.url()).pathname.startsWith(`${BASE}/auth/signup`),
+        `sign-up navigated away without a session: ${n.url()}`,
+      );
+      const user = await eventually(
+        'the new account',
+        async () =>
+          (await admin.auth.admin.listUsers({ perPage: 1000 })).data.users.find(
+            (u) => u.email === email,
+          ),
+        Boolean,
+      );
+      created.push(user.id);
+      assert(!user.email_confirmed_at, 'the account is confirmed before the link was opened');
+      assert(
+        user.user_metadata?.display_name === 'Newcomer Smoke',
+        `display_name not stored: ${JSON.stringify(user.user_metadata)}`,
+      );
+      const { error } = await admin.auth.admin.updateUserById(user.id, { email_confirm: true });
+      assert(!error, `confirming through the admin API failed: ${error?.message}`);
+      await n.getByRole('link', { name: /^sign in$/i }).click();
+      await n.waitForURL((u) => u.pathname.includes('/auth/signin'));
+      await n.locator('#login-email').fill(email);
+      await n.locator('#login-password').fill(PASSWORD);
+      await n.getByRole('button', { name: /^sign in$/i }).click();
+      await n.waitForURL((u) => !u.pathname.includes('/auth/'), { timeout: 20_000 });
+      await eventually(
+        'the profile created at first sign-in',
+        async () =>
+          (await admin.from('profiles').select('name').eq('id', user.id).maybeSingle()).data?.name,
+        (name) => name === 'Newcomer Smoke',
+      );
+    });
+
     // ── Signed-in axe + overflow, in light, dark and 375px ───────────────────
     // A payment on the ledger gives History a row (and an Undo button) to scan.
     await admin.from('settlements').insert({

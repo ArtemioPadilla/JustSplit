@@ -125,6 +125,41 @@ export async function signInWithOAuthRedirect(
   return { error };
 }
 
+export interface SignUpResult {
+  /** True when Supabase created the account but returned no session: email confirmation is on. */
+  needsConfirmation: boolean;
+  error: Error | null;
+}
+
+/**
+ * Email/password sign-up with the confirmation link sent to `emailRedirectTo`
+ * (plan B21q, runbook L0). `AuthAdapter.signUp` cannot pass `emailRedirectTo`,
+ * so without this the link would land on the project's Site URL instead of
+ * `/auth/callback/`, where the PKCE exchange runs. Same metadata as the adapter
+ * (`display_name`), same `@supabase/supabase-js` boundary as
+ * `signInWithOAuthRedirect` above. The adapter's own `onAuthStateChange`
+ * listener still sees the new session when one is returned (confirmation off),
+ * so `AuthProvider` creates the profile exactly as before. With confirmation on
+ * there is no session (also for an address that is already registered: Supabase
+ * answers the same way, so nothing is enumerated). Never throws.
+ */
+export async function signUpWithEmailRedirect(
+  email: string,
+  password: string,
+  displayName: string,
+  emailRedirectTo: string,
+  client: SupabaseClient | null = supabase,
+): Promise<SignUpResult> {
+  if (!client) return { needsConfirmation: false, error: new SupabaseDisabledError() };
+  const { data, error } = await client.auth.signUp({
+    email,
+    password,
+    options: { data: { display_name: displayName }, emailRedirectTo },
+  });
+  if (error) return { needsConfirmation: false, error };
+  return { needsConfirmation: !data.session, error: null };
+}
+
 /**
  * `/auth/reset-password.astro` needs to tell apart "the visitor just landed
  * from the recovery email link" from an ordinary sign-in, to switch from the

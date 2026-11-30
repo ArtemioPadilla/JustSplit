@@ -8,7 +8,7 @@ import { isOffline } from '@/lib/offline-write';
  * `code`) without importing the SDK, which only `src/lib/data/` may do.
  */
 export type AuthFailureKind =
-  'invalid-credentials' | 'rate-limited' | 'offline' | 'timeout' | 'server';
+  'invalid-credentials' | 'unconfirmed' | 'rate-limited' | 'offline' | 'timeout' | 'server';
 
 interface ErrorLike {
   name?: unknown;
@@ -29,12 +29,15 @@ export function classifyAuthError(error: unknown): AuthFailureKind {
     e.code === 'over_email_send_rate_limit'
   )
     return 'rate-limited';
+  // Supabase only says this after the password matched, so naming it enumerates nothing new.
+  if (e.code === 'email_not_confirmed') return 'unconfirmed';
   if (e.code === 'invalid_credentials' || e.status === 400 || e.status === 422)
     return 'invalid-credentials';
   return 'server';
 }
 
 const SHARED: Record<Exclude<AuthFailureKind, 'invalid-credentials'>, string> = {
+  unconfirmed: 'Confirm your email first: open the link we sent you, then sign in.',
   'rate-limited': 'Too many attempts. Wait a minute, then try again.',
   offline: "You're offline. Reconnect to continue.",
   timeout: 'This is taking too long. Check your connection and try again.',

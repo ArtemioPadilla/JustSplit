@@ -29,7 +29,7 @@ import { safeNext, withBase } from '@/lib/href';
 import { signUp } from '@/stores/auth';
 import ErrorBoundary from './ErrorBoundary';
 
-type Status = 'idle' | 'submitting' | 'success' | 'error';
+type Status = 'idle' | 'submitting' | 'success' | 'confirm' | 'error';
 
 export interface SignUpFormProps {
   /** Heading rendered above the fields. */
@@ -54,6 +54,7 @@ export default function SignUpForm(props: SignUpFormProps) {
 function SignUpFormInner({ heading = 'Create your account', signInHref }: SignUpFormProps) {
   const [status, setStatus] = useState<Status>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState('');
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(RegisterSchema),
@@ -64,7 +65,16 @@ function SignUpFormInner({ heading = 'Create your account', signInHref }: SignUp
     setErrorMsg(null);
     setStatus('submitting');
     try {
-      await withAuthTimeout(signUp(values.email, values.password, values.displayName));
+      const { needsConfirmation } = await withAuthTimeout(
+        signUp(values.email, values.password, values.displayName),
+      );
+      if (needsConfirmation) {
+        // No session yet (email confirmation is on, plan B21q): navigating into a
+        // guarded page would only bounce to sign-in with no word about the email.
+        setSentTo(values.email);
+        setStatus('confirm');
+        return;
+      }
       setStatus('success');
       // location.assign() (a method call), not `location.href = …` (a direct
       // property mutation the react-hooks/immutability rule flags).
@@ -74,6 +84,30 @@ function SignUpFormInner({ heading = 'Create your account', signInHref }: SignUp
       // Never enumerate whether the address is already registered.
       setErrorMsg(signUpErrorMessage(error));
     }
+  }
+
+  if (status === 'confirm') {
+    return (
+      <div
+        role="status"
+        className="space-y-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-foreground"
+      >
+        <p className="font-medium">Check your email</p>
+        <p>
+          We sent a confirmation link to <strong>{sentTo}</strong>. Open it to finish creating your
+          account. It can take a minute to arrive; check your spam folder too.
+        </p>
+        <p>
+          Already confirmed?{' '}
+          <a
+            href={signInHref ?? withBase('/auth/signin/')}
+            className="font-medium underline underline-offset-4 hover:text-primary"
+          >
+            Sign in
+          </a>
+        </p>
+      </div>
+    );
   }
 
   if (status === 'success') {

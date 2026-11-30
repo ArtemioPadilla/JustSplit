@@ -57,6 +57,13 @@ Migrations live in `db/migrations/` and **never** in `supabase/migrations/`
 `supabase/config.toml` disables the CLI's own migrations and seed for that
 reason. The production project is migrated only by `db-migrate.yml`.
 
+**Email confirmation is on locally, as in production** (`enable_confirmations = true`, plan B21q,
+ADR 0009). The seeded users are already confirmed. An account you create through `/auth/signup/` on
+the local stack shows "Check your email"; `db:start` skips the mail catcher, so confirm it by hand:
+`psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "update auth.users set email_confirmed_at = now() where email = 'you@example.test'"`
+(or start the stack with plain `supabase start` and open the mail catcher at `http://127.0.0.1:54324`).
+After changing `supabase/config.toml`, restart the stack (`npm run db:stop && npm run db:start`).
+
 ## 2. Secrets and tokens
 
 Repository → Settings → Secrets and variables → Actions.
