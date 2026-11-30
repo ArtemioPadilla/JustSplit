@@ -62,7 +62,11 @@ describe('ChartPanel', () => {
     ]);
     expect(within(table).getByText('$250.00')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Show as chart' }));
+    // One fixed name with aria-pressed (not a name that flips AND a pressed state, which reads twice).
+    const toggle = screen.getByRole('button', { name: 'Show as table' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByTestId('chart')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });

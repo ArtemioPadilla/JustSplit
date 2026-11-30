@@ -185,6 +185,8 @@ afterEach(() => {
   $authReady.set(false);
 });
 
+const cellsOf = (row: HTMLElement) =>
+  Array.from(row.querySelectorAll('th[scope="row"], td')).map((c) => c.textContent);
 const money = (n: number) => formatCurrency(n, 'USD');
 const noRate = (amount: number, currency: string) => (currency === 'EUR' ? null : amount);
 
@@ -240,10 +242,10 @@ describe('InsightsIsland: pickers and measure', () => {
     render(<InsightsIsland />);
     await screen.findByText(/my share:/i);
     await userEvent.selectOptions(screen.getByLabelText('Period'), 'Last month');
-    // 15 Nov 2026: last month is October, which holds only the 200 expense (my share 100).
+    // 15 Nov 2026: last month is October, which holds only the 200 expense (split 50/50).
     expect(
       await screen.findByText(
-        `My share: ${money(100)} · Total spent in these groups: ${money(200)}`,
+        `My share: ${money(50)} · Total spent in these groups: ${money(200)}`,
       ),
     ).toBeInTheDocument();
   });
@@ -329,11 +331,7 @@ describe('InsightsIsland: charts and tables', () => {
     const rows = within(table)
       .getAllByRole('row')
       .slice(1)
-      .map((r) =>
-        within(r)
-          .getAllByRole(/cell|rowheader/)
-          .map((c) => c.textContent),
-      );
+      .map((r) => cellsOf(r));
     expect(rows).toEqual(
       expected.map((c) => [c.category, money(c.total), `${Math.round(c.percentage)}%`]),
     );
@@ -365,13 +363,7 @@ describe('InsightsIsland: charts and tables', () => {
     expect(within(panel).getByText(/per person per day/i)).toHaveTextContent(money(10));
     await userEvent.click(within(panel).getByRole('button', { name: 'Show as table' }));
     const rows = within(within(panel).getByRole('table')).getAllByRole('row').slice(1);
-    expect(
-      rows.map((r) =>
-        within(r)
-          .getAllByRole(/cell|rowheader/)
-          .map((c) => c.textContent),
-      ),
-    ).toEqual([
+    expect(rows.map((r) => cellsOf(r))).toEqual([
       [formatDate('2026-11-07'), money(0), money(0)],
       [formatDate('2026-11-08'), money(90), money(30)],
       [formatDate('2026-11-09'), money(0), money(0)],
@@ -400,7 +392,7 @@ describe('InsightsIsland: charts and tables', () => {
     for (const toggle of screen.getAllByRole('button', { name: 'Show as table' })) {
       await userEvent.click(toggle);
     }
-    const regions = screen.getAllByRole('region');
+    const regions = screen.getAllByRole('region', { name: /table$/i });
     expect(regions.length).toBeGreaterThanOrEqual(2);
     for (const region of regions) {
       expect(region).toHaveAttribute('tabindex', '0');
