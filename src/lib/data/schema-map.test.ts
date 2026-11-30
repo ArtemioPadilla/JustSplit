@@ -63,7 +63,7 @@ describe('schemaMap (plan B5a, spec D10)', () => {
     expect(readFileSync(EVENT_ID_MIGRATION, 'utf-8')).toMatch(/add column event_id text/);
   });
 
-  it('F5b: items and itemExtras have no expenses column, so the adapter folds them into extra (ADR 0025)', () => {
+  it('F5b: items and itemExtras have no expenses column, so the adapter folds them into extra (ADR 0030)', () => {
     expect(schemaMap.expenses!.columns).not.toContain('items');
     expect(schemaMap.expenses!.columns).not.toContain('item_extras');
     expect(readMigrationColumns().expenses).not.toContain('items');

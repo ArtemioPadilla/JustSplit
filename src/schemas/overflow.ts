@@ -24,7 +24,7 @@
 export const OVERFLOW_KEYS = {
   expense_groups: [] as readonly string[],
   // `eventId` left this list in B2d (ADR 0013): it is the `event_id` column.
-  // F5b (ADR 0025): the itemized receipt, descriptive only. Balances read `splits`.
+  // F5b (ADR 0030): the itemized receipt, descriptive only. Balances read `splits`.
   expenses: ['items', 'itemExtras'] as readonly string[],
   settlements: ['expenseIds'] as readonly string[],
   events: [] as readonly string[],

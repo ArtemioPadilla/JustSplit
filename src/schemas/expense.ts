@@ -75,7 +75,7 @@ const ExpenseShapeSchema = z.object({
   // an expense (a per-expense flag is wrong for any expense with three or more people, for partial
   // payments and for debt-simplified suggestions).
   settledAt: z.string().nullable().optional(),
-  // Itemized expenses (F5, ADR 0025): JustSplit-only overflow keys, flat at the top level; the SchemaMap routes
+  // Itemized expenses (F5, ADR 0030): JustSplit-only overflow keys, flat at the top level; the SchemaMap routes
   // them into the overflow column and the app never spells that column. DESCRIPTIVE ONLY: no policy inspects them
   // (ADR 0002) and balances read `splits`. A READ tolerates a malformed value (`.catch`) by treating it as absent,
   // so one bad row can neither break a list nor change money; a WRITE is strict (`CreateExpenseInputSchema`).
@@ -101,7 +101,7 @@ type _ExpenseShape = z.infer<typeof ExpenseShapeSchema>;
 /**
  * A partial update of an expense (`repos.expenses.update`). Differs from `Partial<Expense>` only in that the two
  * itemized overflow keys may be `null`: an overflow merge cannot delete a key, so clearing it means overwriting
- * it with `null`, which a read treats as absent (ADR 0025). Built from the shape (no index signature) so `Omit` keeps
+ * it with `null`, which a read treats as absent (ADR 0030). Built from the shape (no index signature) so `Omit` keeps
  * the known keys.
  */
 export type ExpensePatch = Partial<Omit<_ExpenseShape, 'items' | 'itemExtras'>> & {
