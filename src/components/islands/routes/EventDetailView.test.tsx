@@ -797,3 +797,34 @@ describe('EventDetailView — offline (plan B19c)', () => {
     TEST_TIMEOUT,
   );
 });
+
+describe('EventDetailView — share summary (F1b)', () => {
+  it(
+    'offers "Share summary" and previews the event payments the settlements page would suggest',
+    async () => {
+      loaded({
+        expenses: [
+          makeExpense({
+            id: 'x1',
+            description: 'Dinner',
+            amount: 100,
+            paidBy: 'u1',
+            date: '2025-01-02',
+            splits: [
+              { userId: 'u1', amount: 50 },
+              { userId: 'u2', amount: 50 },
+            ],
+            memberIds: ['u1', 'u2'],
+          }),
+        ],
+      });
+      const user = userEvent.setup();
+      render(<EventDetailView id="e1" />);
+      await user.click(await screen.findByRole('button', { name: 'Share summary' }, WAIT_OPTS));
+      const preview = await screen.findByRole('region', { name: 'Message preview' }, WAIT_OPTS);
+      expect(preview.textContent).toContain('Test Event, settling up');
+      expect(preview.textContent).toContain('Beto → Ana: 50.00 USD');
+    },
+    TEST_TIMEOUT,
+  );
+});
