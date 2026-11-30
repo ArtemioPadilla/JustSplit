@@ -559,3 +559,73 @@ describe('ExpenseDetailView — offline (plan B19c)', () => {
     TEST_TIMEOUT,
   );
 });
+
+describe('ExpenseDetailView: itemized expenses (F5b)', () => {
+  const dinner = (splits: Expense['splits']) =>
+    makeExpense({
+      id: 'e9',
+      description: 'Dinner',
+      amount: 52.25,
+      paidBy: 'u1',
+      date: '2026-05-10',
+      splitType: 'exact',
+      splits,
+      memberIds: ['u1', 'u2', 'u3', 'u4'],
+      items: [
+        { id: 'margherita', name: 'Margherita', amount: 12, userIds: ['u1', 'u2', 'u3', 'u4'] },
+        { id: 'wine', name: 'Wine', amount: 28, userIds: ['u1', 'u2'] },
+        { id: 'tiramisu', name: 'Tiramisu', amount: 7.5, userIds: ['u3'] },
+      ],
+      itemExtras: [{ kind: 'service', mode: 'percent', value: 10, distribution: 'proportional' }],
+    });
+  const profiles = {
+    data: [
+      { id: 'u1', name: 'Ana', avatarUrl: null },
+      { id: 'u2', name: 'Beto', avatarUrl: null },
+      { id: 'u3', name: 'Caro', avatarUrl: null },
+      { id: 'u4', name: 'Dana', avatarUrl: null },
+    ],
+  };
+
+  it('shows the Items table and the viewer share explanation when items and splits agree', async () => {
+    useExpense.mockReturnValue({
+      data: dinner([
+        { userId: 'u1', amount: 18.7 },
+        { userId: 'u2', amount: 18.7 },
+        { userId: 'u3', amount: 11.55 },
+        { userId: 'u4', amount: 3.3 },
+      ]),
+      isLoading: false,
+      isError: false,
+    });
+    useProfiles.mockReturnValue(profiles);
+    render(<ExpenseDetailView id="e9" />);
+    emit(USER);
+
+    expect(await screen.findByRole('table', { name: 'Items' })).toBeInTheDocument();
+    expect(screen.getByText('How your share was computed')).toBeInTheDocument();
+    expect(screen.queryByText(/These items don't match the saved split/)).not.toBeInTheDocument();
+  });
+
+  it('shows the mismatch notice, with the saved split still listed, when the items disagree', async () => {
+    useExpense.mockReturnValue({
+      data: dinner([
+        { userId: 'u1', amount: 40 },
+        { userId: 'u2', amount: 12.25 },
+      ]),
+      isLoading: false,
+      isError: false,
+    });
+    useProfiles.mockReturnValue(profiles);
+    render(<ExpenseDetailView id="e9" />);
+    emit(USER);
+
+    expect(
+      await screen.findByText(
+        /These items don't match the saved split\. The saved split is what counts/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Split among \(2\)/)).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Edit' }).length).toBeGreaterThan(0);
+  });
+});

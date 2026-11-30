@@ -56,6 +56,14 @@ describe('write-input overflow key set (plan B3, spec D9/D10)', () => {
     expect(OVERFLOW_KEYS.settlements).toContain('expenseIds');
   });
 
+  it('F5b: items and itemExtras are expense overflow keys, not columns (ADR 0025)', () => {
+    expect(OVERFLOW_KEYS.expenses).toEqual(expect.arrayContaining(['items', 'itemExtras']));
+    expect(columnsByTable.expenses).not.toContain('items');
+    expect(columnsByTable.expenses).not.toContain('item_extras');
+    // The name `extra` is the column; the app never spells it as a field (CLAUDE.md rule 10).
+    expect(OVERFLOW_KEYS.expenses).not.toContain('extra');
+  });
+
   it("OVERFLOW_KEYS declares exactly the SchemaMap's collections", () => {
     expect(Object.keys(OVERFLOW_KEYS).sort()).toEqual(Object.keys(schemaMap).sort());
   });

@@ -63,6 +63,12 @@ describe('schemaMap (plan B5a, spec D10)', () => {
     expect(readFileSync(EVENT_ID_MIGRATION, 'utf-8')).toMatch(/add column event_id text/);
   });
 
+  it('F5b: items and itemExtras have no expenses column, so the adapter folds them into extra (ADR 0025)', () => {
+    expect(schemaMap.expenses!.columns).not.toContain('items');
+    expect(schemaMap.expenses!.columns).not.toContain('item_extras');
+    expect(readMigrationColumns().expenses).not.toContain('items');
+  });
+
   it("batch_write's fixed collection allowlist equals Object.keys(schemaMap)", () => {
     const sql = readFileSync(BATCH_WRITE_MIGRATION, 'utf-8');
     const arms = [...sql.matchAll(/when '([a-z_]+)'\s+then\s+'[a-z_]+'/g)].map((m) => m[1]!);
