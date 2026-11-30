@@ -1,4 +1,5 @@
 import { del, keys } from 'idb-keyval';
+import { REMINDER_KEY_PREFIX } from './reminder-cooldown';
 
 /**
  * The one shared idb-keyval key every JustSplit route island passes to
@@ -74,6 +75,8 @@ function removeLocalStorageByPrefix(prefix: string): void {
 /** `@cyber-eco/auth` keeps logs and metrics in localStorage that name the user; they must not outlive the session. */
 export function clearAuthLogTraces(): void {
   removeLocalStorageByPrefix(AUTH_LOG_PREFIX);
+  // F1b: "You reminded <name> on <date>" notes name other people; they leave with the session (ADR 0019).
+  removeLocalStorageByPrefix(REMINDER_KEY_PREFIX);
 }
 
 /** Removes the supabase-js session tokens locally, for a sign-out whose network call failed (offline). */

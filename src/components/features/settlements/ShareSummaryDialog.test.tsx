@@ -163,7 +163,7 @@ describe('ShareSummaryDialog — preview', () => {
         }}
       />,
     );
-    await open('Remind');
+    await open('Remind Beto about 112.50 EUR');
     expect(preview().textContent).toContain('2,000 JPY');
   });
 });
