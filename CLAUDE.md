@@ -15,47 +15,53 @@ do not "update branch" without a conflict, and ask before anything that
 triggers more than ~10 CI runs. Docs-only PRs skip the heavy steps through the
 `Changes gate`; runbook: `docs/runbooks/ci-cost.md`.
 
-## Active migration — read this first
+## Migration status — read this first
 
-This repo is mid-migration (ADR 0001). The canonical documents are:
+The re-platform (ADR 0001) is complete up to the cutover. The canonical documents are:
 
 - **Spec**: `docs/superpowers/specs/2026-09-18-inceptor-migration-design.md`
   (decisions D1–D10)
 - **Plan**: `docs/superpowers/plans/2026-09-18-inceptor-migration.md`
-  (issues `A1`…`A6`, `B1`…`B22`, `C1`…`C3`, `H1`…`H3`, `D0`…`D12`)
+  (issues `A1`…`A6`, `B1`…`B22`, `C1`…`C3`, `H1`…`H3`, `D0`…`D12`, Track F)
+- **Cutover**: [ADR 0009](docs/decisions/0009-cutover-and-firebase-retirement.md),
+  `docs/runbooks/cutover.md`, `node scripts/cutover/preflight.mjs`
 
-Two trees coexist in the plan's timeline; check which one you are in:
+This tree is the Astro app. It lives on the `inceptor` branch until the B20
+cutover merges it into `main` (a merge commit; the last Next.js commit is tagged
+`next-final` and is the only place the old tree survives). From the cutover on,
+`main` is this tree, is protected (PR + `Build & Check` + `RLS & contract`) and
+is the production branch of Cloudflare Pages; `inceptor` is deleted in B22.
 
-|             | `main` until cutover (Next, frozen)        | `inceptor` branch → `main` at cutover (Astro, **this tree from B1**)                                |
-| ----------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Framework   | Next.js 15 App Router, React 18            | Astro 7 `output: 'static'` + React 19 islands                                                       |
-| Styling     | MUI 7 + CSS Modules                        | Tailwind v4 (`@tailwindcss/vite`) + shadcn on Base UI                                               |
-| Data / auth | Firebase Auth + Firestore (client SDK)     | Supabase via `@cyber-eco/types` / `auth` / `supabase` behind `src/lib/data/`                        |
-| State       | React Context (`src/context/*`)            | Nano Stores (session, prefs, toasts) + TanStack Query (data)                                        |
-| Tests       | Jest + Testing Library                     | Vitest + Testing Library; RLS suite against `supabase start`                                        |
-| Hosting     | Firebase Hosting (untouched until cutover) | Cloudflare Pages at `split.cybere.co` via `deploy.yml` (ADR 0016; superseded GitHub Pages, spec D2) |
+|             | This tree                                                                                           |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| Framework   | Astro 7 `output: 'static'` + React 19 islands                                                       |
+| Styling     | Tailwind v4 (`@tailwindcss/vite`) + shadcn on Base UI                                               |
+| Data / auth | Supabase via `@cyber-eco/types` / `auth` / `supabase` behind `src/lib/data/`                        |
+| State       | Nano Stores (session, prefs, toasts) + TanStack Query (data)                                        |
+| Tests       | Vitest + Testing Library; RLS suite against `supabase start`                                        |
+| Hosting     | Cloudflare Pages at `split.cybere.co` via `deploy.yml` (ADR 0016; superseded GitHub Pages, spec D2) |
 
-`next.config.js` present ⇒ the frozen Next tree on `main` (no app-code changes there);
-`astro.config.mjs` present ⇒ the Astro tree (Track B, PRs target `inceptor`).
+Firebase (Auth, Firestore, Hosting, project `justsplit-eef51`) is retired: it is
+deleted with no export or rollback window (ADR 0009) and no Firebase file is left
+in the repo. If you ever see `next.config.js`, you are on the `next-final` tag:
+make no changes there.
 
 ## File organization
 
-Now: `src/app/` (routes), `src/components/`, `src/context/`, `src/utils/`,
-`src/firebase/`, `src/types/`, `src/__tests__/` + colocated `__tests__/`.
-
-Target (spec §4): `src/pages/` (Astro shells, one route island each),
+`src/pages/` (Astro shells, one route island each),
 `src/components/{islands,ui,common,features}/`, `src/stores/`,
 `src/lib/data/{client,adapter,schema-map,repos,hooks}/`, `src/schemas/`,
-`src/domain/`, `supabase/migrations/` (dbmate), `docs/decisions/` (ADRs).
+`src/domain/`, `db/migrations/` (dbmate), `docs/decisions/` (ADRs),
+`docs/runbooks/`.
 
 ## Commands
 
 | Command                                       | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                                 | dev server (4321 on the Astro tree; 4000 on the frozen Next tree)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `npm run dev`                                 | dev server (port 4321)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `npm run check`                               | **the umbrella gate**: `astro check` + type-check + Vitest + ESLint + `format:check` (Prettier) + pragma check, then the production build and the `dist/` checks (`check:dist`, `check:auth-bundle`, `check:charts-bundle`, `check:budgets`) (`ship.sh`, `centinela`, `ci.yml` call it)                                                                                                                                                                                                                                                              |
 | `npm run check:budgets`                       | the page-size budget gate (part of `check`): statically loaded gzipped JS per built page against `performance-budgets.json`. **Never raise a budget to absorb a regression**; `node scripts/check-budgets.mjs --report` prints the measurement (`SETUP.md`, "Performance budgets")                                                                                                                                                                                                                                                                   |
-| `npm run test`                                | Vitest (Jest on the frozen Next tree)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `npm run test`                                | Vitest                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `npm run type-check`                          | `tsc --noEmit`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `npm run format`                              | Prettier                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `npm run db:start` / `db:migrate` / `db:seed` | local Supabase stack + dbmate migrations + seed (`SETUP.md` §1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -73,8 +79,8 @@ Slash commands `/doctor`, `/monday`, `/ship` wrap these (`.claude/commands/`).
 ## Conventions
 
 - **Branch naming**: `phase-N/issue-<id>-short-slug` (e.g.
-  `phase-0/issue-A3a-runnable-gate`); Track B PRs target the long-lived
-  `inceptor` branch, everything else targets `main`.
+  `phase-0/issue-A3a-runnable-gate`); until the B20 cutover merges, PRs target
+  the long-lived `inceptor` branch; after it, every PR targets `main`.
 - **Commits**: Conventional Commits + issue ref (`feat(islands): add
 ExpenseListIsland (#21)`); TDD trailers `Tdd-Red: <sha>` /
   `Tdd-Red-Verified: inline` on `tdd-tier:strict` issues.
@@ -100,7 +106,7 @@ The main Claude Code session is the orchestrator. Three sub-agents live under
   `NEEDS_HUMAN`, `BLOCKED_UPSTREAM`).
 
 Kickoff is a plain request: "Land B5a from the migration plan — PR open
-against `inceptor`, centinela APPROVED, branch named per the plan."
+against `inceptor` (`main` after the cutover), centinela APPROVED, branch named per the plan."
 Track A issues up to A3a are run by the main session directly (the gate is
 not runnable before A3a).
 
@@ -112,8 +118,8 @@ are enforced by `centinela` from B1 on the whole tree):
 1. ❌ **NEVER install `@astrojs/tailwind`** — Tailwind v4 goes through
    `@tailwindcss/vite`.
 2. ❌ **NEVER use React Context for state shared between islands** — partial
-   hydration breaks it. Use Nano Stores. (The Next tree's `src/context/*` is
-   legacy and is deleted in B1.)
+   hydration breaks it. Use Nano Stores. (The Next tree's `src/context/*` was
+   deleted in B1.)
 3. ❌ **NEVER wrap the whole app in one `client:load` island.** One route
    island per page, `client:only="react"` with a fallback skeleton for
    authenticated pages.

@@ -6,6 +6,19 @@ plan's milestones.
 
 ## [Unreleased]
 
+### v0.5 - Cutover (plan B18–B22)
+
+- **Production moves to the Astro tree** at `https://split.cybere.co` on Cloudflare Pages (ADR 0016), with an
+  enforced CSP, HSTS and per-branch previews; `justsplit.cybere.co` redirects to it. `main` becomes this tree
+  through one merge commit of `inceptor`; the last Next.js commit is tagged `next-final` (ADR 0009).
+- `main` is protected: pull requests only, `Build & Check` and `RLS & contract (supabase start)` required.
+- Pre-launch audit fixes (B21a–B21l, #72), Astro 7 (#75), flaky-test fixes (#74), Prettier enforced in
+  `npm run check` (#76).
+- Cutover runbook, Firebase retirement runbook and the read-only preflight `scripts/cutover/preflight.mjs` (#59).
+- **Removed**: Firebase. The project `justsplit-eef51` is deleted with no export or rollback window (nobody used
+  it), and `firebase.json`, `.firebaserc`, `firestore.indexes.json`, `apphosting*.yaml` and
+  `docs/development/firebase-deployment.md` are gone from the repository.
+
 ### Added
 
 - **Astro tree (Track B, branch `inceptor`)**: Inceptor scaffold grafted — Astro 5 + React 19 islands +
