@@ -52,7 +52,12 @@ function staticGraph(entryFiles) {
 // Every page whose islands compose the B8a chart widgets: /showcase
 // (ShowcaseDashboardCharts) and, since plan B8b, / (DashboardIsland). Both
 // must reach DashboardCharts.lazy.tsx only through the dynamic import().
-const CHART_PAGES = [join(DIST, 'showcase', 'index.html'), join(DIST, 'index.html')];
+const CHART_PAGES = [
+  join(DIST, 'showcase', 'index.html'),
+  join(DIST, 'index.html'),
+  // F9b: the insights page reaches Recharts only through InsightsBarChart.lazy (a dynamic import()).
+  join(DIST, 'insights', 'index.html'),
+];
 
 if (!existsSync(ASTRO_DIR)) {
   failures.push(`${ASTRO_DIR} is missing — run \`astro build\` first`);
