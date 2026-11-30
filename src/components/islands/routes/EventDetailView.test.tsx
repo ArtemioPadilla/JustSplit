@@ -455,14 +455,22 @@ describe("EventDetailView — figures cover ALL of the event's expenses (ADR 001
 
   it('shows the same figures and the same balances to every viewer', () => {
     const view = render(<EventDetailView id="e1" />);
-    // textContent, not innerHTML: React's generated ids differ between two renders.
-    const asAna = view.container.textContent;
+    // textContent, not innerHTML: React's generated ids differ between two renders. "Your share" (F9b) is the one
+    // figure that is the viewer's own by definition, so it is set aside; everything else is the same for everyone.
+    const withoutOwnShare = (container: HTMLElement) => {
+      const copy = container.cloneNode(true) as HTMLElement;
+      for (const term of Array.from(copy.querySelectorAll('dt'))) {
+        if (term.textContent === 'Your share') term.parentElement?.remove();
+      }
+      return copy.textContent;
+    };
+    const asAna = withoutOwnShare(view.container);
     view.unmount();
 
     $user.set({ ...USER, uid: 'u3', displayName: 'Caro' });
     const other = render(<EventDetailView id="e1" />);
     expect(asAna).toContain('USD 240.00');
-    expect(other.container.textContent).toBe(asAna);
+    expect(withoutOwnShare(other.container)).toBe(asAna);
   });
 
   it('shows per-member balances from splits[] over the unsettled expenses, in words as well as numbers', () => {

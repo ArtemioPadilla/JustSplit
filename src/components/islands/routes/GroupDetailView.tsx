@@ -9,6 +9,7 @@ import {
   CurrencySelector,
   useWarmCurrencyCombobox,
 } from '@/components/features/currency/CurrencySelector';
+import { ShareStat } from '@/components/features/insights/ShareStat';
 import { OfflineWriteNotice } from '@/components/features/OfflineWriteNotice';
 import { AttachRowsPanel } from '@/components/features/groups/AttachRowsPanel';
 import { DeleteGroupDialog } from '@/components/features/groups/DeleteGroupDialog';
@@ -16,6 +17,8 @@ import { MembersSection } from '@/components/features/groups/MembersSection';
 import { acceptedFriendIds } from '@/domain/friends';
 import { involvingUser } from '@/domain/dashboard';
 import { filterAttachableEvents, filterAttachableExpenses } from '@/domain/groups';
+import { fromDisplayConversion } from '@/domain/insights';
+import { totalShare } from '@/domain/insights-view';
 import { parseCalendarDate } from '@/domain/dates';
 import { useDisplayConversion } from '@/lib/currency/useDisplayConversion';
 import { useEvents, useGroupEvents } from '@/lib/data/hooks/useEvents';
@@ -161,7 +164,10 @@ function GroupDetailLoaded({ group }: { group: ExpenseGroup }) {
   // (plan B12), never written back to the group.
   const [displayCurrency, setDisplayCurrency] = React.useState(group.currency);
   const currencies = React.useMemo(() => groupExpenses.map((e) => e.currency), [groupExpenses]);
-  const { convert, ready, approximate } = useDisplayConversion(currencies, displayCurrency);
+  const { convert, ready, approximate, unavailable } = useDisplayConversion(
+    currencies,
+    displayCurrency,
+  );
 
   // Deviation (plan B12): `group.totalExpenses` is written as `0` at
   // create and never kept in sync by any mutation (this issue's own B10/B9
@@ -175,6 +181,17 @@ function GroupDetailLoaded({ group }: { group: ExpenseGroup }) {
       0,
     );
   }, [groupExpenses, convert, ready]);
+
+  // F9b: the viewer's share of the same loaded rows (F9a `myShare`, converted); no rate means counted out, and said so.
+  const share = React.useMemo(
+    () =>
+      totalShare(
+        groupExpenses,
+        uid,
+        fromDisplayConversion({ convert, unavailable: unavailable ?? [] }),
+      ),
+    [groupExpenses, uid, convert, unavailable],
+  );
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-10">
@@ -202,15 +219,33 @@ function GroupDetailLoaded({ group }: { group: ExpenseGroup }) {
           id="group-detail-currency"
           className="max-w-xs"
         />
-        <p className="text-3xl font-semibold text-foreground">
-          {ready ? (
-            <>
-              {displayCurrency} {(total ?? 0).toFixed(2)}
-            </>
-          ) : (
-            <Skeleton className="h-9 w-32" />
-          )}
-        </p>
+        <div className="flex flex-wrap items-end gap-x-10 gap-y-2">
+          <p className="text-3xl font-semibold text-foreground">
+            {ready ? (
+              <>
+                {displayCurrency} {(total ?? 0).toFixed(2)}
+              </>
+            ) : (
+              <Skeleton className="h-9 w-32" />
+            )}
+          </p>
+          <dl>
+            <ShareStat
+              value={
+                ready ? (
+                  `${displayCurrency} ${share.total.toFixed(2)}`
+                ) : (
+                  <Skeleton className="h-8 w-28" />
+                )
+              }
+              hint={
+                ready && share.missingRate.length > 0
+                  ? `${share.missingRate.length} ${share.missingRate.length === 1 ? 'expense' : 'expenses'} without an exchange rate not included`
+                  : undefined
+              }
+            />
+          </dl>
+        </div>
         {ready && approximate && (
           <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>
         )}
