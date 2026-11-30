@@ -250,7 +250,13 @@ export function ItemizedSplitEditor({
   );
 
   // The form decides whether Save is blocked from this, so it is reported on every change.
+  // Deduplicated by content: a parent that rebuilds `names` on every render must not turn each report into a
+  // re-render of itself.
+  const lastReported = React.useRef<string | null>(null);
   React.useEffect(() => {
+    const key = JSON.stringify(computed.result);
+    if (lastReported.current === key) return;
+    lastReported.current = key;
     onResult(computed.result);
   }, [computed.result, onResult]);
 

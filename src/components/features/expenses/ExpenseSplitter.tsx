@@ -24,12 +24,24 @@ export interface ExpenseSplitterProps {
   ready?: boolean;
   /** The expense's currency code: prefixes exact shares and names the unit in the status sentence. Defaults to USD. */
   currency?: string;
+  /**
+   * "By item" (F5b): offered only when the caller handles it. The stored `splitType` stays `exact`; the caller
+   * materialises the splits from the items. While it is on, the shares list and the balance status give way to
+   * `itemsEditor` (the editor reports its own state), so there is one live region, not two.
+   */
+  byItem?: boolean;
+  onByItemChange?: (byItem: boolean) => void;
+  /** The By item editor. Kept mounted but hidden while another method is chosen, so typed lines survive a mis-tap. */
+  itemsEditor?: React.ReactNode;
 }
 
-const SPLIT_TYPE_OPTIONS: { value: SplitType; label: string }[] = [
+type SplitMethod = SplitType | 'items';
+
+const SPLIT_TYPE_OPTIONS: { value: SplitMethod; label: string }[] = [
   { value: 'equal', label: 'Split equally' },
   { value: 'exact', label: 'Exact amounts' },
   { value: 'percentage', label: 'Percentage' },
+  { value: 'items', label: 'By item' },
 ];
 
 /**
@@ -53,8 +65,23 @@ export function ExpenseSplitter({
   names,
   ready = true,
   currency = 'USD',
+  byItem = false,
+  onByItemChange,
+  itemsEditor,
 }: ExpenseSplitterProps) {
+  const options = onByItemChange
+    ? SPLIT_TYPE_OPTIONS
+    : SPLIT_TYPE_OPTIONS.filter((option) => option.value !== 'items');
   const validation = validateSplit(splitType, amount, participantIds, shares, currency);
+
+  function handleMethodChange(value: SplitMethod) {
+    if (value === 'items') {
+      onByItemChange?.(true);
+      return;
+    }
+    if (byItem) onByItemChange?.(false);
+    onSplitTypeChange(value);
+  }
 
   function handleShareChange(id: string, raw: string) {
     const parsed = raw === '' ? 0 : Number(raw);
@@ -69,11 +96,11 @@ export function ExpenseSplitter({
         <legend className="text-sm font-medium text-foreground">Split method</legend>
         {/* Wraps: three options in one non-wrapping row are wider than a 375px card (plan A7). */}
         <RadioGroup
-          value={splitType}
-          onValueChange={(value) => onSplitTypeChange(value as SplitType)}
+          value={byItem ? 'items' : splitType}
+          onValueChange={(value) => handleMethodChange(value as SplitMethod)}
           className="flex flex-wrap gap-x-4 gap-y-2"
         >
-          {SPLIT_TYPE_OPTIONS.map((option) => (
+          {options.map((option) => (
             <label
               key={option.value}
               className="flex cursor-pointer items-center gap-2 text-sm text-foreground"
@@ -85,7 +112,9 @@ export function ExpenseSplitter({
         </RadioGroup>
       </fieldset>
 
-      {splitType !== 'equal' && (
+      {itemsEditor && <div hidden={!byItem}>{itemsEditor}</div>}
+
+      {!byItem && splitType !== 'equal' && (
         <ul className="flex flex-col gap-2">
           {participantIds.map((id) => (
             <li key={id} className="flex items-center justify-between gap-2">
@@ -116,22 +145,24 @@ export function ExpenseSplitter({
         </ul>
       )}
 
-      <p
-        role="status"
-        aria-live="polite"
-        className={cn(
-          'text-sm',
-          validation.valid ? 'text-muted-foreground' : 'font-medium text-destructive',
-        )}
-      >
-        {!ready
-          ? null
-          : validation.valid
-            ? splitType === 'equal'
-              ? `Balanced — split evenly among ${participantIds.length} participant${participantIds.length === 1 ? '' : 's'}.`
-              : 'Split is balanced.'
-            : validation.message}
-      </p>
+      {!byItem && (
+        <p
+          role="status"
+          aria-live="polite"
+          className={cn(
+            'text-sm',
+            validation.valid ? 'text-muted-foreground' : 'font-medium text-destructive',
+          )}
+        >
+          {!ready
+            ? null
+            : validation.valid
+              ? splitType === 'equal'
+                ? `Balanced — split evenly among ${participantIds.length} participant${participantIds.length === 1 ? '' : 's'}.`
+                : 'Split is balanced.'
+              : validation.message}
+        </p>
+      )}
     </div>
   );
 }

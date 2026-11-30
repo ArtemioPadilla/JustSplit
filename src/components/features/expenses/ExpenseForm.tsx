@@ -40,6 +40,7 @@ import * as expensesRepo from '@/lib/data/repos/expenses';
 import { withBase } from '@/lib/href';
 import { refuseIfOffline, writeErrorMessage } from '@/lib/offline-write';
 import { useCanWrite } from '@/lib/use-can-write';
+import { cn } from '@/lib/utils';
 import type { CreateExpenseInput, Expense } from '@/schemas/expense';
 import { ExpenseFormValuesSchema, type ExpenseFormValues } from '@/schemas/expense-form';
 import { $user } from '@/stores/auth';
@@ -48,6 +49,13 @@ import { $preferredCurrency } from '@/stores/preferences';
 import { ExpenseSplitter } from './ExpenseSplitter';
 import { ParticipantPicker, type Candidate } from './ParticipantPicker';
 import { ReceiptUploader } from './ReceiptUploader';
+import { ITEMIZED_MISMATCH_ID, type ItemizedResult } from './itemized-shared';
+
+// The By item editor and the itemize maths load when the method is first chosen (F5b): most expenses are split
+// equally, and `/expenses/new` keeps its budget. `src/tests/lazy-boundaries.test.ts` pins this stays an import().
+const ItemizedSplitEditor = React.lazy(() =>
+  import('./ItemizedSplitEditor').then((m) => ({ default: m.ItemizedSplitEditor })),
+);
 
 const CATEGORY_LABELS: Record<LegacyCategoryKey, string> = {
   food: 'Food',
@@ -328,6 +336,19 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
   const pending =
     createMutation.isPending || updateMutation.isPending || addReceiptsMutation.isPending;
 
+  // "By item" (F5b): stored as `exact` with materialised splits; items and extras ride along as overflow fields.
+  // A reopened itemized expense starts in this mode. `editorOpened` keeps the editor (and its lines) mounted once
+  // it has been used, so a mis-tap on another method does not throw the receipt away.
+  const [byItem, setByItem] = React.useState(
+    () => mode === 'edit' && Boolean(expense?.items?.length),
+  );
+  const [editorOpened, setEditorOpened] = React.useState(byItem);
+  const [itemized, setItemized] = React.useState<ItemizedResult | null>(null);
+  const itemizedReasonId = React.useId();
+  const itemsBlocked = byItem && itemized?.ok !== true;
+  // A receipt the form already shows: stored ones (edit) and files picked this session.
+  const hasReceipts = (mode === 'edit' ? (expense?.images?.length ?? 0) : 0) + files.length > 0;
+
   const watchedSplitType = form.watch('splitType');
   const watchedParticipantIds = form.watch('participantIds');
   const watchedShares = form.watch('shares');
@@ -336,13 +357,17 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
   const amount = Number(watchedAmountRaw) || 0;
 
   async function handleValid(values: ExpenseFormValues) {
-    const splitValidation = validateSplit(
-      values.splitType,
-      Number(values.amount),
-      values.participantIds,
-      values.shares,
-      values.currency,
-    );
+    // Save is aria-disabled while the items do not add up (the reason is on the page); a click still submits.
+    if (byItem && itemized?.ok !== true) return;
+    const splitValidation = byItem
+      ? { valid: true as const, message: undefined }
+      : validateSplit(
+          values.splitType,
+          Number(values.amount),
+          values.participantIds,
+          values.shares,
+          values.currency,
+        );
     if (!splitValidation.valid) {
       // Not the bare `message`: the splitter's polite status region already says "$20.00 left to assign" as the
       // person types, and the same sentence from this assertive toast would be one fact announced by two live
@@ -351,14 +376,17 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
       return;
     }
 
-    const splits = buildSplits(
-      values.splitType,
-      Number(values.amount),
-      values.participantIds,
-      values.paidBy,
-      values.shares,
-      values.currency,
-    );
+    const splits =
+      byItem && itemized?.ok
+        ? itemized.splits
+        : buildSplits(
+            values.splitType,
+            Number(values.amount),
+            values.participantIds,
+            values.paidBy,
+            values.shares,
+            values.currency,
+          );
     const memberIds = resolveMemberIds({
       mode,
       participantIds: values.participantIds,
@@ -418,6 +446,7 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
         memberIds,
         createdBy: uid,
         eventId: resolved.eventId,
+        ...(byItem && itemized?.ok ? { items: itemized.items, itemExtras: itemized.extras } : {}),
       };
 
       try {
@@ -460,6 +489,14 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
           category: values.category,
           notes: values.notes || undefined,
           memberIds,
+          // Itemized overflow keys: the new ones while By item is on; `null` clears what was there (the
+          // overflow merge can only overwrite) so a leftover receipt never contradicts the new split.
+          ...(byItem && itemized?.ok
+            ? { items: itemized.items, itemExtras: itemized.extras }
+            : {
+                ...(expense.items ? { items: null } : {}),
+                ...(expense.itemExtras ? { itemExtras: null } : {}),
+              }),
         },
       );
       if (Object.keys(patch).length > 0) {
@@ -543,7 +580,11 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
           return form.handleSubmit(handleValid)(event);
         }}
         noValidate
-        className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10"
+        className={cn(
+          'mx-auto flex flex-col gap-6 px-4 py-10',
+          // Room for the receipt beside the items (spec F5 §3).
+          byItem && hasReceipts ? 'max-w-4xl' : 'max-w-2xl',
+        )}
       >
         {/* Not an <h1> on purpose: the mounting island/route view (`ExpenseFormIsland`/`ExpenseEditView`) owns
             the page's ONE <h1>, sr-only and OUTSIDE the auth-gated subtree (same as `ExpenseDetailView`'s
@@ -597,12 +638,17 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
             render={({ field }) => (
               <FormItem>
                 <FormLabel htmlFor="expense-form-amount">
-                  Amount <span aria-hidden="true">*</span>
+                  {byItem ? 'Receipt total' : 'Amount'} <span aria-hidden="true">*</span>
                 </FormLabel>
                 <FormControl>
                   <Input
                     id="expense-form-amount"
                     aria-required="true"
+                    aria-describedby={
+                      byItem && itemized?.ok === false && itemized.mismatch
+                        ? ITEMIZED_MISMATCH_ID
+                        : undefined
+                    }
                     inputMode="decimal"
                     placeholder="0.00"
                     {...field}
@@ -705,6 +751,33 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
         <ExpenseSplitter
           splitType={watchedSplitType}
           onSplitTypeChange={(type) => form.setValue('splitType', type, { shouldDirty: true })}
+          byItem={byItem}
+          onByItemChange={(on) => {
+            setByItem(on);
+            if (on) {
+              setEditorOpened(true);
+              form.setValue('splitType', 'exact', { shouldDirty: true });
+            }
+          }}
+          itemsEditor={
+            editorOpened ? (
+              <React.Suspense
+                fallback={<p className="text-sm text-muted-foreground">Loading the item editor…</p>}
+              >
+                <ItemizedSplitEditor
+                  participantIds={watchedParticipantIds}
+                  names={names}
+                  currency={watchedCurrency}
+                  payerId={form.watch('paidBy')}
+                  receiptTotal={amount > 0 ? amount : null}
+                  initialItems={expense?.items}
+                  initialExtras={expense?.itemExtras}
+                  onResult={setItemized}
+                  receipts={{ paths: mode === 'edit' ? (expense?.images ?? []) : [], files }}
+                />
+              </React.Suspense>
+            ) : undefined
+          }
           participantIds={watchedParticipantIds}
           amount={amount}
           currency={watchedCurrency}
@@ -792,7 +865,21 @@ export function ExpenseForm({ mode, expense }: ExpenseFormProps) {
         )}
 
         <OfflineWriteNotice write={write} />
-        <Button type="submit" disabled={pending} aria-busy={pending} {...write.blocked}>
+        {itemsBlocked && (
+          <p id={itemizedReasonId} className="text-sm text-muted-foreground">
+            {itemized?.ok === false ? itemized.reason : 'Loading the item editor…'}
+          </p>
+        )}
+        <Button
+          type="submit"
+          disabled={pending}
+          aria-busy={pending}
+          // Offline wins: its sentence is the more basic reason. Never a bare `disabled`: the reason must be heard.
+          {...(write.blocked ??
+            (itemsBlocked
+              ? { 'aria-disabled': true as const, 'aria-describedby': itemizedReasonId }
+              : undefined))}
+        >
           {pending ? 'Saving…' : mode === 'create' ? 'Save expense' : 'Save changes'}
         </Button>
       </form>
