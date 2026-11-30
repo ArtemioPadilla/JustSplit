@@ -797,3 +797,46 @@ describe('EventDetailView — offline (plan B19c)', () => {
     TEST_TIMEOUT,
   );
 });
+
+describe('EventDetailView — "Your share" stat (F9b)', () => {
+  it("shows the viewer's converted share beside the total, from F9a's myShare (not the whole total)", () => {
+    render(<EventDetailView id="e1" />);
+    // u1: 50 USD + 25 EUR (x2 = 50 USD) = 100; the event total is 100 + 100 + 40.
+    const term = screen.getByText('Your share');
+    expect(term.tagName).toBe('DT');
+    expect(term.parentElement).toHaveTextContent('USD 100.00');
+    const total = screen.getByText('Total').parentElement!;
+    expect(total).toHaveTextContent('USD 240.00');
+  });
+
+  it("is zero for a viewer who is in none of the event's splits", () => {
+    $user.set({ ...USER, uid: 'u9' });
+    render(<EventDetailView id="e1" />);
+    expect(screen.getByText('Your share').parentElement).toHaveTextContent('USD 0.00');
+  });
+
+  it('does not show a share while the rates are not ready', () => {
+    useDisplayConversion.mockReturnValue({
+      convert,
+      ready: false,
+      approximate: false,
+      refresh: vi.fn(),
+    });
+    render(<EventDetailView id="e1" />);
+    expect(screen.getByText('Your share').parentElement).not.toHaveTextContent('USD');
+  });
+
+  it('says how many expenses are left out for want of a rate, rather than guessing them', () => {
+    useDisplayConversion.mockReturnValue({
+      convert,
+      ready: true,
+      approximate: true,
+      unavailable: ['EUR'],
+      refresh: vi.fn(),
+    });
+    render(<EventDetailView id="e1" />);
+    const stat = screen.getByText('Your share').parentElement!;
+    expect(stat).toHaveTextContent('USD 50.00');
+    expect(stat).toHaveTextContent(/1 expense without an exchange rate/i);
+  });
+});
