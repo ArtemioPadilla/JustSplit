@@ -7,12 +7,14 @@ import type { JustSplitProfile } from '@/schemas/profile';
 const {
   signInWithOAuthRedirect,
   waitForSession,
+  signUpWithEmailRedirect,
   authAdapter,
   profileStore,
   clearPersistedQueryCache,
 } = vi.hoisted(() => ({
   signInWithOAuthRedirect: vi.fn(),
   waitForSession: vi.fn(),
+  signUpWithEmailRedirect: vi.fn(),
   authAdapter: {
     signIn: vi.fn().mockResolvedValue(undefined),
     signUp: vi.fn().mockResolvedValue(undefined),
@@ -31,6 +33,7 @@ const {
 vi.mock('@/lib/data/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/data/client')>()),
   signInWithOAuthRedirect,
+  signUpWithEmailRedirect,
   waitForSession,
 }));
 vi.mock('@/lib/data/adapter', () => ({ authAdapter, profileStore }));
@@ -86,9 +89,27 @@ describe('stores/auth actions (plan B4)', () => {
     expect(authAdapter.signIn).toHaveBeenCalledWith('ana@example.com', 'hunter22');
   });
 
-  it('signUp delegates to authAdapter.signUp', async () => {
-    await signUp('ana@example.com', 'hunter22', 'Ana');
-    expect(authAdapter.signUp).toHaveBeenCalledWith('ana@example.com', 'hunter22', 'Ana');
+  it('signUp sends the confirmation link to /auth/callback/ on the current origin (plan B21q)', async () => {
+    signUpWithEmailRedirect.mockResolvedValue({ needsConfirmation: false, error: null });
+    await expect(signUp('ana@example.com', 'hunter22', 'Ana')).resolves.toEqual({
+      needsConfirmation: false,
+    });
+    expect(signUpWithEmailRedirect).toHaveBeenCalledWith(
+      'ana@example.com',
+      'hunter22',
+      'Ana',
+      'http://localhost:3000/auth/callback/',
+    );
+  });
+
+  it('signUp reports when the address must be confirmed first, and throws the SDK error', async () => {
+    signUpWithEmailRedirect.mockResolvedValue({ needsConfirmation: true, error: null });
+    await expect(signUp('ana@example.com', 'hunter22', 'Ana')).resolves.toEqual({
+      needsConfirmation: true,
+    });
+    const failure = new Error('over_email_send_rate_limit');
+    signUpWithEmailRedirect.mockResolvedValue({ needsConfirmation: false, error: failure });
+    await expect(signUp('ana@example.com', 'hunter22', 'Ana')).rejects.toBe(failure);
   });
 
   it('signOut delegates to authAdapter.signOut', async () => {

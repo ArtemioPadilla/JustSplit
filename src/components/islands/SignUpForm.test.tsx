@@ -51,7 +51,7 @@ describe('SignUpForm — happy path', () => {
   });
 
   it('submits a valid signup, calls signUp and redirects to /', async () => {
-    signUp.mockResolvedValue(undefined);
+    signUp.mockResolvedValue({ needsConfirmation: false });
     const user = userEvent.setup();
     render(<SignUpForm />);
 
@@ -64,6 +64,24 @@ describe('SignUpForm — happy path', () => {
       expect(signUp).toHaveBeenCalledWith('ada@example.com', 'longenoughpw', 'Ada'),
     );
     await waitFor(() => expect(window.location.assign).toHaveBeenCalledWith('/'));
+  });
+
+  it('asks the person to confirm their email and does not navigate when no session is returned (plan B21q)', async () => {
+    signUp.mockResolvedValue({ needsConfirmation: true });
+    const user = userEvent.setup();
+    render(<SignUpForm />);
+
+    await user.type(screen.getByLabelText(/name/i), 'Ada');
+    await user.type(screen.getByLabelText(/email/i), 'ada@example.com');
+    await user.type(screen.getByLabelText(/^password$/i), 'longenoughpw');
+    await user.click(screen.getByRole('button', { name: /sign up/i }));
+
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent(/check your email/i);
+    expect(status).toHaveTextContent('ada@example.com');
+    expect(status).not.toHaveTextContent(/redirecting/i);
+    expect(screen.getByRole('link', { name: /sign in/i })).toBeInTheDocument();
+    expect(window.location.assign).not.toHaveBeenCalled();
   });
 
   it('shows an error message when signUp rejects (e.g. duplicate email)', async () => {

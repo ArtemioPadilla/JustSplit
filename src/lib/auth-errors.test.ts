@@ -72,6 +72,15 @@ describe('messages', () => {
   });
 });
 
+describe('unconfirmed email (plan B21q)', () => {
+  it('tells someone with an unconfirmed address to open the link instead of doubting their password', () => {
+    const unconfirmed = authError(400, 'email_not_confirmed');
+    expect(classifyAuthError(unconfirmed)).toBe('unconfirmed');
+    expect(signInErrorMessage(unconfirmed)).toMatch(/confirm your email/i);
+    expect(signInErrorMessage(unconfirmed)).not.toMatch(/incorrect/i);
+  });
+});
+
 describe('withAuthTimeout', () => {
   it('rejects with an AuthTimeoutError when the call hangs, resolves normally otherwise', async () => {
     vi.useFakeTimers();
