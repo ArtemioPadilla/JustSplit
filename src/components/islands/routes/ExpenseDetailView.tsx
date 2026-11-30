@@ -10,6 +10,7 @@ import {
   useWarmCurrencyCombobox,
 } from '@/components/features/currency/CurrencySelector';
 import { DeleteExpenseDialog } from '@/components/features/expenses/DeleteExpenseDialog';
+import { ExpenseItems } from '@/components/features/expenses/ExpenseItems';
 import { ExportCsvButton } from '@/components/features/export/ExportCsvButton';
 import { OfflineWriteNotice } from '@/components/features/OfflineWriteNotice';
 import { ReceiptGallery } from '@/components/features/expenses/ReceiptGallery';
@@ -117,6 +118,8 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
   const participantIds = React.useMemo(() => {
     const ids = new Set<string>([expense.paidBy]);
     for (const split of expense.splits) ids.add(split.userId);
+    // Itemized lines (F5b) may name someone who is not a co-member: the profile lookup simply omits them.
+    for (const item of expense.items ?? []) for (const id of item.userIds) ids.add(id);
     return Array.from(ids);
   }, [expense]);
   const profilesQuery = useProfiles(participantIds);
@@ -265,7 +268,11 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
         </div>
         <div>
           <dt className="text-muted-foreground">Split method</dt>
-          <dd className="text-foreground">{SPLIT_TYPE_LABELS[expense.splitType]}</dd>
+          <dd className="text-foreground">
+            {expense.items && expense.items.length > 0
+              ? 'By item'
+              : SPLIT_TYPE_LABELS[expense.splitType]}
+          </dd>
         </div>
       </dl>
 
@@ -290,6 +297,13 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
           </p>
         )}
       </div>
+
+      <ExpenseItems
+        expense={expense}
+        names={names}
+        viewerId={uid}
+        editHref={withBase(`/expenses/edit/${expense.id}`)}
+      />
 
       <div>
         <h2 className="mb-2 text-sm font-medium text-muted-foreground">Notes</h2>
