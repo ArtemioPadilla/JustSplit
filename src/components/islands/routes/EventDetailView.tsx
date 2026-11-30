@@ -15,6 +15,13 @@ import { EventTimeline } from '@/components/features/events/EventTimeline';
 import { ExportCsvButton } from '@/components/features/export/ExportCsvButton';
 import { OfflineWriteNotice } from '@/components/features/OfflineWriteNotice';
 import { UserAvatar } from '@/components/features/profile/UserAvatar';
+import {
+  eventScopeFigures,
+  isStaleData,
+  oldestUpdate,
+} from '@/components/features/settlements/share-scope';
+import { ShareSummaryDialog } from '@/components/features/settlements/ShareSummaryDialog';
+import { useSuggestions } from '@/components/features/settlements/useSuggestions';
 import { parseCalendarDate } from '@/domain/dates';
 import {
   eventBalances,
@@ -36,6 +43,7 @@ import { cn } from '@/lib/utils';
 import type { Event } from '@/schemas/event';
 import type { Expense } from '@/schemas/expense';
 import type { Settlement } from '@/schemas/settlement';
+import { $user } from '@/stores/auth';
 import { $preferredCurrency } from '@/stores/preferences';
 import { notifyError } from '@/stores/notifications';
 import AuthGate from '../AuthGate';
@@ -125,6 +133,7 @@ function localDate(calendarDate: string): string {
 
 function EventDetailLoaded({ event }: { event: Event }) {
   const preferredCurrency = useStore($preferredCurrency);
+  const viewerId = useStore($user)?.uid ?? '';
 
   const expensesQuery = useEventExpenses(event.id);
   const settlementsQuery = useEventSettlements(event.id);
@@ -302,6 +311,8 @@ function EventDetailLoaded({ event }: { event: Event }) {
           convert={convert}
           ready={ready}
           approximate={approximate}
+          viewerId={viewerId}
+          dataUpdatedAt={oldestUpdate([expensesQuery, settlementsQuery])}
         />
       )}
     </div>
@@ -319,6 +330,9 @@ interface EventFiguresProps {
   convert: (amount: number, currency: string) => number;
   ready: boolean;
   approximate: boolean;
+  viewerId: string;
+  /** The oldest `dataUpdatedAt` of the event's queries, for the share dialog's "as of" (F1b). */
+  dataUpdatedAt: number;
 }
 
 /** Everything that depends on the event's expenses: timeline, summary, balances and the list. */
@@ -333,6 +347,8 @@ function EventFigures({
   convert,
   ready,
   approximate,
+  viewerId,
+  dataUpdatedAt,
 }: EventFiguresProps) {
   const stats = React.useMemo(
     () => eventStats(expenses, settlements, convert),
@@ -343,6 +359,29 @@ function EventFigures({
     [expenses, settlements, convert],
   );
   const progressPercent = settlementProgressPercent(stats);
+
+  // F1b: the same suggestions `/settlements?event=` renders (one hook, one set of rows), so the shared
+  // summary can never disagree with them. Sharing is a read: no write, available offline.
+  const suggestions = useSuggestions({
+    expenses,
+    settlements,
+    displayCurrency,
+    convert,
+    ready,
+    eventId: event.id,
+  });
+  const shareFigures = React.useMemo(
+    () =>
+      ready && suggestions.status === 'ready'
+        ? eventScopeFigures({
+            expenses,
+            settlements,
+            suggestions: suggestions.suggestions,
+            convert,
+          })
+        : null,
+    [ready, suggestions, expenses, settlements, convert],
+  );
 
   // Every current member, then anyone else an expense names (a former member with a balance).
   const participantIds = React.useMemo(
@@ -437,6 +476,22 @@ function EventFigures({
             </dd>
           </div>
         </dl>
+        {shareFigures && (
+          <div>
+            <ShareSummaryDialog
+              kind="scope"
+              scopeKey={`event:${event.id}`}
+              title={event.name}
+              viewerId={viewerId}
+              names={names}
+              currency={displayCurrency}
+              dataUpdatedAt={dataUpdatedAt}
+              stale={isStaleData(dataUpdatedAt)}
+              figures={shareFigures}
+              triggerLabel="Share summary"
+            />
+          </div>
+        )}
         {ready && approximate && (
           <p className="text-xs text-muted-foreground">* Some amounts use approximate rates</p>
         )}
