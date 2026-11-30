@@ -17,49 +17,21 @@ import { Textarea } from '@/components/ui/textarea';
 import { parseCalendarDate } from '@/domain/dates';
 import { BALANCE_TOLERANCE } from '@/domain/ledger';
 import type { PairwiseSuggestion } from '@/domain/settlements';
-import {
-  buildOwedNote,
-  buildReminder,
-  buildScopeSummary,
-  type SummaryExpenseLine,
-} from '@/domain/shareText';
+import { buildOwedNote, buildReminder, buildScopeSummary } from '@/domain/shareText';
 import { markReminded, readRemindedOn } from '@/lib/reminder-cooldown';
 import { staticSubscribe, useClientPreference } from '@/lib/use-client-preference';
 import { useCanWrite } from '@/lib/use-can-write';
 import { cn } from '@/lib/utils';
 import { notifyError, notifySuccess } from '@/stores/notifications';
-import { pairAmount } from './share-scope';
+import { pairAmount, type ScopeFigures, type ShareContext } from './share-scope';
 
 type Tone = 'friendly' | 'neutral';
 
-export interface ScopeFigures {
-  /** Total in the display currency. */
-  total: number;
-  expenseCount: number;
-  suggestions: readonly PairwiseSuggestion[];
-  /** uid -> net balance (positive = is owed), display currency. */
-  balances: Readonly<Record<string, number>>;
-  /** Lines for "Include each expense"; absent when the view has none. */
-  expenses?: readonly SummaryExpenseLine[];
-}
-
-type CommonProps = {
-  /** Cool-down scope: `personal`, `event:<id>`, `friend:<id>` (spec §3.5). */
-  scopeKey: string;
-  /** "Lisbon trip": what the message calls the scope. */
-  title: string;
+type CommonProps = ShareContext & {
   /** The signed-in user; only ever a party of `pair`. */
   viewerId: string;
   /** uid -> display name, as the page already loaded them. */
   names: Readonly<Record<string, string>>;
-  /** Display currency (ISO code). */
-  currency: string;
-  /** The query's `dataUpdatedAt`, for "as of". */
-  dataUpdatedAt: number;
-  /** The data is older than the freshness threshold (offline is added here). */
-  stale: boolean;
-  /** The viewer's view is known to be partial (D5 hint); false when no such signal exists. */
-  partial?: boolean;
   triggerLabel: string;
   triggerAriaLabel?: string;
   triggerVariant?: 'default' | 'outline' | 'ghost';

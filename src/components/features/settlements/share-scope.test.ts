@@ -37,7 +37,7 @@ describe('share-scope helpers (F1b)', () => {
 
   it('maps expenses to breakdown lines with the payer id', () => {
     const lines = expenseSummaryLines([
-      { description: 'Dinner', amount: 90, currency: 'EUR', paidBy: 'u1', id: 'x' },
+      { description: 'Dinner', amount: 90, currency: 'EUR', paidBy: 'u1' },
     ]);
     expect(lines).toEqual([{ description: 'Dinner', amount: 90, currency: 'EUR', paidBy: 'u1' }]);
   });

@@ -13,6 +13,14 @@ import { ExportSettlementsCsvButton } from '@/components/features/export/ExportS
 import { BalancePanel } from '@/components/features/settlements/BalancePanel';
 import { HistoryPanel } from '@/components/features/settlements/HistoryPanel';
 import { PendingPanel } from '@/components/features/settlements/PendingPanel';
+import {
+  eventScopeFigures,
+  isStaleData,
+  oldestUpdate,
+  personalScopeFigures,
+  type ShareContext,
+} from '@/components/features/settlements/share-scope';
+import { ShareSummaryDialog } from '@/components/features/settlements/ShareSummaryDialog';
 import { useCanWrite } from '@/lib/use-can-write';
 import {
   useSuggestions,
@@ -220,6 +228,7 @@ function SettlementsContent() {
         events={eventsQuery.data ?? []}
         names={names}
         avatars={avatars}
+        dataUpdatedAt={oldestUpdate(dataQueries)}
       />
     );
   }
@@ -243,6 +252,8 @@ interface SettlementsBoardProps {
   events: Event[];
   names: Record<string, string>;
   avatars: Record<string, string | null>;
+  /** The oldest `dataUpdatedAt` of the scope's queries, for the share dialogs' "as of" (F1b). */
+  dataUpdatedAt: number;
 }
 
 /** Everything that depends on the scope's rows: currency, the three tabs and their panels. */
@@ -255,6 +266,7 @@ function SettlementsBoard({
   events,
   names,
   avatars,
+  dataUpdatedAt,
 }: SettlementsBoardProps) {
   const preferredCurrency = useStore($preferredCurrency);
   // Plan B19c (ADR 0015): the board owns ONE connection state; "Record payment" and "Undo" are handed it and
@@ -346,6 +358,36 @@ function SettlementsBoard({
     return { owes, owed, owesTitle: 'Owes', owedTitle: 'Is owed' };
   }, [ready, isEvent, pairwise, expenses, settlements, convert]);
 
+  // F1b: what the share dialogs say about the scope. The figures are the very ones rendered below
+  // (`pairwise` / `netBalances` / `suggestions`), so a preview cannot disagree with the rows.
+  const share = React.useMemo<ShareContext>(
+    () => ({
+      scopeKey: isEvent ? `event:${event.id}` : 'personal',
+      title: isEvent ? event.name : 'My shared expenses',
+      currency: displayCurrency,
+      dataUpdatedAt,
+      stale: isStaleData(dataUpdatedAt),
+    }),
+    [isEvent, event, displayCurrency, dataUpdatedAt],
+  );
+  const shareFigures = React.useMemo(() => {
+    if (!ready || suggestions.status !== 'ready') return null;
+    return isEvent
+      ? eventScopeFigures({
+          expenses,
+          settlements,
+          suggestions: suggestions.suggestions,
+          convert,
+        })
+      : personalScopeFigures({
+          expenses,
+          pairwise,
+          suggestions: suggestions.suggestions,
+          viewerId,
+          convert,
+        });
+  }, [ready, suggestions, isEvent, expenses, settlements, pairwise, viewerId, convert]);
+
   // Focus targets: after a payment is recorded or undone, the row that held the button has changed or gone.
   const pendingHeadingRef = React.useRef<HTMLHeadingElement>(null);
   const historyHeadingRef = React.useRef<HTMLHeadingElement>(null);
@@ -384,7 +426,17 @@ function SettlementsBoard({
             are shown as they are, not converted.
           </p>
         )}
-        <div>
+        <div className="flex flex-wrap items-center gap-3">
+          {shareFigures && (
+            <ShareSummaryDialog
+              {...share}
+              kind="scope"
+              viewerId={viewerId}
+              names={names}
+              figures={shareFigures}
+              triggerLabel="Share summary"
+            />
+          )}
           <ExportSettlementsCsvButton
             settlements={settlements}
             users={csvUsers}
@@ -415,6 +467,7 @@ function SettlementsBoard({
             eventNames={isEvent ? { [event.id]: event.name } : eventNames}
             headingRef={pendingHeadingRef}
             write={write}
+            share={share}
           />
         </TabsContent>
         <TabsContent value="balances" className="pt-4">
