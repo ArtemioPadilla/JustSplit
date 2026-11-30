@@ -124,3 +124,23 @@ describe('/showcase (plan A7)', () => {
     expect(src).not.toMatch(/<(Tabs|TabsList|TabsTrigger|TabsContent)\b[^>]*client:/);
   });
 });
+
+/**
+ * F5b: the By item editor is a reusable widget, so it gets a live showcase section (CLAUDE.md quality bar). It
+ * loads through `React.lazy` inside the island, as it does in the expense form.
+ */
+describe('/showcase (F5b)', () => {
+  it('mounts ItemizedSplitEditor live, hydrated only when scrolled into view, and lazy', () => {
+    expect(src).toMatch(
+      /import\s+ShowcaseItemizedSplitEditor\s+from\s+['"][^'"]*ShowcaseItemizedSplitEditor['"]/,
+    );
+    expect(src).toMatch(/<ShowcaseItemizedSplitEditor\s+client:visible/);
+    const island = readFileSync(
+      resolve(ROOT, 'src/components/islands/ShowcaseItemizedSplitEditor.tsx'),
+      'utf8',
+    );
+    expect(island).toMatch(
+      /import\(\s*['"]@\/components\/features\/expenses\/ItemizedSplitEditor['"]\s*\)/,
+    );
+  });
+});
