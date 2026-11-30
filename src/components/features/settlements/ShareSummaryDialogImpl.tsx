@@ -72,23 +72,24 @@ export function ShareSummaryDialogImpl(props: ShareSummaryDialogProps & { defaul
   const canShare = useClientPreference(hasShare, false, staticSubscribe);
   const { canWrite } = useCanWrite();
   const offline = !canWrite;
-  const locale = React.useMemo(localeNow, []);
+  const locale = React.useMemo(() => localeNow(), []);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const previewRef = React.useRef<HTMLDivElement>(null);
-  const [remindedOn, setRemindedOn] = React.useState<string | null>(null);
 
   const { names, viewerId, scopeKey, currency } = props;
   const debtorId = props.kind === 'reminder' ? props.pair.fromUser : null;
   const debtorName = debtorId ? (names[debtorId] ?? 'them') : '';
+  // Read once, when the dialog mounts (the shell mounts it on first open, client side only): the stored
+  // date is device state. Sharing a reminder refreshes it below.
+  const [remindedOn, setRemindedOn] = React.useState<string | null>(() =>
+    debtorId ? readRemindedOn(scopeKey, debtorId) : null,
+  );
 
-  // Read when the dialog opens (not during render): the stored date is device state, not page state.
-  React.useEffect(() => {
-    if (open && debtorId) setRemindedOn(readRemindedOn(scopeKey, debtorId));
-  }, [open, debtorId, scopeKey]);
-
+  // A query that never recorded a time falls back to when this dialog mounted, never to a render-time clock.
+  const [mountedAt] = React.useState(() => Date.now());
   const asOf = React.useMemo(
-    () => new Date(props.dataUpdatedAt > 0 ? props.dataUpdatedAt : Date.now()),
-    [props.dataUpdatedAt],
+    () => new Date(props.dataUpdatedAt > 0 ? props.dataUpdatedAt : mountedAt),
+    [props.dataUpdatedAt, mountedAt],
   );
   // Offline counts as stale: a summary is never presented as current when the cache cannot be refreshed.
   const stale = props.stale || offline;
@@ -242,6 +243,10 @@ export function ShareSummaryDialogImpl(props: ShareSummaryDialogProps & { defaul
             ref={previewRef}
             role="region"
             aria-label="Message preview"
+            // The same documented exception as the exchange-rate ticker: a scrollable region needs
+            // tabIndex={0} so keyboard users can read it (axe scrollable-region-focusable, WCAG 2.1.1),
+            // and the spec (§6) makes the preview a focusable region for screen-reader line-by-line reading.
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
             tabIndex={0}
             className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-muted p-3 text-sm text-foreground"
           >
