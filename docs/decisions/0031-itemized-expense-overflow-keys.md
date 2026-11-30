@@ -1,4 +1,4 @@
-# 0030 — Itemized expenses: `items` and `itemExtras` are descriptive overflow keys
+# 0031 — Itemized expenses: `items` and `itemExtras` are descriptive overflow keys
 
 ## Status
 
@@ -9,7 +9,7 @@ domain of F5a (`src/domain/itemize.ts`, `src/schemas/items.ts`). Relies on
 [ADR 0002](./0002-canonical-schema-and-rls.md) (the overflow column is not inspected by any policy) and
 [ADR 0014](./0014-settlements-ledger.md) (balances read `splits`). Adds nothing to the database.
 
-(Numbered 0030 because 0025 to 0029 were taken by the time F5b landed; the F5 spec does not pin a number.)
+(Numbered 0031 because 0023 to 0030 are taken on `inceptor`; the F5 spec does not pin a number.)
 
 ## Context
 

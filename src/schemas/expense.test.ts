@@ -105,7 +105,7 @@ describe('CreateExpenseInputSchema (plan B3, category writable since plan B10)',
   });
 });
 
-describe('itemized overflow keys (F5b, ADR 0030)', () => {
+describe('itemized overflow keys (F5b, ADR 0031)', () => {
   const items = [
     { id: 'i1', name: 'Pizza', amount: 12, userIds: ['user1', 'user2'] },
     { id: 'i2', name: 'Wine', amount: 28, userIds: ['user1'] },

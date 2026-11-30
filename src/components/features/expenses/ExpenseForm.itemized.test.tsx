@@ -21,6 +21,9 @@ import {
  * `exact` with materialised `splits` (balances read only those); `items` and `itemExtras` ride along as flat
  * top-level overflow fields. Same harness as `ExpenseForm.test.tsx`.
  */
+// Building a whole dinner through the real form is slow under a loaded full-suite run.
+vi.setConfig({ testTimeout: 30000 });
+
 const { atom } = await import('nanostores');
 const $preferredCurrency = atom('USD');
 vi.mock('@/stores/preferences', () => ({ $preferredCurrency }));

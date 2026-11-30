@@ -17,7 +17,7 @@ export type ExpenseEdit = Pick<
   | 'notes'
   | 'memberIds'
 > &
-  // Itemized overflow keys (F5b, ADR 0030): `null` clears a key, absent leaves it alone.
+  // Itemized overflow keys (F5b, ADR 0031): `null` clears a key, absent leaves it alone.
   Pick<ExpensePatch, 'items' | 'itemExtras'>;
 
 /** Structural equality where an `undefined` property equals an absent one (a split's optional `percentage`). */

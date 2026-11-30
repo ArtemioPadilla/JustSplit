@@ -276,7 +276,7 @@ describe('RelationalSupabaseAdapter (plan B5a contingency, spec D10)', () => {
       expect(builder.update).not.toHaveBeenCalled();
     });
 
-    it('F5b: items and itemExtras merge into extra beside the other overflow keys (ADR 0030)', async () => {
+    it('F5b: items and itemExtras merge into extra beside the other overflow keys (ADR 0031)', async () => {
       const items = [{ id: 'i1', name: 'Pizza', amount: 12, userIds: ['a'] }];
       await adapter.updateDocument('expenses', 'e1', { items, itemExtras: null, amount: 12 });
       const [, args] = client.rpc.mock.calls[0] as unknown as [

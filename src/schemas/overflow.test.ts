@@ -56,7 +56,7 @@ describe('write-input overflow key set (plan B3, spec D9/D10)', () => {
     expect(OVERFLOW_KEYS.settlements).toContain('expenseIds');
   });
 
-  it('F5b: items and itemExtras are expense overflow keys, not columns (ADR 0030)', () => {
+  it('F5b: items and itemExtras are expense overflow keys, not columns (ADR 0031)', () => {
     expect(OVERFLOW_KEYS.expenses).toEqual(expect.arrayContaining(['items', 'itemExtras']));
     expect(columnsByTable.expenses).not.toContain('items');
     expect(columnsByTable.expenses).not.toContain('item_extras');
