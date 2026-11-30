@@ -3240,6 +3240,23 @@ Audit finding #44: `prettier --check .` flagged ~490 files and `format:check` wa
       centinela enforce it; `src/tests/format-check-gate.test.ts` pins it.
 - [x] Acceptance: `npm run check`, `check:a11y` and `check:offline` pass after formatting; `npm run icons` leaves the tree clean.
 
+### B21q. Sign-up with email confirmation on (`tdd-tier:strict`; runbook launch gate L0)
+Found while preparing B20 (ADR 0009 decision 7): with email confirmation on, which production needs before launch,
+`signUp` returns no session, yet the form said "Account created — redirecting…" and sent the person into a guarded
+page; no `emailRedirectTo` was passed; the local stack ran with confirmation off, so nothing exercised it.
+- [x] **Data layer**: `signUpWithEmailRedirect()` in `src/lib/data/client.ts` (the `AuthAdapter` cannot pass
+      `emailRedirectTo`), `display_name` metadata as before, `needsConfirmation` when no session comes back, never throws.
+- [x] **Store and form**: `signUp()` sends the link to `/auth/callback/` on the current origin and returns
+      `{ needsConfirmation }`; `SignUpForm` shows "Check your email" with the address and a sign-in link and does not
+      navigate; `auth-errors.ts` gains `unconfirmed` ("Confirm your email first…" instead of "Incorrect email or
+      password", which only follows a correct password, so nothing new is enumerated).
+- [x] **Local parity and smoke**: `supabase/config.toml` `enable_confirmations = true`; a live-smoke flow (notice, no
+      navigation, unconfirmed account with its name, admin confirmation, normal sign-in creating the profile); SETUP.md
+      §1 says how to confirm a local account without the mail catcher. Signing in before confirming is unit-tested only
+      (its 400 is a console error under the smoke's policy).
+- [ ] Acceptance: `npm run check` and the `RLS & contract` job (with `test:live`) green; then runbook L1 (SMTP) and
+      L2 (confirmation on in production) can follow.
+
 ### B20. Cutover PR `inceptor → main` and Firebase deletion (`risk:high`)
 Amended 2026-10-03 by the owner decisions recorded in B20a / [ADR 0016](../../decisions/0016-cloudflare-pages-at-split-cybere-co.md):
 production is Cloudflare Pages at `https://split.cybere.co`; the Firebase project is **deleted with no
@@ -3290,9 +3307,7 @@ against `main`; `main` is an ancestor of `inceptor` (conflict-free merge). Each 
       `git revert` of the cutover cannot restore the Next SSR site on Pages, and **there is no Firebase rollback by
       decision**; the Next tree is reachable as the `next-final` tag; Stakeholder Analysis
 - [ ] Launch gates (runbook L0–L4, O1; `preflight --launch`), before anyone but the owner is invited: **L0** the
-      sign-up flow handles email confirmation (today `signUp` with confirmation on returns no session and the form
-      still says "Account created — redirecting…"; no `emailRedirectTo`; the local stack runs with confirmations off,
-      so nothing tests it — an application issue, not part of this branch); **L1** custom SMTP; **L2** email
+      sign-up flow handles email confirmation (B21q); **L1** custom SMTP; **L2** email
       confirmation on; **L3** email rate limit 60/hour; **L4** B18's manual screen-reader pass; **O1** repository
       visibility is the owner's decision (closed source; the repository is public)
 - [ ] Acceptance: production serves the Astro app at `https://split.cybere.co` with the CSP and HSTS headers of
