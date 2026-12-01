@@ -43,6 +43,7 @@ describe('app nav on pages (plan B6b)', () => {
       'groups/list.astro',
       'groups/new.astro',
       'index.astro',
+      'insights.astro',
       'profile.astro',
       'settlements.astro',
     ]);

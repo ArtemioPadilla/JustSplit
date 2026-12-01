@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import InsightsIsland from '../components/islands/InsightsIsland';
+import { withBase } from '../lib/href';
+
+// `/insights`'s shell (F9b), same pattern as `settlements.astro`: a static skeleton renders until InsightsIsland
+// hydrates and either mounts the real page or redirects a signed-out visitor to /landing/ (AuthGate, plan B4).
+// One route island; the charts load lazily inside it (Recharts never in the static graph, B8a).
+---
+
+<BaseLayout
+  appNav
+  title="Insights · JustSplit"
+  description="What your shared expenses cost you: your share by category and month, and what a trip cost per day."
+>
+  <main id="main-content">
+    <InsightsIsland client:only="react">
+      <div
+        slot="fallback"
+        class="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-10"
+        aria-busy="true"
+      >
+        <div class="h-8 w-48 animate-pulse rounded bg-muted"></div>
+        <div class="h-10 w-full animate-pulse rounded bg-muted"></div>
+        <div class="h-16 w-full animate-pulse rounded bg-muted"></div>
+        <div class="h-48 w-full animate-pulse rounded bg-muted"></div>
+        <noscript>
+          <h1 class="mt-8 font-display text-3xl font-semibold text-foreground">
+            This page needs JavaScript
+          </h1>
+          <p class="mt-4 text-muted-foreground">
+            JustSplit runs in the browser. Enable JavaScript, or go
+            <a class="underline" href={withBase('/landing/')}>learn more about JustSplit</a>.
+          </p>
+        </noscript>
+      </div>
+    </InsightsIsland>
+  </main>
+</BaseLayout>
