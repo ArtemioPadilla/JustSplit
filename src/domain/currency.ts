@@ -26,6 +26,11 @@ export function decimalsFor(currencyCode: string): number {
   return ZERO_DECIMAL_CURRENCIES.has(currencyCode.toUpperCase()) ? 0 : 2;
 }
 
+/** `1500` for JPY, `12.50` for USD: a number at its currency's own decimals (never a hard-coded 2). */
+export function amountText(amount: number, currencyCode: string): string {
+  return amount.toFixed(decimalsFor(currencyCode));
+}
+
 export interface SupportedCurrency {
   code: string;
   symbol: string;

@@ -52,6 +52,7 @@ import { notifyError } from '@/stores/notifications';
 import AuthGate from '../AuthGate';
 import AuthIsland from '../AuthIsland';
 import NotFoundView from './NotFoundView';
+import { amountText } from '@/domain/currency';
 
 const RETRY_HINT =
   'Please try again in a moment. If this keeps happening, you can report it with the "Report an issue" button.';
@@ -406,7 +407,7 @@ function EventFigures({
     [event.memberIds, balances],
   );
 
-  const money = (amount: number) => `${displayCurrency} ${amount.toFixed(2)}`;
+  const money = (amount: number) => `${displayCurrency} ${amountText(amount, displayCurrency)}`;
 
   const timelineExpenses = React.useMemo(
     () =>
@@ -618,7 +619,8 @@ function EventFigures({
                   </span>
                   {ready && expense.currency !== displayCurrency && (
                     <span className="text-xs text-muted-foreground">
-                      (Originally: {expense.amount.toFixed(2)} {expense.currency})
+                      (Originally: {amountText(expense.amount, expense.currency)} {expense.currency}
+                      )
                     </span>
                   )}
                   {/* Only a legacy (imported) settledAt: nothing else is derivable per expense (ADR 0014). */}

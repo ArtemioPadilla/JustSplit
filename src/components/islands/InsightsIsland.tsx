@@ -29,6 +29,7 @@ import AuthIsland from './AuthIsland';
 import ErrorBoundary from './ErrorBoundary';
 import SlowLoadHint from './SlowLoadHint';
 import StaleDataNotice from './StaleDataNotice';
+import { amountText } from '@/domain/currency';
 
 // Recharts stays out of the page's static graph (B8a; `check:charts-bundle` asserts it on the build).
 const InsightsBarChart = React.lazy(
@@ -298,7 +299,8 @@ function InsightsContent() {
               <ul className="mt-1 list-disc pl-5 text-muted-foreground">
                 {summary.missingRate.map((expense) => (
                   <li key={expense.id} className="wrap-anywhere">
-                    {expense.description} ({expense.currency} {expense.amount.toFixed(2)})
+                    {expense.description} ({expense.currency}{' '}
+                    {amountText(expense.amount, expense.currency)})
                   </li>
                 ))}
               </ul>
