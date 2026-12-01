@@ -724,6 +724,130 @@ async function main() {
       },
     );
 
+    // ── 9. Track F: an itemized expense, the share dialog and /insights (plan B21r) ─────────────
+    // Self-contained flows, after the offline ones so the balances they read above are not moved under them.
+    const cents = (value) => Math.round(Number(value) * 100);
+    const usd = (value) =>
+      `$${(value / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    await flow(
+      'expenses: "By item" saves splits that add up exactly to the amount',
+      a,
+      async () => {
+        await goto(a, '/expenses/new');
+        await waitForText(a, /Split method/);
+        await a.locator('#expense-form-description').fill('Smoke receipt');
+        // 40.01 shared by two cannot split evenly: the rounding remainder is what the sum check is about.
+        await a.locator('#expense-form-amount').fill('60.01');
+        await a.getByRole('checkbox', { name: 'Beto Smoke' }).check();
+        await a.getByRole('radio', { name: 'By item' }).click();
+
+        const group = (n) => a.getByRole('group', { name: new RegExp(`^Item ${n}`) });
+        const ensurePressed = async (button) => {
+          if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
+        };
+        await group(1).getByRole('textbox', { name: 'Name' }).fill('Pasta');
+        await group(1).getByRole('textbox', { name: 'Price' }).fill('40.01');
+        await ensurePressed(group(1).getByRole('button', { name: 'Everyone had Pasta' }));
+        await a.getByRole('button', { name: 'Add item' }).click();
+        await group(2).getByRole('textbox', { name: 'Name' }).fill('Wine');
+        await group(2).getByRole('textbox', { name: 'Price' }).fill('20');
+        await ensurePressed(group(2).getByRole('button', { name: `${beto.name} had Wine` }));
+        await waitForText(a, /Subtotal\s+60\.01\s+Total\s+60\.01/);
+
+        const tSave = Date.now();
+        await a.getByRole('button', { name: 'Save expense' }).click();
+        await a.waitForURL((u) => /\/expenses\/[0-9a-f-]{36}\/?$/.test(u.pathname), {
+          timeout: 20_000,
+        });
+        const id = idFrom(a, '/expenses');
+        const saved = await eventually(
+          'the itemized expense row',
+          () => row('expenses', id),
+          Boolean,
+        );
+        assert(
+          cents(saved.amount) === 6001 && saved.currency === 'USD',
+          `wrong itemized expense ${JSON.stringify(saved)}`,
+        );
+        const splitCents = saved.splits.map((split) => split.amount * 100);
+        assert(
+          splitCents.every((value) => Math.abs(value - Math.round(value)) < 1e-6),
+          `a split is not a whole number of cents: ${JSON.stringify(saved.splits)}`,
+        );
+        assert(
+          splitCents.reduce((sum, value) => sum + Math.round(value), 0) === 6001,
+          `the splits must add up exactly to the amount: ${JSON.stringify(saved.splits)}`,
+        );
+        const share = (userId) =>
+          cents(saved.splits.find((split) => split.userId === userId)?.amount ?? 0);
+        // Beto had half the pasta and all the wine: the larger share is his.
+        assert(
+          share(ana.id) > 0 && share(beto.id) > share(ana.id),
+          `wrong shares ${JSON.stringify(saved.splits)}`,
+        );
+        await waitForText(a, /Smoke receipt[\s\S]*By item/);
+        await expectAnnouncedOnce(ana.name, tSave, /^Expense saved$/, 'save an itemized expense');
+      },
+    );
+
+    await flow(
+      'settlements: the share summary dialog previews the message, silently',
+      a,
+      async () => {
+        await goto(a, '/settlements');
+        await waitForText(a, /Suggested payments/);
+        await sleep(DOUBLE_ANNOUNCEMENT_WINDOW_MS);
+        const tOpen = Date.now();
+        await a.getByRole('button', { name: 'Share summary' }).click();
+        const dialog = a.getByRole('dialog');
+        await dialog.waitFor();
+        const preview = dialog.getByRole('region', { name: 'Message preview' });
+        const text = await preview.innerText();
+        assert(/settling up \(as of /.test(text), `no heading line in the preview: ${text}`);
+        assert(
+          /Total spent: USD [\d,]+\.\d\d across \d+ expenses?/.test(text),
+          `no total: ${text}`,
+        );
+        assert(/Suggested payments:|Everyone is settled up\./.test(text), `no payments: ${text}`);
+        // The preview is what would be sent: it names people by their profile, never an id.
+        assert(!/[0-9a-f]{8}-[0-9a-f]{4}-/.test(text), `an id leaked into the message: ${text}`);
+        // Opening a dialog is announced by focus moving into it, not by a live region on top of it.
+        await sleep(DOUBLE_ANNOUNCEMENT_WINDOW_MS);
+        const spoken = heard(ana.name, tOpen, /./);
+        assert(
+          spoken.length === 0,
+          `opening the share dialog was announced through a live region: "${spoken[0]?.text}"`,
+        );
+        await dialog.getByRole('button', { name: 'Cancel' }).click();
+        await dialog.waitFor({ state: 'hidden' });
+      },
+    );
+
+    await flow(
+      "insights: the headline shows the viewer's share of what they are in",
+      a,
+      async () => {
+        // Ana's share is her split of every USD expense that names her (settlements are not spending).
+        const mine = (
+          await admin
+            .from('expenses')
+            .select('splits,currency,member_ids')
+            .contains('member_ids', [ana.id])
+        ).data;
+        assert(mine.length > 0, 'no expenses to measure');
+        const expected = mine
+          .filter((expense) => expense.currency === 'USD')
+          .reduce(
+            (sum, expense) =>
+              sum + cents(expense.splits.find((split) => split.userId === ana.id)?.amount ?? 0),
+            0,
+          );
+        await goto(a, '/insights');
+        await waitForText(a, new RegExp(`My share: \\${usd(expected)}`));
+      },
+    );
+
     // ── Signed-in axe + overflow, in light, dark and 375px ───────────────────
     // A payment on the ledger gives History a row (and an Undo button) to scan.
     await admin.from('settlements').insert({
@@ -791,6 +915,17 @@ async function main() {
         name: 'settlements: event scope',
         path: `/settlements?event=${data.eventId}`,
         ready: /Suggested payments/,
+      },
+      { name: 'insights', path: '/insights', ready: /My share:/ },
+      {
+        name: 'settlements: share dialog open',
+        path: '/settlements',
+        ready: /Suggested payments/,
+        transition: true,
+        prepare: async (page) => {
+          await page.getByRole('button', { name: 'Share summary' }).click();
+          await page.getByRole('dialog').waitFor();
+        },
       },
       { name: 'profile', path: '/profile', ready: /Change password/ },
       { name: 'unknown expense id', path: '/expenses/nope', ready: /Page not found/ },
