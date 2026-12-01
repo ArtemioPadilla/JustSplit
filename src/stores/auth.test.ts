@@ -8,6 +8,7 @@ const {
   signInWithOAuthRedirect,
   waitForSession,
   signUpWithEmailRedirect,
+  resendSignupEmail,
   authAdapter,
   profileStore,
   clearPersistedQueryCache,
@@ -15,6 +16,7 @@ const {
   signInWithOAuthRedirect: vi.fn(),
   waitForSession: vi.fn(),
   signUpWithEmailRedirect: vi.fn(),
+  resendSignupEmail: vi.fn(),
   authAdapter: {
     signIn: vi.fn().mockResolvedValue(undefined),
     signUp: vi.fn().mockResolvedValue(undefined),
@@ -34,6 +36,7 @@ vi.mock('@/lib/data/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/data/client')>()),
   signInWithOAuthRedirect,
   signUpWithEmailRedirect,
+  resendSignupEmail,
   waitForSession,
 }));
 vi.mock('@/lib/data/adapter', () => ({ authAdapter, profileStore }));
@@ -59,6 +62,7 @@ import {
   signInWithGoogle,
   signOut,
   signUp,
+  resendConfirmation,
   toGuardUser,
   updateDisplayProfile,
   updatePassword,
@@ -110,6 +114,18 @@ describe('stores/auth actions (plan B4)', () => {
     const failure = new Error('over_email_send_rate_limit');
     signUpWithEmailRedirect.mockResolvedValue({ needsConfirmation: false, error: failure });
     await expect(signUp('ana@example.com', 'hunter22', 'Ana')).rejects.toBe(failure);
+  });
+
+  it('resendConfirmation sends the link to /auth/callback/ again and throws the SDK error (plan B21q)', async () => {
+    resendSignupEmail.mockResolvedValue({ error: null });
+    await expect(resendConfirmation('ana@example.com')).resolves.toBeUndefined();
+    expect(resendSignupEmail).toHaveBeenCalledWith(
+      'ana@example.com',
+      'http://localhost:3000/auth/callback/',
+    );
+    const failure = new Error('over_email_send_rate_limit');
+    resendSignupEmail.mockResolvedValue({ error: failure });
+    await expect(resendConfirmation('ana@example.com')).rejects.toBe(failure);
   });
 
   it('signOut delegates to authAdapter.signOut', async () => {

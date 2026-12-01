@@ -5,8 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-const { signUp } = vi.hoisted(() => ({ signUp: vi.fn() }));
-vi.mock('@/stores/auth', () => ({ signUp }));
+const { signUp, resendConfirmation } = vi.hoisted(() => ({
+  signUp: vi.fn(),
+  resendConfirmation: vi.fn(),
+}));
+vi.mock('@/stores/auth', () => ({ signUp, resendConfirmation }));
 
 import SignUpForm from './SignUpForm';
 
@@ -82,6 +85,44 @@ describe('SignUpForm — happy path', () => {
     expect(status).not.toHaveTextContent(/redirecting/i);
     expect(screen.getByRole('link', { name: /sign in/i })).toBeInTheDocument();
     expect(window.location.assign).not.toHaveBeenCalled();
+  });
+
+  it('lets the person resend the confirmation email and says so once, politely (plan B21q)', async () => {
+    signUp.mockResolvedValue({ needsConfirmation: true });
+    resendConfirmation.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    render(<SignUpForm />);
+    await user.type(screen.getByLabelText(/name/i), 'Ada');
+    await user.type(screen.getByLabelText(/email/i), 'ada@example.com');
+    await user.type(screen.getByLabelText(/^password$/i), 'longenoughpw');
+    await user.click(screen.getByRole('button', { name: /sign up/i }));
+    await screen.findByText(/check your email/i);
+
+    await user.click(screen.getByRole('button', { name: /resend/i }));
+
+    expect(resendConfirmation).toHaveBeenCalledWith('ada@example.com');
+    expect(await screen.findByText(/sent again/i)).toBeInTheDocument();
+    // One status region announces the notice; the resend result is its own, so the notice
+    // is not read out a second time when the result appears.
+    expect(screen.getAllByRole('status')).toHaveLength(2);
+  });
+
+  it('tells the person why a resend failed, in plain words', async () => {
+    signUp.mockResolvedValue({ needsConfirmation: true });
+    resendConfirmation.mockRejectedValue(
+      Object.assign(new Error('rate'), { status: 429, code: 'over_email_send_rate_limit' }),
+    );
+    const user = userEvent.setup();
+    render(<SignUpForm />);
+    await user.type(screen.getByLabelText(/name/i), 'Ada');
+    await user.type(screen.getByLabelText(/email/i), 'ada@example.com');
+    await user.type(screen.getByLabelText(/^password$/i), 'longenoughpw');
+    await user.click(screen.getByRole('button', { name: /sign up/i }));
+    await screen.findByText(/check your email/i);
+
+    await user.click(screen.getByRole('button', { name: /resend/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/too many attempts/i);
   });
 
   it('shows an error message when signUp rejects (e.g. duplicate email)', async () => {

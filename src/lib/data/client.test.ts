@@ -5,6 +5,7 @@ import {
   SupabaseDisabledError,
   onPasswordRecovery,
   requireSupabase,
+  resendSignupEmail,
   rpc,
   signInWithOAuthRedirect,
   signUpWithEmailRedirect,
@@ -180,6 +181,27 @@ describe('signUpWithEmailRedirect() (plan B21q, email confirmation)', () => {
     });
     const disabled = await signUpWithEmailRedirect('a@b.co', 'x', 'A', callback, null);
     expect(disabled.error).toBeInstanceOf(SupabaseDisabledError);
+  });
+});
+
+describe('resendSignupEmail() (plan B21q)', () => {
+  const callback = 'https://split.cybere.co/auth/callback/';
+
+  it('asks Supabase to resend the signup email with the same redirect, and never throws', async () => {
+    const resend = vi.fn().mockResolvedValue({ data: {}, error: null });
+    const client = { auth: { resend } } as unknown as SupabaseClient;
+    expect(await resendSignupEmail('ada@example.com', callback, client)).toEqual({ error: null });
+    expect(resend).toHaveBeenCalledWith({
+      type: 'signup',
+      email: 'ada@example.com',
+      options: { emailRedirectTo: callback },
+    });
+    const failure = Object.assign(new Error('rate'), { status: 429 });
+    resend.mockResolvedValue({ data: {}, error: failure });
+    expect(await resendSignupEmail('ada@example.com', callback, client)).toEqual({ error: failure });
+    expect((await resendSignupEmail('a@b.co', callback, null)).error).toBeInstanceOf(
+      SupabaseDisabledError,
+    );
   });
 });
 
