@@ -724,6 +724,112 @@ async function main() {
       },
     );
 
+    // ── 9. Sign-up with email confirmation on (plan B21q, runbook L0) ─────────
+    // supabase/config.toml requires confirmation, as production does (ADR 0009), so GoTrue must be able to
+    // send the email: `db:start` therefore keeps Mailpit running (without it the sign-up is a 500). The smoke
+    // reads the real confirmation email from Mailpit and follows its link, so the whole chain is exercised:
+    // the notice and no session, the stored name, the resend, Supabase's verify step, the redirect to this
+    // build's /auth/callback/ (the config allows any local port there), the PKCE exchange, and the profile
+    // created at the first session. Signing in BEFORE confirming is left to auth-errors.test.ts: the 400 it
+    // causes is a console error here.
+    const newcomerContext = await newContext('Newcomer');
+    const n = await newcomerContext.newPage();
+    const MAIL_URL = process.env.LIVE_SMOKE_MAIL_URL ?? 'http://127.0.0.1:54324';
+    /** Mailpit's messages to `address`, newest first, each with the confirmation link from its text body. */
+    async function confirmationMails(address) {
+      const found = await fetch(
+        `${MAIL_URL}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`,
+      );
+      assert(
+        found.ok,
+        `Mailpit answered ${found.status} (is the mail catcher running? see db:start)`,
+      );
+      const { messages } = await found.json();
+      return Promise.all(
+        messages.map(async (m) => {
+          const body = await (await fetch(`${MAIL_URL}/api/v1/message/${m.ID}`)).json();
+          return {
+            id: m.ID,
+            link: /(https?:\/\/[^\s)]+\/auth\/v1\/verify[^\s)]*)/.exec(body.Text)?.[1],
+          };
+        }),
+      );
+    }
+    await flow(
+      'sign-up: check your email, resend, confirm through the emailed link',
+      n,
+      async () => {
+        const email = `newcomer-${data.tag}@live-smoke.test`;
+        await n.goto(url('/auth/signup/'), { waitUntil: 'networkidle' });
+        const tSubmit = Date.now();
+        await n.locator('#signup-name').fill('Newcomer Smoke');
+        await n.locator('#signup-email').fill(email);
+        await n.locator('#signup-password').fill(PASSWORD);
+        await n.getByRole('button', { name: /^sign up$/i }).click();
+        const notice = n.getByRole('status').filter({ hasText: /check your email/i });
+        await notice.waitFor();
+        assert((await notice.innerText()).includes(email), 'the notice names the address');
+        assert(
+          new URL(n.url()).pathname.startsWith(`${BASE}/auth/signup`),
+          `sign-up navigated away without a session: ${n.url()}`,
+        );
+        await expectAnnouncedOnce('Newcomer', tSubmit, /check your email/i, 'sign-up notice');
+        const user = await eventually(
+          'the new account',
+          async () =>
+            (await admin.auth.admin.listUsers({ perPage: 1000 })).data.users.find(
+              (u) => u.email === email,
+            ),
+          Boolean,
+        );
+        created.push(user.id);
+        assert(!user.email_confirmed_at, 'the account is confirmed before the link was opened');
+        assert(
+          user.user_metadata?.display_name === 'Newcomer Smoke',
+          `display_name not stored: ${JSON.stringify(user.user_metadata)}`,
+        );
+        const first = await eventually(
+          'the confirmation email',
+          () => confirmationMails(email),
+          (mails) => mails.length === 1,
+        );
+        assert(first[0].link, 'the confirmation email has a verify link');
+
+        // Resend: a second email, announced once, politely, without the notice being read out again.
+        const tResend = Date.now();
+        await n.getByRole('button', { name: /resend the email/i }).click();
+        await expectAnnouncedOnce('Newcomer', tResend, /^Sent again to /, 'resend');
+        assert(
+          heard('Newcomer', tResend, /check your email/i).length === 0,
+          'the notice was read out again when the resend result appeared',
+        );
+        const both = await eventually(
+          'the resent email',
+          () => confirmationMails(email),
+          (mails) => mails.length === 2,
+        );
+        const link = both[0].link;
+        assert(link && link !== first[0].link, 'the resent email carries a fresh verify link');
+
+        // The link: Supabase verifies it and redirects to this build's /auth/callback/, which finishes
+        // the PKCE exchange in the same browser (where the code verifier was stored) and lands signed in.
+        await n.goto(link);
+        await n.waitForURL((u) => !u.pathname.includes('/auth/'), { timeout: 20_000 });
+        await eventually(
+          'the account confirmed',
+          async () => (await admin.auth.admin.getUserById(user.id)).data.user?.email_confirmed_at,
+          Boolean,
+        );
+        await eventually(
+          'the profile created at the first session',
+          async () =>
+            (await admin.from('profiles').select('name').eq('id', user.id).maybeSingle()).data
+              ?.name,
+          (name) => name === 'Newcomer Smoke',
+        );
+      },
+    );
+
     // ── Signed-in axe + overflow, in light, dark and 375px ───────────────────
     // A payment on the ledger gives History a row (and an Undo button) to scan.
     await admin.from('settlements').insert({

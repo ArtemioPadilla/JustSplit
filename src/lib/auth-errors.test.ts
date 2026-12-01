@@ -72,6 +72,31 @@ describe('messages', () => {
   });
 });
 
+describe('unconfirmed email (plan B21q)', () => {
+  it('tells someone with an unconfirmed address to open the link instead of doubting their password', () => {
+    const unconfirmed = authError(400, 'email_not_confirmed');
+    expect(classifyAuthError(unconfirmed)).toBe('unconfirmed');
+    expect(signInErrorMessage(unconfirmed)).toMatch(/confirm your email/i);
+    expect(signInErrorMessage(unconfirmed)).not.toMatch(/incorrect/i);
+  });
+});
+
+describe('a reachable server that failed is not "offline" (plan B21q)', () => {
+  // supabase-js wraps every 5xx (a 500 from GoTrue when it cannot send the confirmation email, a 503
+  // from the gateway) in an AuthRetryableFetchError that carries the HTTP status; only status 0 means
+  // the request never got an answer. Calling a 5xx "offline" sent people to check a connection that works.
+  it.each([500, 502, 503, 504])('classifies a retryable %i as a server fault', (status) => {
+    const failure = authError(status, 'unexpected_failure', 'AuthRetryableFetchError');
+    expect(classifyAuthError(failure)).toBe('server');
+    expect(signUpErrorMessage(failure)).not.toMatch(/offline/i);
+    expect(signInErrorMessage(failure)).not.toMatch(/offline/i);
+  });
+
+  it('still calls a request that never got an answer offline', () => {
+    expect(classifyAuthError(authError(0, undefined, 'AuthRetryableFetchError'))).toBe('offline');
+  });
+});
+
 describe('withAuthTimeout', () => {
   it('rejects with an AuthTimeoutError when the call hangs, resolves normally otherwise', async () => {
     vi.useFakeTimers();
