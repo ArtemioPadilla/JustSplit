@@ -3250,10 +3250,15 @@ page; no `emailRedirectTo` was passed; the local stack ran with confirmation off
       `{ needsConfirmation }`; `SignUpForm` shows "Check your email" with the address and a sign-in link and does not
       navigate; `auth-errors.ts` gains `unconfirmed` ("Confirm your email first…" instead of "Incorrect email or
       password", which only follows a correct password, so nothing new is enumerated).
-- [x] **Local parity and smoke**: `supabase/config.toml` `enable_confirmations = true`; a live-smoke flow (notice, no
-      navigation, unconfirmed account with its name, admin confirmation, normal sign-in creating the profile); SETUP.md
-      §1 says how to confirm a local account without the mail catcher. Signing in before confirming is unit-tested only
-      (its 400 is a console error under the smoke's policy).
+- [x] **Local parity and smoke**: `supabase/config.toml` `enable_confirmations = true` and a wildcard-port
+      `/auth/callback/` redirect; `db:start` no longer excludes the mail catcher (GoTrue answers a sign-up with a 500 when
+      it cannot send the email; supabase-js wraps that 5xx as `AuthRetryableFetchError`, which `auth-errors` used to
+      report as "You're offline"; now only status 0 is offline). A live-smoke flow: notice announced once, no navigation,
+      unconfirmed account with its name, the real email read from Mailpit, a resend (announced once, politely), the
+      emailed link followed through `/auth/callback/` (PKCE) to a signed-in session and the profile row. Signing in before
+      confirming is unit-tested only (its 400 is a console error under the smoke's policy).
+- [x] **Resend**: `resendSignupEmail()` / `resendConfirmation()` and a "Resend the email" button in the notice; the
+      result has its own polite live region so the notice is not read twice.
 - [ ] Acceptance: `npm run check` and the `RLS & contract` job (with `test:live`) green; then runbook L1 (SMTP) and
       L2 (confirmation on in production) can follow.
 
