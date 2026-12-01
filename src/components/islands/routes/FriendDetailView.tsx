@@ -10,10 +10,18 @@ import {
   useWarmCurrencyCombobox,
 } from '@/components/features/currency/CurrencySelector';
 import { RemoveFriendDialog } from '@/components/features/friends/RemoveFriendDialog';
+import {
+  amountWithCode,
+  isStaleData,
+  oldestUpdate,
+  pairAmount,
+} from '@/components/features/settlements/share-scope';
+import { ShareSummaryDialog } from '@/components/features/settlements/ShareSummaryDialog';
 import { balancesWithUser, involvingUser } from '@/domain/dashboard';
 import { parseCalendarDate } from '@/domain/dates';
 import { otherUser } from '@/domain/friends';
 import { settlementsBetween } from '@/domain/ledger';
+import { pairwiseSuggestions } from '@/domain/settlements';
 import { useDisplayConversion } from '@/lib/currency/useDisplayConversion';
 import { useExpenses } from '@/lib/data/hooks/useExpenses';
 import { useFriends } from '@/lib/data/hooks/useFriends';
@@ -122,6 +130,7 @@ function FriendDetailContent({ friendId }: { friendId: string }) {
       uid={uid}
       expenses={involvingUser(expensesQuery.data, uid)}
       settlements={settlementsBetween(settlementsQuery.data, uid, friendId)}
+      dataUpdatedAt={oldestUpdate([friendsQuery, expensesQuery, settlementsQuery])}
     />
   );
 }
@@ -132,13 +141,17 @@ function FriendDetailLoaded({
   uid,
   expenses,
   settlements,
+  dataUpdatedAt,
 }: {
   friendId: string;
   friendshipId: string;
   uid: string;
   expenses: Expense[];
   settlements: Settlement[];
+  /** The oldest `dataUpdatedAt` of the queries behind the balance, for the reminder's "as of" (F1b). */
+  dataUpdatedAt: number;
 }) {
+  const viewerName = useStore($user)?.displayName ?? undefined;
   const preferredCurrency = useStore($preferredCurrency);
   const profilesQuery = useProfiles([friendId]);
   const profile = profilesQuery.data?.[0];
@@ -171,6 +184,23 @@ function FriendDetailLoaded({
       (b) => b.userId === friendId,
     );
   }, [expenses, settlements, uid, names, convert, ready, friendId]);
+
+  // F1b: "Remind" only when the friend owes the viewer, over the very balance shown above (one pairwise row).
+  const reminder = React.useMemo(
+    () => (balance ? pairwiseSuggestions([balance], uid)[0] : undefined),
+    [balance, uid],
+  );
+  const reminderOwed = reminder && reminder.toUser === uid ? reminder : undefined;
+  const reminderAmount = reminderOwed
+    ? amountWithCode(
+        pairAmount(reminderOwed, displayCurrency).amount,
+        pairAmount(reminderOwed, displayCurrency).currency,
+      )
+    : '';
+  const shareNames = React.useMemo(
+    () => ({ [friendId]: name, ...(viewerName ? { [uid]: viewerName } : {}) }),
+    [friendId, name, uid, viewerName],
+  );
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-10">
@@ -222,6 +252,21 @@ function FriendDetailLoaded({
         <a href={withBase('/settlements')} className={cn(buttonVariants({ variant: 'outline' }))}>
           Settle up
         </a>
+        {reminderOwed && (
+          <ShareSummaryDialog
+            kind="reminder"
+            scopeKey={`friend:${friendId}`}
+            title="shared expenses"
+            viewerId={uid}
+            names={shareNames}
+            currency={displayCurrency}
+            dataUpdatedAt={dataUpdatedAt}
+            stale={isStaleData(dataUpdatedAt)}
+            pair={reminderOwed}
+            triggerLabel="Remind"
+            triggerAriaLabel={`Remind ${name} about ${reminderAmount}`}
+          />
+        )}
         <RemoveFriendDialog friendshipId={friendshipId} name={name} />
       </div>
 

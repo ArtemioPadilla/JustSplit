@@ -60,6 +60,7 @@ const PAGES = [
   '/events/new',
   '/profile',
   '/settlements',
+  '/insights',
 ];
 
 async function main() {

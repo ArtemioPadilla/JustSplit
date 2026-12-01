@@ -4,12 +4,19 @@ import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { UserAvatar } from '@/components/features/profile/UserAvatar';
-import { isParty, viewerFirst, type RecordingRoute } from '@/domain/settlements';
+import {
+  isParty,
+  viewerFirst,
+  type PairwiseSuggestion,
+  type RecordingRoute,
+} from '@/domain/settlements';
 import { withBase } from '@/lib/href';
 import type { WriteState } from '@/lib/use-can-write';
 import { cn } from '@/lib/utils';
 import { money, personName } from './labels';
 import { RecordPaymentDialog } from './RecordPaymentDialog';
+import { amountWithCode, pairAmount, type ShareContext } from './share-scope';
+import { ShareSummaryDialog } from './ShareSummaryDialog';
 import type { SuggestionsResult } from './useSuggestions';
 
 export interface PendingPanelProps {
@@ -37,6 +44,12 @@ export interface PendingPanelProps {
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   /** The page's connection state (plan B19c, ADR 0015): "Record payment" on every row is described by the one sentence shown here. */
   write: WriteState;
+  /**
+   * F1b: what the share dialogs need about the data behind these rows. Absent = no share controls.
+   * A row gets "Remind" only where the viewer is the creditor and "Share what I owe" only where the
+   * viewer is the debtor; a row between two other people gets neither.
+   */
+  share?: ShareContext;
 }
 
 function eventLabel(eventNames: Record<string, string>, id: string): string {
@@ -65,6 +78,7 @@ export function PendingPanel({
   eventNames = {},
   headingRef,
   write,
+  share,
 }: PendingPanelProps) {
   // What sits next to a row's amount. Never a button RLS is bound to deny (a dead end): a party is offered "Record payment" only
   // where `settlements_insert` accepts it, otherwise the row says where to go.
@@ -131,6 +145,37 @@ export function PendingPanel({
           </>
         )}
       </span>
+    );
+  }
+
+  // F1b: one share control per row, only for a party. Sharing is a read, so it is never blocked offline.
+  function shareControl(suggestion: PairwiseSuggestion): React.ReactNode {
+    if (!share) return null;
+    const viewerIsDebtor = suggestion.fromUser === viewerId;
+    const viewerIsCreditor = suggestion.toUser === viewerId;
+    if (!viewerIsDebtor && !viewerIsCreditor) return null;
+    const { amount, currency } = pairAmount(suggestion, displayCurrency);
+    const said = amountWithCode(amount, currency);
+    const common = { ...share, viewerId, names, pair: suggestion, triggerSize: 'sm' as const };
+    if (viewerIsCreditor) {
+      const debtor = personName(suggestion.fromUser, viewerId, names);
+      return (
+        <ShareSummaryDialog
+          {...common}
+          kind="reminder"
+          triggerLabel="Remind"
+          triggerAriaLabel={`Remind ${debtor} about ${said}`}
+        />
+      );
+    }
+    const creditor = personName(suggestion.toUser, viewerId, names);
+    return (
+      <ShareSummaryDialog
+        {...common}
+        kind="owed"
+        triggerLabel="Share what I owe"
+        triggerAriaLabel={`Share what I owe ${creditor}: ${said}`}
+      />
     );
   }
 
@@ -225,6 +270,7 @@ export function PendingPanel({
                     {money(suggestion.amount, displayCurrency)}
                   </span>
                   {action(suggestion)}
+                  {shareControl(suggestion)}
                 </div>
               </li>
             );

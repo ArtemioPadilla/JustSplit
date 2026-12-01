@@ -455,14 +455,22 @@ describe("EventDetailView — figures cover ALL of the event's expenses (ADR 001
 
   it('shows the same figures and the same balances to every viewer', () => {
     const view = render(<EventDetailView id="e1" />);
-    // textContent, not innerHTML: React's generated ids differ between two renders.
-    const asAna = view.container.textContent;
+    // textContent, not innerHTML: React's generated ids differ between two renders. "Your share" (F9b) is the one
+    // figure that is the viewer's own by definition, so it is set aside; everything else is the same for everyone.
+    const withoutOwnShare = (container: HTMLElement) => {
+      const copy = container.cloneNode(true) as HTMLElement;
+      for (const term of Array.from(copy.querySelectorAll('dt'))) {
+        if (term.textContent === 'Your share') term.parentElement?.remove();
+      }
+      return copy.textContent;
+    };
+    const asAna = withoutOwnShare(view.container);
     view.unmount();
 
     $user.set({ ...USER, uid: 'u3', displayName: 'Caro' });
     const other = render(<EventDetailView id="e1" />);
     expect(asAna).toContain('USD 240.00');
-    expect(other.container.textContent).toBe(asAna);
+    expect(withoutOwnShare(other.container)).toBe(asAna);
   });
 
   it('shows per-member balances from splits[] over the unsettled expenses, in words as well as numbers', () => {
@@ -796,4 +804,78 @@ describe('EventDetailView — offline (plan B19c)', () => {
     },
     TEST_TIMEOUT,
   );
+});
+
+describe('EventDetailView — share summary (F1b)', () => {
+  it(
+    'offers "Share summary" and previews the event payments the settlements page would suggest',
+    async () => {
+      loaded({
+        expenses: [
+          makeExpense({
+            id: 'x1',
+            description: 'Dinner',
+            amount: 100,
+            paidBy: 'u1',
+            date: '2025-01-02',
+            splits: [
+              { userId: 'u1', amount: 50 },
+              { userId: 'u2', amount: 50 },
+            ],
+            memberIds: ['u1', 'u2'],
+          }),
+        ],
+      });
+      const user = userEvent.setup();
+      render(<EventDetailView id="e1" />);
+      await user.click(await screen.findByRole('button', { name: 'Share summary' }, WAIT_OPTS));
+      const preview = await screen.findByRole('region', { name: 'Message preview' }, WAIT_OPTS);
+      expect(preview.textContent).toContain('Test Event, settling up');
+      expect(preview.textContent).toContain('Beto → Ana: 50.00 USD');
+    },
+    TEST_TIMEOUT,
+  );
+});
+
+describe('EventDetailView — "Your share" stat (F9b)', () => {
+  it("shows the viewer's converted share beside the total, from F9a's myShare (not the whole total)", () => {
+    render(<EventDetailView id="e1" />);
+    // u1: 50 USD + 25 EUR (x2 = 50 USD) = 100; the event total is 100 + 100 + 40.
+    const term = screen.getByText('Your share');
+    expect(term.tagName).toBe('DT');
+    expect(term.parentElement).toHaveTextContent('USD 100.00');
+    const total = screen.getByText('Total').parentElement!;
+    expect(total).toHaveTextContent('USD 240.00');
+  });
+
+  it("is zero for a viewer who is in none of the event's splits", () => {
+    $user.set({ ...USER, uid: 'u9' });
+    render(<EventDetailView id="e1" />);
+    expect(screen.getByText('Your share').parentElement).toHaveTextContent('USD 0.00');
+  });
+
+  it('does not show a share while the rates are not ready', () => {
+    useDisplayConversion.mockReturnValue({
+      convert,
+      ready: false,
+      approximate: false,
+      refresh: vi.fn(),
+    });
+    render(<EventDetailView id="e1" />);
+    expect(screen.getByText('Your share').parentElement).not.toHaveTextContent('USD');
+  });
+
+  it('says how many expenses are left out for want of a rate, rather than guessing them', () => {
+    useDisplayConversion.mockReturnValue({
+      convert,
+      ready: true,
+      approximate: true,
+      unavailable: ['EUR'],
+      refresh: vi.fn(),
+    });
+    render(<EventDetailView id="e1" />);
+    const stat = screen.getByText('Your share').parentElement!;
+    expect(stat).toHaveTextContent('USD 50.00');
+    expect(stat).toHaveTextContent(/1 expense without an exchange rate/i);
+  });
 });

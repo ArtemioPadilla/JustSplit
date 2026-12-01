@@ -144,3 +144,16 @@ describe('/showcase (F5b)', () => {
     );
   });
 });
+
+/**
+ * F1b: ShareSummaryDialog is a new reusable widget (lazy dialog, B19b). Fixture data only; the demo
+ * never touches the network and hydrates when scrolled into view.
+ */
+describe('/showcase (F1b)', () => {
+  it('mounts ShowcaseShareSummary live, hydrated only when scrolled into view', () => {
+    expect(src).toMatch(
+      /import\s+ShowcaseShareSummary\s+from\s+['"][^'"]*ShowcaseShareSummary['"]/,
+    );
+    expect(src).toMatch(/<ShowcaseShareSummary\s+client:visible/);
+  });
+});

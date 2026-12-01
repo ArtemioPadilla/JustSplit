@@ -61,6 +61,11 @@ const LAZY: { file: string; module: string; why: string }[] = [
     why: 'the same dialog stack, on /settlements, opened only when someone records a payment',
   },
   {
+    file: 'components/features/settlements/ShareSummaryDialog.tsx',
+    module: './ShareSummaryDialogImpl',
+    why: 'the same dialog stack plus the share/print logic, on /settlements, event detail and friend detail: opened only when someone shares a summary',
+  },
+  {
     file: 'components/features/settings/ResetLocalDataButton.tsx',
     module: './ResetLocalDataButtonImpl',
     why: 'the same dialog stack, on /profile, for a reset most visits never use',
@@ -105,6 +110,10 @@ const NEVER_STATIC: { file: string; module: string }[] = [
   },
   {
     file: 'components/features/settings/ResetLocalDataButton.tsx',
+    module: '@/components/ui/dialog',
+  },
+  {
+    file: 'components/features/settlements/ShareSummaryDialog.tsx',
     module: '@/components/ui/dialog',
   },
   { file: 'components/features/events/EventTimeline.tsx', module: '@/components/ui/hover-card' },
