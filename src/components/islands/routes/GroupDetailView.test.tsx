@@ -476,3 +476,43 @@ describe('GroupDetailView — offline (plan B19c)', () => {
     expect(visibleNotices(container)).toHaveLength(0);
   });
 });
+
+describe('GroupDetailView — "Your share" stat (F9b)', () => {
+  const row = (id: string, amount: number, splits: { userId: string; amount: number }[]) => ({
+    id,
+    groupId: 'g1',
+    description: id,
+    amount,
+    currency: 'USD',
+    paidBy: 'u2',
+    splitType: 'equal' as const,
+    splits,
+    date: '2026-09-28',
+    memberIds: ['u1', 'u2'],
+    createdBy: 'u2',
+    createdAt: NOW,
+  });
+
+  it("shows the viewer's share beside the group total, using F9a's myShare", () => {
+    useGroup.mockReturnValue({
+      data: makeGroup({ currency: 'USD' }),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    useGroupExpenses.mockReturnValue({
+      data: [
+        row('a', 100, [
+          { userId: 'u1', amount: 25 },
+          { userId: 'u2', amount: 75 },
+        ]),
+        row('b', 60, [{ userId: 'u2', amount: 60 }]),
+      ],
+    });
+    render(<GroupDetailView id="g1" />);
+    const term = screen.getByText('Your share');
+    expect(term.tagName).toBe('DT');
+    expect(term.parentElement).toHaveTextContent('USD 25.00');
+    expect(screen.getByText('USD 160.00')).toBeInTheDocument();
+  });
+});

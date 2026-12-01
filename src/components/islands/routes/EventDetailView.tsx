@@ -13,6 +13,7 @@ import {
 } from '@/components/features/currency/CurrencySelector';
 import { EventTimeline } from '@/components/features/events/EventTimeline';
 import { ExportCsvButton } from '@/components/features/export/ExportCsvButton';
+import { ShareStat } from '@/components/features/insights/ShareStat';
 import { OfflineWriteNotice } from '@/components/features/OfflineWriteNotice';
 import { UserAvatar } from '@/components/features/profile/UserAvatar';
 import {
@@ -29,6 +30,8 @@ import {
   eventStats,
   settlementProgressPercent,
 } from '@/domain/events';
+import { fromDisplayConversion } from '@/domain/insights';
+import { totalShare } from '@/domain/insights-view';
 import { isLegacySettled } from '@/domain/ledger';
 import { useDisplayConversion } from '@/lib/currency/useDisplayConversion';
 import { useEvent } from '@/lib/data/hooks/useEvent';
@@ -181,7 +184,10 @@ function EventDetailLoaded({ event }: { event: Event }) {
     ],
     [expenses, settlements],
   );
-  const { convert, ready, approximate } = useDisplayConversion(currencies, displayCurrency);
+  const { convert, ready, approximate, unavailable } = useDisplayConversion(
+    currencies,
+    displayCurrency,
+  );
 
   // `Editable` is UNCONTROLLED (`defaultValue`), so `key={draft}` remounts it
   // with the new value on both an optimistic update and a revert — the same
@@ -313,6 +319,7 @@ function EventDetailLoaded({ event }: { event: Event }) {
           approximate={approximate}
           viewerId={viewerId}
           dataUpdatedAt={oldestUpdate([expensesQuery, settlementsQuery])}
+          unavailable={unavailable}
         />
       )}
     </div>
@@ -333,6 +340,8 @@ interface EventFiguresProps {
   viewerId: string;
   /** The oldest `dataUpdatedAt` of the event's queries, for the share dialog's "as of" (F1b). */
   dataUpdatedAt: number;
+  /** Currencies with no rate (ADR 0021); absent from older callers' mocks. */
+  unavailable?: string[];
 }
 
 /** Everything that depends on the event's expenses: timeline, summary, balances and the list. */
@@ -349,7 +358,9 @@ function EventFigures({
   approximate,
   viewerId,
   dataUpdatedAt,
+  unavailable,
 }: EventFiguresProps) {
+  const uid = useStore($user)?.uid ?? '';
   const stats = React.useMemo(
     () => eventStats(expenses, settlements, convert),
     [expenses, settlements, convert],
@@ -359,6 +370,12 @@ function EventFigures({
     [expenses, settlements, convert],
   );
   const progressPercent = settlementProgressPercent(stats);
+  // F9b: the viewer's share (F9a `myShare`, converted); an expense with no rate is counted out and said so.
+  const share = React.useMemo(
+    () =>
+      totalShare(expenses, uid, fromDisplayConversion({ convert, unavailable: unavailable ?? [] })),
+    [expenses, uid, convert, unavailable],
+  );
 
   // F1b: the same suggestions `/settlements?event=` renders (one hook, one set of rows), so the shared
   // summary can never disagree with them. Sharing is a read: no write, available offline.
@@ -458,7 +475,7 @@ function EventFigures({
           id="event-detail-currency"
           className="max-w-xs"
         />
-        <dl className="grid grid-cols-3 gap-4">
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div>
             <dt className="text-sm text-muted-foreground">Expenses</dt>
             <dd className="text-2xl font-semibold text-foreground">{stats.count}</dd>
@@ -469,6 +486,14 @@ function EventFigures({
               {ready ? money(stats.total) : <Skeleton className="h-8 w-28" />}
             </dd>
           </div>
+          <ShareStat
+            value={ready ? money(share.total) : <Skeleton className="h-8 w-28" />}
+            hint={
+              ready && share.missingRate.length > 0
+                ? `${share.missingRate.length} ${share.missingRate.length === 1 ? 'expense' : 'expenses'} without an exchange rate not included`
+                : undefined
+            }
+          />
           <div>
             <dt className="text-sm text-muted-foreground">Still owed</dt>
             <dd className="text-2xl font-semibold text-foreground">

@@ -7,6 +7,7 @@ import ShowcaseEditable from '@/components/islands/ShowcaseEditable';
 import ShowcaseExportCsvButton from '@/components/islands/ShowcaseExportCsvButton';
 import ShowcaseDashboardCharts from '@/components/islands/ShowcaseDashboardCharts';
 import ShowcaseEventTimeline from '@/components/islands/ShowcaseEventTimeline';
+import ShowcaseInsights from '@/components/islands/ShowcaseInsights';
 import ShowcaseResetLocalDataButton from '@/components/islands/ShowcaseResetLocalDataButton';
 import ShowcaseShareSummary from '@/components/islands/ShowcaseShareSummary';
 import ShowcaseTabs from '@/components/islands/ShowcaseTabs';
@@ -124,6 +125,24 @@ import { ProgressBar } from '@/components/ui/progress-bar';
       </p>
       <div class="rounded-md border border-border bg-card p-4">
         <ShowcaseDashboardCharts client:visible />
+      </div>
+    </section>
+
+    <section class="mt-10 space-y-3 border-t border-border pt-8">
+      <h2 class="text-xl font-semibold">
+        ShareStat and CategoryBars <span class="text-sm font-normal text-muted-foreground"
+          >(F9b)</span
+        >
+      </h2>
+      <p class="text-sm text-muted-foreground">
+        The "Your share" stat (<code>features/insights/ShareStat.tsx</code>) that sits beside a
+        total on the event and group pages, and the sorted horizontal bars (<code
+          >features/insights/CategoryBars.tsx</code
+        >) with their "Show as table" toggle, over fictional numbers. Plain HTML, no Recharts; each
+        bar is labelled in text and the table is the accessible source of truth.
+      </p>
+      <div class="rounded-md border border-border bg-card p-4">
+        <ShowcaseInsights client:visible />
       </div>
     </section>
 
