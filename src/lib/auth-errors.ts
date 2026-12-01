@@ -20,9 +20,11 @@ export function classifyAuthError(error: unknown): AuthFailureKind {
   if (isOffline()) return 'offline';
   const e: ErrorLike = typeof error === 'object' && error !== null ? error : {};
   if (e.name === 'AuthTimeoutError') return 'timeout';
-  // A fetch that never reached the server: a TypeError from fetch, or supabase-js's retryable-fetch wrapper (status 0).
-  if (error instanceof TypeError || e.name === 'AuthRetryableFetchError' || e.status === 0)
-    return 'offline';
+  // A fetch that never got an answer: a TypeError from fetch, or supabase-js's retryable-fetch wrapper with
+  // status 0. The wrapper also carries real 5xx statuses (GoTrue's 500 when it cannot send the confirmation
+  // email, a gateway 503): the server answered, so the connection is fine and those fall through to 'server'.
+  if (error instanceof TypeError || e.status === 0) return 'offline';
+  if (e.name === 'AuthRetryableFetchError' && typeof e.status !== 'number') return 'offline';
   if (
     e.status === 429 ||
     e.code === 'over_request_rate_limit' ||
