@@ -81,6 +81,11 @@ const LAZY: { file: string; module: string; why: string }[] = [
     why: 'the hover-card stack (Base UI preview card, floating-ui) is ~23 kB gz on /events/list; the marker is a plain button until it is hovered, focused or touched',
   },
   {
+    file: 'components/features/expenses/ExpenseForm.tsx',
+    module: './ItemizedSplitEditor',
+    why: 'the By item editor (rows, extras, receipt strip, the itemize maths) is only for the split method most expenses do not use; /expenses/new keeps its budget (F5b)',
+  },
+  {
     file: 'components/ui/data-table-columns-menu.tsx',
     module: '@/components/ui/data-table-columns-menu-impl',
     why: 'the Columns dropdown (Base UI menu, floating-ui, list navigation) was ~50 kB gz on /expenses/list for a control most visits never touch',
@@ -112,6 +117,9 @@ const NEVER_STATIC: { file: string; module: string }[] = [
     module: '@/components/ui/dialog',
   },
   { file: 'components/features/events/EventTimeline.tsx', module: '@/components/ui/hover-card' },
+  // F5b: no back door for the item editor or the itemize maths into /expenses/new.
+  { file: 'components/features/expenses/ExpenseForm.tsx', module: './ItemizedSplitEditor' },
+  { file: 'components/features/expenses/ExpenseForm.tsx', module: '@/domain/itemize' },
 ];
 describe.each(NEVER_STATIC)('$file (no back door)', ({ file, module }) => {
   it(`does not import ${module} statically`, () => {

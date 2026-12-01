@@ -7,6 +7,7 @@ import ShowcaseEditable from '@/components/islands/ShowcaseEditable';
 import ShowcaseExportCsvButton from '@/components/islands/ShowcaseExportCsvButton';
 import ShowcaseDashboardCharts from '@/components/islands/ShowcaseDashboardCharts';
 import ShowcaseEventTimeline from '@/components/islands/ShowcaseEventTimeline';
+import ShowcaseItemizedSplitEditor from '@/components/islands/ShowcaseItemizedSplitEditor';
 import ShowcaseInsights from '@/components/islands/ShowcaseInsights';
 import ShowcaseResetLocalDataButton from '@/components/islands/ShowcaseResetLocalDataButton';
 import ShowcaseShareSummary from '@/components/islands/ShowcaseShareSummary';
@@ -177,6 +178,25 @@ import { ProgressBar } from '@/components/ui/progress-bar';
       </p>
       <div class="max-w-md rounded-md border border-border bg-card p-3">
         <ShowcaseTabs client:visible />
+      </div>
+    </section>
+
+    <section class="mt-10 space-y-3 border-t border-border pt-8">
+      <h2 class="text-xl font-semibold">
+        Itemized split editor <span class="text-sm font-normal text-muted-foreground">(F5b)</span>
+      </h2>
+      <p class="text-sm text-muted-foreground">
+        The "By item" method of the expense form (<code
+          >features/expenses/ItemizedSplitEditor.tsx</code
+        >), with a fictional dinner: a shared pizza, wine for two, one dessert and 10 % service
+        shared in proportion. Each line is a fieldset; who had it are pressed-state toggles ("Ana
+        had Wine") plus an Everyone chip. Change the receipt total to see the non-blocking mismatch
+        message and "Split the difference equally"; the per-person totals are announced once, 500 ms
+        after the last change. It loads on first use, like in the form, so the expense form keeps
+        its budget.
+      </p>
+      <div class="rounded-md border border-border bg-card p-3">
+        <ShowcaseItemizedSplitEditor client:visible />
       </div>
     </section>
 
