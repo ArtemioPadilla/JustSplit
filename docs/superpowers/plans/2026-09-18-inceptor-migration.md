@@ -3297,7 +3297,7 @@ against `main`; `main` is an ancestor of `inceptor` (conflict-free merge). Each 
       `db-migrate.yml` runs again on `main` as a no-op because P3 applied everything. Domain, DNS and HTTPS come from
       B20a step 2 (no `CNAME` file, no `ASTRO_BASE`, no Pages environment); `justsplit.cybere.co` redirects (step 9);
       Google sign-in stays off (`PUBLIC_AUTH_GOOGLE` unset)
-- [ ] Cleanup PR into `inceptor` before the cutover (runbook P6): delete `firebase.json`, `.firebaserc`,
+- [x] Cleanup PR into `inceptor` before the cutover (runbook P6; done 2026-11-30 in the B20 cleanup PR, with the C4/C8 PR texts in `docs/runbooks/cutover-pr-texts.md`): delete `firebase.json`, `.firebaserc`,
       `firestore.indexes.json`, `apphosting.yaml`, `apphosting.emulator.yaml`, `docs/development/firebase-deployment.md`
       (`src/firebase/` already went with B1); remove the last present-tense Next references in docs; `CLAUDE.md` and
       `SETUP.md` describe `main` as the Astro tree; append the `CHANGELOG.md` `v0.5 - Cutover` entry (file created in A6)

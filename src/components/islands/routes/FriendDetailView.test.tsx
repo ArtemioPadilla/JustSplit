@@ -500,3 +500,49 @@ describe('FriendDetailView — offline (plan B19c)', () => {
     expect(await screen.findByRole('heading', { name: /remove beto\?/i })).toBeInTheDocument();
   });
 });
+
+describe('FriendDetailView — remind (F1b)', () => {
+  const tacos = (payer: string, amount: number) =>
+    makeExpense({
+      id: 'e1',
+      description: 'Tacos',
+      amount,
+      paidBy: payer,
+      date: '2026-05-01',
+      memberIds: ['u1', 'u2'],
+      splits: [{ userId: payer === 'u1' ? 'u2' : 'u1', amount }],
+    });
+
+  function setup(expenses: Expense[]) {
+    useFriends.mockReturnValue({
+      data: [friendship({ id: 'f1', users: ['u1', 'u2'], status: 'accepted', requestedBy: 'u2' })],
+      isError: false,
+      isRetrying: false,
+      refetch: vi.fn(),
+    });
+    useExpenses.mockReturnValue({
+      data: expenses,
+      isError: false,
+      isRetrying: false,
+      refetch: vi.fn(),
+    });
+    useProfiles.mockReturnValue({ data: [{ id: 'u2', name: 'Beto', avatarUrl: null }] });
+    render(<FriendDetailView id="u2" />);
+    emit(USER);
+  }
+
+  it('offers "Remind" when the friend owes the viewer, and opens a reminder for exactly that amount', async () => {
+    setup([tacos('u1', 100)]);
+    const remind = await screen.findByRole('button', { name: 'Remind Beto about 100.00 USD' });
+    await userEvent.setup().click(remind);
+    const preview = await screen.findByRole('region', { name: 'Message preview' });
+    expect(preview.textContent).toContain('Hi Beto!');
+    expect(preview.textContent).toContain('100.00 USD');
+  });
+
+  it('offers no "Remind" when the viewer owes the friend', async () => {
+    setup([tacos('u2', 100)]);
+    await screen.findByText(/you owe beto/i);
+    expect(screen.queryByRole('button', { name: /^Remind/ })).not.toBeInTheDocument();
+  });
+});

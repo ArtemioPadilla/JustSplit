@@ -1007,7 +1007,7 @@ describe('SettlementsIsland — the personal view is pairwise, so both parties s
     rows('Suggested payments').map((row) =>
       (row.textContent ?? '')
         .replace(/^[A-Z]{2}/, '')
-        .replace(/Record payment$/, '')
+        .replace(/(Record payment)?(Remind|Share what I owe)?$/, '')
         .replace('USD', ' USD')
         .replace(/\s+/g, ' ')
         .trim(),
@@ -1188,7 +1188,7 @@ describe('SettlementsIsland — where each personal row can be recorded (no dead
     await screen.findByRole('list', { name: 'Suggested payments' });
     const row = rowFor('Caro');
     expect(row).toHaveTextContent('USD 30.00');
-    expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: /record payment/i })).not.toBeInTheDocument();
     expect(row).toHaveTextContent("You and Caro aren't friends, so settle this from the event:");
     expect(within(row).getByRole('link', { name: 'Oaxaca trip' })).toHaveAttribute(
       'href',
@@ -1230,7 +1230,7 @@ describe('SettlementsIsland — where each personal row can be recorded (no dead
     render(<SettlementsIsland />);
     await screen.findByRole('list', { name: 'Suggested payments' });
     const row = rowFor('Caro');
-    expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: /record payment/i })).not.toBeInTheDocument();
     expect(row).toHaveTextContent(
       "You and Caro aren't friends anymore. Add them as a friend to record this payment.",
     );
@@ -1265,7 +1265,8 @@ describe('SettlementsIsland — where each personal row can be recorded (no dead
       const { unmount } = render(<SettlementsIsland />);
       await screen.findByRole('list', { name: 'Suggested payments' });
       for (const row of rows('Suggested payments')) {
-        const hasButton = within(row).queryAllByRole('button').length > 0;
+        const hasButton =
+          within(row).queryAllByRole('button', { name: /record payment/i }).length > 0;
         const explains = /aren't friends/.test(row.textContent ?? '');
         expect(
           hasButton !== explains,

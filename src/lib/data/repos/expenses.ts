@@ -4,6 +4,7 @@ import {
   ExpenseSchema,
   type CreateExpenseInput,
   type Expense,
+  type ExpensePatch,
 } from '@/schemas/expense';
 import { assertOnline, requireStorageAdapter, requireUid } from '../require-adapter';
 import { removeReceipts, removeReceiptObject, uploadReceipt } from '../storage';
@@ -97,7 +98,7 @@ export async function create(input: CreateExpenseInput): Promise<Expense> {
  */
 export async function update(
   id: string,
-  patch: Partial<Expense>,
+  patch: ExpensePatch,
   options: UpdateOptions = {},
 ): Promise<Expense | null> {
   assertOnline();

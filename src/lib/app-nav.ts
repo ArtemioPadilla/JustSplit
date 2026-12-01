@@ -17,6 +17,7 @@ export const APP_NAV = [
   { href: '/groups/list', label: 'Groups', section: 'groups' },
   { href: '/friends', label: 'Friends', section: 'friends' },
   { href: '/settlements', label: 'Settlements', section: 'settlements' },
+  { href: '/insights', label: 'Insights', section: 'insights' },
 ] as const;
 
 export type AppNavItem = (typeof APP_NAV)[number];

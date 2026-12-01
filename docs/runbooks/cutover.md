@@ -229,10 +229,8 @@ gh api repos/ArtemioPadilla/JustSplit/pulls \
   -f head=inceptor -f base=main -F draft=false -F body=@cutover-pr-body.md
 ```
 
-`cutover-pr-body.md` (written in the session scratchpad, not committed) follows the PR template: Summary
-("Plan B20. Replaces the Next tree on `main` with the Astro tree; merge with **Create a merge commit**; ADR 0009"),
-`Closes #<B20 issue>`, the tier-2 ethics items (1, 2, 6, 7, 8) answered from ADR 0009's Stakeholder Analysis, the
-preflight table from C0, and the line "Do not squash. Do not rebase. Do not delete `inceptor`."
+`cutover-pr-body.md` is the C4 block of [`cutover-pr-texts.md`](./cutover-pr-texts.md), copied to the session scratchpad
+(not committed) with its placeholders filled; the same file has the C8 follow-up PR.
 
 ### C5 — merge (owner)
 

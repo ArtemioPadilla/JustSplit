@@ -1,4 +1,4 @@
-import type { Expense } from '@/schemas/expense';
+import type { Expense, ExpensePatch } from '@/schemas/expense';
 
 /**
  * The editable fields of an expense, as the form produces them.
@@ -16,7 +16,9 @@ export type ExpenseEdit = Pick<
   | 'category'
   | 'notes'
   | 'memberIds'
->;
+> &
+  // Itemized overflow keys (F5b, ADR 0031): `null` clears a key, absent leaves it alone.
+  Pick<ExpensePatch, 'items' | 'itemExtras'>;
 
 /** Structural equality where an `undefined` property equals an absent one (a split's optional `percentage`). */
 function sameValue(a: unknown, b: unknown): boolean {

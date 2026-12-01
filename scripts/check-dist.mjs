@@ -46,6 +46,7 @@ const SECTIONS = [
   '/groups/list',
   '/friends',
   '/settlements',
+  '/insights',
 ];
 
 /** Page file -> the section link that must be `aria-current="page"` at build time (null: none). */
@@ -59,6 +60,7 @@ const APP_PAGES = {
   'dist/groups/new/index.html': '/groups/list',
   'dist/friends/index.html': '/friends',
   'dist/settlements/index.html': '/settlements',
+  'dist/insights/index.html': '/insights',
   // Profile lives in the account menu; the 404 shell serves the dynamic routes,
   // which a client-side inline script marks (the build cannot know the URL).
   'dist/profile/index.html': null,

@@ -52,7 +52,12 @@ function staticGraph(entryFiles) {
 // Every page whose islands compose the B8a chart widgets: /showcase
 // (ShowcaseDashboardCharts) and, since plan B8b, / (DashboardIsland). Both
 // must reach DashboardCharts.lazy.tsx only through the dynamic import().
-const CHART_PAGES = [join(DIST, 'showcase', 'index.html'), join(DIST, 'index.html')];
+const CHART_PAGES = [
+  join(DIST, 'showcase', 'index.html'),
+  join(DIST, 'index.html'),
+  // F9b: the insights page reaches Recharts only through InsightsBarChart.lazy (a dynamic import()).
+  join(DIST, 'insights', 'index.html'),
+];
 
 if (!existsSync(ASTRO_DIR)) {
   failures.push(`${ASTRO_DIR} is missing — run \`astro build\` first`);
@@ -102,14 +107,19 @@ if (!existsSync(ASTRO_DIR)) {
       'no dist/_astro/*.js chunk contains the Recharts marker at all — did DashboardCharts.lazy.tsx move or lose its ui/charts imports?',
     );
   } else {
-    const dynamicallyReferenced = rechartsChunks.some((chunk) =>
-      allChunks.some((other) => {
-        if (other === chunk) return false;
-        const src = readFileSync(join(ASTRO_DIR, other), 'utf8');
-        // Vite 8 (Rolldown) writes the specifier as a template literal; older output used a string.
-        return src.includes(`import("./${chunk}")`) || src.includes(`import(\`./${chunk}\`)`);
-      }),
-    );
+    // Every chunk some other chunk loads with a dynamic import(). Vite 8 (Rolldown) writes the specifier as a
+    // template literal; older output used a string. Recharts may sit in one of them or, once two lazy entries share
+    // it (DashboardCharts.lazy and, since F9b, InsightsBarChart.lazy), in a shared chunk those entries import
+    // statically: either way it is only reached through a dynamic import().
+    const dynamicTargets = new Set();
+    for (const other of allChunks) {
+      const src = readFileSync(join(ASTRO_DIR, other), 'utf8');
+      for (const m of src.matchAll(/import\((?:"|`)\.\/([A-Za-z0-9._-]+\.js)(?:"|`)\)/g)) {
+        if (m[1] !== other) dynamicTargets.add(m[1]);
+      }
+    }
+    const lazyGraph = staticGraph([...dynamicTargets]);
+    const dynamicallyReferenced = rechartsChunks.some((chunk) => lazyGraph.has(chunk));
     if (!dynamicallyReferenced) {
       failures.push(
         `Recharts chunk(s) (${rechartsChunks.join(', ')}) exist but no chunk reaches them via a dynamic import("./...") — the lazy boundary may be missing`,

@@ -97,6 +97,34 @@ export function helpCategories(): HelpCategory[] {
       ],
     },
     {
+      id: 'sharing',
+      name: 'Sharing a summary',
+      faqs: [
+        {
+          question: 'How do I share a summary or send a reminder?',
+          answer: `Open Settlements and use Share summary, or Remind next to a person who owes you. ${SITE.name} shows the message first and you can edit it. Then your own messaging app sends it, to whoever you pick there. If you owe someone, Share what I owe writes them a short note.`,
+        },
+        {
+          question: `Does ${SITE.name} send reminders for me?`,
+          answer: `No. Nothing is sent by ${SITE.name}. The message has no link and no tracking, so ${SITE.name} never learns whether you sent it or whether anyone read it.`,
+        },
+        {
+          question: 'What does "You reminded Beto on 26 Nov" mean?',
+          answer:
+            'It is a note kept only on this device, as a date, for 7 days after you share a reminder. It is not synced to your other devices and nobody else sees it. It never stops you from reminding again. Signing out or resetting local data removes it.',
+        },
+        {
+          question: 'Who can read what I share?',
+          answer:
+            'Anyone you send a summary to can read the names and amounts in it. Check the preview before you send, and edit anything you would rather leave out.',
+        },
+        {
+          question: 'Can I print or save a summary as a PDF?',
+          answer: 'Yes. Use Print / Save as PDF in the share dialog; only the summary is printed.',
+        },
+      ],
+    },
+    {
       id: 'account',
       name: 'Account & Privacy',
       faqs: [

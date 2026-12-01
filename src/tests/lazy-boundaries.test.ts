@@ -61,6 +61,11 @@ const LAZY: { file: string; module: string; why: string }[] = [
     why: 'the same dialog stack, on /settlements, opened only when someone records a payment',
   },
   {
+    file: 'components/features/settlements/ShareSummaryDialog.tsx',
+    module: './ShareSummaryDialogImpl',
+    why: 'the same dialog stack plus the share/print logic, on /settlements, event detail and friend detail: opened only when someone shares a summary',
+  },
+  {
     file: 'components/features/settings/ResetLocalDataButton.tsx',
     module: './ResetLocalDataButtonImpl',
     why: 'the same dialog stack, on /profile, for a reset most visits never use',
@@ -74,6 +79,11 @@ const LAZY: { file: string; module: string; why: string }[] = [
     file: 'components/features/events/EventTimeline.tsx',
     module: './EventTimelineMarkerImpl',
     why: 'the hover-card stack (Base UI preview card, floating-ui) is ~23 kB gz on /events/list; the marker is a plain button until it is hovered, focused or touched',
+  },
+  {
+    file: 'components/features/expenses/ExpenseForm.tsx',
+    module: './ItemizedSplitEditor',
+    why: 'the By item editor (rows, extras, receipt strip, the itemize maths) is only for the split method most expenses do not use; /expenses/new keeps its budget (F5b)',
   },
   {
     file: 'components/ui/data-table-columns-menu.tsx',
@@ -102,7 +112,14 @@ const NEVER_STATIC: { file: string; module: string }[] = [
     file: 'components/features/settings/ResetLocalDataButton.tsx',
     module: '@/components/ui/dialog',
   },
+  {
+    file: 'components/features/settlements/ShareSummaryDialog.tsx',
+    module: '@/components/ui/dialog',
+  },
   { file: 'components/features/events/EventTimeline.tsx', module: '@/components/ui/hover-card' },
+  // F5b: no back door for the item editor or the itemize maths into /expenses/new.
+  { file: 'components/features/expenses/ExpenseForm.tsx', module: './ItemizedSplitEditor' },
+  { file: 'components/features/expenses/ExpenseForm.tsx', module: '@/domain/itemize' },
 ];
 describe.each(NEVER_STATIC)('$file (no back door)', ({ file, module }) => {
   it(`does not import ${module} statically`, () => {

@@ -74,6 +74,7 @@ describe('performance-budgets.json', () => {
       '/friends/': 'app',
       '/friends/add/': 'app',
       '/settlements/': 'app',
+      '/insights/': 'app',
       '/profile/': 'app',
       '/404': 'app',
       '/showcase/': 'showcase',

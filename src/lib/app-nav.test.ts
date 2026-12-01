@@ -9,7 +9,7 @@ import { APP_NAV, activeNavItem, sectionOfPath } from './app-nav';
  * first-segment rule via each link's `data-section`.
  */
 describe('APP_NAV', () => {
-  it('lists Dashboard, Expenses, Events, Groups, Friends, Settlements, in that order', () => {
+  it('lists Dashboard, Expenses, Events, Groups, Friends, Settlements, Insights, in that order', () => {
     expect(APP_NAV.map((i) => [i.label, i.href])).toEqual([
       ['Dashboard', '/'],
       ['Expenses', '/expenses/list'],
@@ -17,6 +17,7 @@ describe('APP_NAV', () => {
       ['Groups', '/groups/list'],
       ['Friends', '/friends'],
       ['Settlements', '/settlements'],
+      ['Insights', '/insights'],
     ]);
   });
 

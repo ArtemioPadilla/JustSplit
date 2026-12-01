@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Expense } from '@/schemas/expense';
+import type { ExpensePatch } from '@/schemas/expense';
 import * as expensesRepo from '../repos/expenses';
 
 export interface UpdateExpenseVars {
   id: string;
   /** A partial patch (spec D9 overflow-merge contract, `repos.expenses.update`'s own doc comment). */
-  patch: Partial<Expense>;
+  patch: ExpensePatch;
   /** The `updatedAt` the caller loaded; a newer row is refused with `ExpenseConflictError` (plan B21f). */
   expectedUpdatedAt?: string;
 }

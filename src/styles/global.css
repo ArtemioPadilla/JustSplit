@@ -502,3 +502,73 @@
     outline-offset: 2px;
   }
 }
+
+/* Share summary (F1b, spec 2026-11-29 §3.4, §9 item 6). `ShareSummaryDialogImpl` renders the
+   summary as headings and tables inside the dialog and sets `data-printing-summary` on <html>
+   for the duration of `window.print()`. On screen it never shows (so a screen reader never
+   meets it twice); in print it is the ONLY thing on the page: no header, nav or FAB, light
+   theme, black on white. Unlayered on purpose: it must beat the layered theme and utilities. */
+[data-print-summary] {
+  display: none;
+}
+@media print {
+  html[data-printing-summary] {
+    color-scheme: light;
+    background: #fff;
+  }
+  html[data-printing-summary] body {
+    position: static !important;
+    overflow: visible !important;
+    height: auto !important;
+    width: auto !important;
+    background: #fff !important;
+  }
+  /* Everything on the page except the dialog portal... */
+  html[data-printing-summary] body > :not(:has([data-print-summary])) {
+    display: none !important;
+  }
+  /* ...and inside the portal, everything except the summary itself (backdrop, controls). */
+  html[data-printing-summary] body > :has([data-print-summary]) > :not(:has([data-print-summary])),
+  html[data-printing-summary]
+    [role='dialog']:has([data-print-summary])
+    > :not([data-print-summary]) {
+    display: none !important;
+  }
+  html[data-printing-summary] [role='dialog']:has([data-print-summary]) {
+    position: static !important;
+    transform: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+  html[data-printing-summary] [data-print-summary] {
+    display: block;
+    color: #000;
+    background: #fff;
+    font:
+      11pt/1.4 system-ui,
+      sans-serif;
+  }
+  html[data-printing-summary] [data-print-summary] h1 {
+    font-size: 18pt;
+    margin: 0 0 4pt;
+  }
+  html[data-printing-summary] [data-print-summary] h2 {
+    font-size: 13pt;
+    margin: 14pt 0 4pt;
+  }
+  html[data-printing-summary] [data-print-summary] table {
+    width: 100%;
+    border-collapse: collapse;
+    break-inside: avoid;
+  }
+  html[data-printing-summary] [data-print-summary] th,
+  html[data-printing-summary] [data-print-summary] td {
+    border: 1px solid #000;
+    padding: 3pt 6pt;
+    text-align: left;
+  }
+}
