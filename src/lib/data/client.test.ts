@@ -198,7 +198,9 @@ describe('resendSignupEmail() (plan B21q)', () => {
     });
     const failure = Object.assign(new Error('rate'), { status: 429 });
     resend.mockResolvedValue({ data: {}, error: failure });
-    expect(await resendSignupEmail('ada@example.com', callback, client)).toEqual({ error: failure });
+    expect(await resendSignupEmail('ada@example.com', callback, client)).toEqual({
+      error: failure,
+    });
     expect((await resendSignupEmail('a@b.co', callback, null)).error).toBeInstanceOf(
       SupabaseDisabledError,
     );

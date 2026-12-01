@@ -161,6 +161,26 @@ export async function signUpWithEmailRedirect(
 }
 
 /**
+ * Sends the sign-up confirmation email again (plan B21q), to the same
+ * `emailRedirectTo` as the first one. For someone whose email did not arrive;
+ * Supabase rate-limits it (`over_email_send_rate_limit`) and answers the same
+ * for an unknown address, so nothing is enumerated. Never throws.
+ */
+export async function resendSignupEmail(
+  email: string,
+  emailRedirectTo: string,
+  client: SupabaseClient | null = supabase,
+): Promise<{ error: Error | null }> {
+  if (!client) return { error: new SupabaseDisabledError() };
+  const { error } = await client.auth.resend({
+    type: 'signup',
+    email,
+    options: { emailRedirectTo },
+  });
+  return { error };
+}
+
+/**
  * `/auth/reset-password.astro` needs to tell apart "the visitor just landed
  * from the recovery email link" from an ordinary sign-in, to switch from the
  * request form to the update-password form. `AuthAdapter.onAuthStateChanged`

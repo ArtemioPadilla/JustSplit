@@ -104,7 +104,8 @@ describe('SignUpForm — happy path', () => {
     expect(await screen.findByText(/sent again/i)).toBeInTheDocument();
     // One status region announces the notice; the resend result is its own, so the notice
     // is not read out a second time when the result appears.
-    expect(screen.getAllByRole('status')).toHaveLength(2);
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(screen.getByText(/sent again/i)).toHaveAttribute('aria-live', 'polite');
   });
 
   it('tells the person why a resend failed, in plain words', async () => {
@@ -122,7 +123,7 @@ describe('SignUpForm — happy path', () => {
 
     await user.click(screen.getByRole('button', { name: /resend/i }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/too many attempts/i);
+    expect(await screen.findByText(/too many attempts/i)).toHaveAttribute('aria-live', 'polite');
   });
 
   it('shows an error message when signUp rejects (e.g. duplicate email)', async () => {

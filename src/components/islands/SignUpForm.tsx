@@ -26,7 +26,7 @@ import { PasswordInput } from '@/components/ui/password-input';
 import { RegisterSchema, type RegisterValues } from '@/schemas/register';
 import { signUpErrorMessage, withAuthTimeout } from '@/lib/auth-errors';
 import { safeNext, withBase } from '@/lib/href';
-import { signUp } from '@/stores/auth';
+import { resendConfirmation, signUp } from '@/stores/auth';
 import ErrorBoundary from './ErrorBoundary';
 
 type Status = 'idle' | 'submitting' | 'success' | 'confirm' | 'error';
@@ -55,6 +55,8 @@ function SignUpFormInner({ heading = 'Create your account', signInHref }: SignUp
   const [status, setStatus] = useState<Status>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState('');
+  const [resend, setResend] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [resendError, setResendError] = useState<string | null>(null);
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(RegisterSchema),
@@ -86,16 +88,45 @@ function SignUpFormInner({ heading = 'Create your account', signInHref }: SignUp
     }
   }
 
+  async function handleResend() {
+    setResend('sending');
+    setResendError(null);
+    try {
+      await withAuthTimeout(resendConfirmation(sentTo));
+      setResend('sent');
+    } catch (error) {
+      setResend('error');
+      setResendError(signUpErrorMessage(error));
+    }
+  }
+
   if (status === 'confirm') {
     return (
-      <div
-        role="status"
-        className="space-y-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-foreground"
-      >
-        <p className="font-medium">Check your email</p>
+      <div className="space-y-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-foreground">
+        {/* The notice is the one status region; the resend result has its own live region below,
+            so a resend never makes the notice (and the address in it) be read out again. */}
+        <div role="status" className="space-y-2">
+          <p className="font-medium">Check your email</p>
+          <p>
+            We sent a confirmation link to <strong>{sentTo}</strong>. Open it to finish creating
+            your account. It can take a minute to arrive; check your spam folder too.
+          </p>
+        </div>
         <p>
-          We sent a confirmation link to <strong>{sentTo}</strong>. Open it to finish creating your
-          account. It can take a minute to arrive; check your spam folder too.
+          Nothing yet?{' '}
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={resend === 'sending'}
+            className="font-medium underline underline-offset-4 hover:text-primary disabled:opacity-60"
+          >
+            Resend the email
+          </button>
+        </p>
+        <p aria-live="polite" className={resend === 'error' ? 'text-destructive' : undefined}>
+          {resend === 'sending' && 'Sending…'}
+          {resend === 'sent' && `Sent again to ${sentTo}.`}
+          {resend === 'error' && resendError}
         </p>
         <p>
           Already confirmed?{' '}

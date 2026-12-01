@@ -5,6 +5,7 @@ import { authAdapter, profileStore } from '@/lib/data/adapter';
 import {
   SupabaseDisabledError,
   signInWithOAuthRedirect,
+  resendSignupEmail,
   signUpWithEmailRedirect,
   waitForSession,
 } from '@/lib/data/client';
@@ -66,15 +67,29 @@ export async function signUp(
   password: string,
   displayName: string,
 ): Promise<{ needsConfirmation: boolean }> {
-  const redirectTo = new URL(withBase('/auth/callback/'), location.origin).href;
   const { needsConfirmation, error } = await signUpWithEmailRedirect(
     email,
     password,
     displayName,
-    redirectTo,
+    confirmationRedirect(),
   );
   if (error) throw error;
   return { needsConfirmation };
+}
+
+function confirmationRedirect(): string {
+  return new URL(withBase('/auth/callback/'), location.origin).href;
+}
+
+/**
+ * Sends the sign-up confirmation email again (plan B21q), for a person whose
+ * first one did not arrive. Like `signUp` it is auth plumbing, not a write to
+ * the person's data, so it is not offline-blocked; offline it fails with the
+ * "You're offline" sentence from `auth-errors`.
+ */
+export async function resendConfirmation(email: string): Promise<void> {
+  const { error } = await resendSignupEmail(email, confirmationRedirect());
+  if (error) throw error;
 }
 
 /**
