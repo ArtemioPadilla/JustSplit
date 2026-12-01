@@ -18,6 +18,7 @@ import { parseCalendarDate } from '@/domain/dates';
 import { BALANCE_TOLERANCE } from '@/domain/ledger';
 import type { PairwiseSuggestion } from '@/domain/settlements';
 import { buildOwedNote, buildReminder, buildScopeSummary } from '@/domain/shareText';
+import { createDisposer, type Disposer } from '@/lib/disposer';
 import { markReminded, readRemindedOn } from '@/lib/reminder-cooldown';
 import { staticSubscribe, useClientPreference } from '@/lib/use-client-preference';
 import { useCanWrite } from '@/lib/use-can-write';
@@ -171,12 +172,30 @@ export function ShareSummaryDialogImpl(props: ShareSummaryDialogProps & { defaul
     afterShared();
   }
 
+  // Torn down on unmount: an `afterprint` that never fires (dialog closed, route left) must not leave
+  // a listener on `window` that later clears an attribute some other print owns.
+  const printDisposer = React.useRef<Disposer | null>(null);
+  React.useEffect(() => {
+    return () => {
+      printDisposer.current?.dispose();
+      printDisposer.current = null;
+      document.documentElement.removeAttribute('data-printing-summary');
+    };
+  }, []);
+
   function printSummary() {
     const root = document.documentElement;
     // The print stylesheet shows only `[data-print-summary]` while this attribute is set.
     root.setAttribute('data-printing-summary', '');
-    const clear = () => root.removeAttribute('data-printing-summary');
-    window.addEventListener('afterprint', clear, { once: true });
+    printDisposer.current?.dispose();
+    const d = createDisposer();
+    printDisposer.current = d;
+    const clear = () => {
+      root.removeAttribute('data-printing-summary');
+      d.dispose();
+      if (printDisposer.current === d) printDisposer.current = null;
+    };
+    d.on(window, 'afterprint', clear, { once: true });
     try {
       window.print();
     } finally {

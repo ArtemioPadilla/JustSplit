@@ -311,6 +311,31 @@ describe('ShareSummaryDialog — print view', () => {
   });
 });
 
+describe('ShareSummaryDialog — print listener lifecycle', () => {
+  it('leaves no afterprint listener behind when it unmounts before the event fires', async () => {
+    const added: EventListenerOrEventListenerObject[] = [];
+    const removed: EventListenerOrEventListenerObject[] = [];
+    const add = vi.spyOn(window, 'addEventListener').mockImplementation((type, listener) => {
+      if (type === 'afterprint') added.push(listener as EventListenerOrEventListenerObject);
+    });
+    const remove = vi.spyOn(window, 'removeEventListener').mockImplementation((type, listener) => {
+      if (type === 'afterprint') removed.push(listener as EventListenerOrEventListenerObject);
+    });
+    try {
+      const view = render(<ShareSummaryDialog {...SCOPE_PROPS} />);
+      const { user, dialog } = await open('Share summary');
+      await user.click(within(dialog).getByRole('button', { name: 'Print / Save as PDF' }));
+      expect(added.length).toBe(1);
+      view.unmount();
+      for (const listener of added) expect(removed).toContain(listener);
+      expect(document.documentElement).not.toHaveAttribute('data-printing-summary');
+    } finally {
+      add.mockRestore();
+      remove.mockRestore();
+    }
+  });
+});
+
 describe('ShareSummaryDialog — a real dialog', () => {
   it('moves focus into the dialog and returns it to the trigger on Cancel', async () => {
     render(<ShareSummaryDialog {...SCOPE_PROPS} />);

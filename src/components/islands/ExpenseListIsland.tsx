@@ -32,6 +32,7 @@ import AuthGate from './AuthGate';
 import AuthIsland from './AuthIsland';
 import ErrorBoundary from './ErrorBoundary';
 import { PageContainer } from '@/components/ui/page-container';
+import { amountText } from '@/domain/currency';
 
 /** Plan B10: linked from the list's header row, present in every content state (empty, loaded, filtered). */
 function AddExpenseLink() {
@@ -288,11 +289,11 @@ function buildColumns({
         return (
           <div className="flex flex-col">
             <span>
-              {displayCurrency} {converted.toFixed(2)}
+              {displayCurrency} {amountText(converted, displayCurrency)}
             </span>
             {expense.currency !== displayCurrency && (
               <span className="text-xs text-muted-foreground">
-                (Originally: {expense.amount.toFixed(2)} {expense.currency})
+                (Originally: {amountText(expense.amount, expense.currency)} {expense.currency})
               </span>
             )}
           </div>

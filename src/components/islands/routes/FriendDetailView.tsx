@@ -37,6 +37,7 @@ import { $user } from '@/stores/auth';
 import AuthGate from '../AuthGate';
 import AuthIsland from '../AuthIsland';
 import NotFoundView from './NotFoundView';
+import { amountText } from '@/domain/currency';
 
 /**
  * `/friends/<id>`'s route view (plan B13, ADR 0006), loaded through
@@ -228,8 +229,8 @@ function FriendDetailLoaded({
         ) : balance ? (
           <p className="text-lg font-medium text-foreground">
             {balance.balance > 0
-              ? `${name} owes you ${displayCurrency} ${balance.balance.toFixed(2)}`
-              : `You owe ${name} ${displayCurrency} ${Math.abs(balance.balance).toFixed(2)}`}
+              ? `${name} owes you ${displayCurrency} ${amountText(balance.balance, displayCurrency)}`
+              : `You owe ${name} ${displayCurrency} ${amountText(Math.abs(balance.balance), displayCurrency)}`}
           </p>
         ) : (
           <p className="text-lg font-medium text-foreground">
@@ -297,7 +298,7 @@ function FriendDetailLoaded({
                 </div>
                 <span>
                   {ready ? (
-                    `${displayCurrency} ${convert(expense.amount, expense.currency).toFixed(2)}`
+                    `${displayCurrency} ${amountText(convert(expense.amount, expense.currency), displayCurrency)}`
                   ) : (
                     <Skeleton className="h-4 w-16" />
                   )}

@@ -3,6 +3,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { formatCurrency } from '@/domain/formatters';
 import { withBase } from '@/lib/href';
 import type { Expense } from '@/schemas/expense';
+import { amountText } from '@/domain/currency';
 
 export interface RecentExpensesProps {
   /** Already trimmed to the 5 most recent by date (caller's job — `DashboardIsland`). */
@@ -56,7 +57,7 @@ export function RecentExpenses({ expenses, names, convert, currency }: RecentExp
                     </p>
                     {showOriginal && (
                       <p className="text-xs text-muted-foreground">
-                        {expense.amount.toFixed(2)} {expense.currency}
+                        {amountText(expense.amount, expense.currency)} {expense.currency}
                       </p>
                     )}
                   </div>

@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import type { Event } from '@/schemas/event';
 import type { Expense } from '@/schemas/expense';
 import type { Settlement } from '@/schemas/settlement';
+import { amountText } from '@/domain/currency';
 
 export interface EventCardProps {
   event: Event;
@@ -64,7 +65,7 @@ export function EventCard({
     [expenses, settlements, convert],
   );
   const progressPercent = settlementProgressPercent(stats);
-  const money = (amount: number) => `${displayCurrency} ${amount.toFixed(2)}`;
+  const money = (amount: number) => `${displayCurrency} ${amountText(amount, displayCurrency)}`;
   const participantCount = event.memberIds.length;
 
   const timelineExpenses = React.useMemo(

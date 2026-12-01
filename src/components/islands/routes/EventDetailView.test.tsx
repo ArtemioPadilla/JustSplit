@@ -441,6 +441,33 @@ describe('EventDetailView — ported from EventDetail.test.tsx', () => {
   );
 });
 
+describe('EventDetailView — zero-decimal display currency', () => {
+  it('prints JPY figures without decimals', () => {
+    loaded({
+      event: makeEvent({ preferredCurrency: 'JPY' }),
+      expenses: [
+        makeExpense({
+          id: 'j1',
+          description: 'Ramen',
+          amount: 3000,
+          currency: 'JPY',
+          paidBy: 'u1',
+          date: '2025-01-02',
+          splits: [
+            { userId: 'u1', amount: 1500 },
+            { userId: 'u2', amount: 1500 },
+          ],
+          memberIds: ['u1', 'u2'],
+        }),
+      ],
+    });
+    render(<EventDetailView id="e1" />);
+    expect(screen.getAllByText(/JPY 3000/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/JPY 3000\.00/)).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/JPY \d+\.\d\d/);
+  });
+});
+
 describe("EventDetailView — figures cover ALL of the event's expenses (ADR 0013)", () => {
   it('counts, totals and sums what is still owed over every expense, including one that does not name the viewer', () => {
     render(<EventDetailView id="e1" />);

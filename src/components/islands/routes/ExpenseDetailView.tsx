@@ -32,6 +32,7 @@ import { notifyError } from '@/stores/notifications';
 import AuthGate from '../AuthGate';
 import AuthIsland from '../AuthIsland';
 import NotFoundView from './NotFoundView';
+import { amountText } from '@/domain/currency';
 
 const SPLIT_TYPE_LABELS: Record<SplitType, string> = {
   equal: 'Split equally',
@@ -227,7 +228,8 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
         <p className="text-3xl font-semibold text-foreground">
           {ready ? (
             <>
-              {displayCurrency} {convert(expense.amount, expense.currency).toFixed(2)}
+              {displayCurrency}{' '}
+              {amountText(convert(expense.amount, expense.currency), displayCurrency)}
             </>
           ) : (
             <Skeleton className="h-9 w-32" />
@@ -235,7 +237,7 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
         </p>
         {ready && expense.currency !== displayCurrency && (
           <p className="text-sm text-muted-foreground">
-            (Originally: {expense.amount.toFixed(2)} {expense.currency})
+            (Originally: {amountText(expense.amount, expense.currency)} {expense.currency})
           </p>
         )}
       </div>
@@ -286,7 +288,7 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
               <li key={split.userId} className="flex justify-between text-sm">
                 <span>{names[split.userId] ?? 'Unknown'}</span>
                 <span className="text-muted-foreground">
-                  {expense.currency} {split.amount.toFixed(2)}
+                  {expense.currency} {amountText(split.amount, expense.currency)}
                 </span>
               </li>
             ))}

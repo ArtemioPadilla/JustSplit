@@ -34,6 +34,7 @@ import { $user } from '@/stores/auth';
 import AuthGate from '../AuthGate';
 import AuthIsland from '../AuthIsland';
 import NotFoundView from './NotFoundView';
+import { amountText } from '@/domain/currency';
 
 function namesFrom(
   rows: { id: string; name: string | null }[] | undefined,
@@ -223,7 +224,7 @@ function GroupDetailLoaded({ group }: { group: ExpenseGroup }) {
           <p className="text-3xl font-semibold text-foreground">
             {ready ? (
               <>
-                {displayCurrency} {(total ?? 0).toFixed(2)}
+                {displayCurrency} {amountText(total ?? 0, displayCurrency)}
               </>
             ) : (
               <Skeleton className="h-9 w-32" />
@@ -233,7 +234,7 @@ function GroupDetailLoaded({ group }: { group: ExpenseGroup }) {
             <ShareStat
               value={
                 ready ? (
-                  `${displayCurrency} ${share.total.toFixed(2)}`
+                  `${displayCurrency} ${amountText(share.total, displayCurrency)}`
                 ) : (
                   <Skeleton className="h-8 w-28" />
                 )
@@ -296,14 +297,15 @@ function GroupDetailLoaded({ group }: { group: ExpenseGroup }) {
                 <div className="flex flex-col items-end">
                   <span>
                     {ready ? (
-                      `${displayCurrency} ${convert(expense.amount, expense.currency).toFixed(2)}`
+                      `${displayCurrency} ${amountText(convert(expense.amount, expense.currency), displayCurrency)}`
                     ) : (
                       <Skeleton className="h-4 w-16" />
                     )}
                   </span>
                   {ready && expense.currency !== displayCurrency && (
                     <span className="text-xs text-muted-foreground">
-                      (Originally: {expense.amount.toFixed(2)} {expense.currency})
+                      (Originally: {amountText(expense.amount, expense.currency)} {expense.currency}
+                      )
                     </span>
                   )}
                 </div>
