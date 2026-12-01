@@ -515,4 +515,29 @@ describe('GroupDetailView — "Your share" stat (F9b)', () => {
     expect(term.parentElement).toHaveTextContent('USD 25.00');
     expect(screen.getByText('USD 160.00')).toBeInTheDocument();
   });
+
+  it('prints a zero-decimal display currency (JPY) without decimals, in the total and the share', () => {
+    useGroup.mockReturnValue({
+      data: makeGroup({ currency: 'JPY' }),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    useGroupExpenses.mockReturnValue({
+      data: [
+        {
+          ...row('a', 1000, [
+            { userId: 'u1', amount: 400 },
+            { userId: 'u2', amount: 600 },
+          ]),
+          currency: 'JPY',
+        },
+      ],
+    });
+    render(<GroupDetailView id="g1" />);
+    expect(screen.getByText('Your share').parentElement).toHaveTextContent('JPY 400');
+    expect(screen.getByText('Your share').parentElement).not.toHaveTextContent('400.00');
+    expect(screen.getAllByText('JPY 1000').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/JPY 1000\.00/)).not.toBeInTheDocument();
+  });
 });

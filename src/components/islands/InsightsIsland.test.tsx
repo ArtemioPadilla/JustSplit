@@ -416,6 +416,28 @@ describe('InsightsIsland: conversion honesty', () => {
     expect(screen.getByText(/Total spent in these groups: \$250\.00/)).toBeInTheDocument();
   });
 
+  it("lists a zero-decimal currency's amount without decimals (JPY 5000, never JPY 5000.00)", async () => {
+    useExpenses.mockReturnValue(
+      query([
+        ...EXPENSES,
+        expense({ id: 'e9', description: 'Ramen', amount: 5000, currency: 'JPY' }),
+      ]),
+    );
+    useDisplayConversion.mockReturnValue({
+      convert,
+      ready: true,
+      approximate: false,
+      unavailable: ['EUR', 'JPY'],
+      rates: {},
+      refresh: vi.fn(),
+    });
+    render(<InsightsIsland />);
+    await screen.findByText(/my share:/i);
+    const note = screen.getByText(/without an exchange rate/i).closest('div')!;
+    expect(within(note).getByText(/Ramen \(JPY 5000\)/)).toBeInTheDocument();
+    expect(within(note).getByText(/EUR 80\.00/)).toBeInTheDocument();
+  });
+
   it('shows no missing-rate note when every expense converts', async () => {
     useDisplayConversion.mockReturnValue({
       convert,
