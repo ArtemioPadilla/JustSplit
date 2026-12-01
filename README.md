@@ -42,9 +42,10 @@ To get a deepdive on features and our roadmap check the [JustSplit Consolidated 
 
 JustSplit is built with **Issue-Driven Development** on the [Inceptor](https://github.com/ArtemioPadilla/inceptor)
 scaffold: every change is a GitHub issue → Claude triages → a PR through the
-prometeo → forja → centinela loop → merge → deploy. The repo is currently
-migrating from Next.js + Firebase to Astro + the CyberEco data layer (Supabase);
-see [`CLAUDE.md`](./CLAUDE.md) for the two trees and the rules, [`SETUP.md`](./SETUP.md)
+prometeo → forja → centinela loop → merge → deploy. The app is Astro +
+React islands over the CyberEco data layer (Supabase), served at
+`https://split.cybere.co` from the B20 cutover on (the old Next.js + Firebase
+tree is the `next-final` tag); see [`CLAUDE.md`](./CLAUDE.md) for the stack and the rules, [`SETUP.md`](./SETUP.md)
 for a working checkout, and [`docs/INDEX.md`](./docs/INDEX.md) for everything else.
 
 ```bash

@@ -22,4 +22,4 @@ the source for _what_ the product does) or historical.
 - `known-bugs.md` — emptied into issues [#8](https://github.com/ArtemioPadilla/JustSplit/issues/8), [#9](https://github.com/ArtemioPadilla/JustSplit/issues/9), [#10](https://github.com/ArtemioPadilla/JustSplit/issues/10), [#11](https://github.com/ArtemioPadilla/JustSplit/issues/11); each names the plan issue that fixes it.
 - `refactor-plan.md`, `development/assesment-202505.md` — **superseded** by the spec and plan (banner at the top of each).
 - `planning/*`, `Short-Term Goals (Next 1-2 Weeks).md` — pre-migration planning; `ROADMAP.md` at the repo root is current.
-- `development/firebase-deployment.md` — describes the retiring stack (spec D1); kept until B20 for the rollback window.
+- `development/firebase-deployment.md` — deleted in the B20 cleanup (Firebase is deleted with no rollback window, ADR 0009).
