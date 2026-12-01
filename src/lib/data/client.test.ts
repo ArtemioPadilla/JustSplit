@@ -5,8 +5,10 @@ import {
   SupabaseDisabledError,
   onPasswordRecovery,
   requireSupabase,
+  resendSignupEmail,
   rpc,
   signInWithOAuthRedirect,
+  signUpWithEmailRedirect,
   supabase,
   supabaseEnabled,
 } from './client';
@@ -128,6 +130,80 @@ describe('signInWithOAuthRedirect() (plan B4)', () => {
       client,
     );
     expect(result.error).toBe(error);
+  });
+});
+
+function fakeSignUpClient(result: { data: unknown; error: unknown }) {
+  const signUp = vi.fn().mockResolvedValue(result);
+  return { client: { auth: { signUp } } as unknown as SupabaseClient, signUp };
+}
+
+describe('signUpWithEmailRedirect() (plan B21q, email confirmation)', () => {
+  const callback = 'https://split.cybere.co/auth/callback/';
+
+  it('sends the display name and the callback as emailRedirectTo; a session means no confirmation', async () => {
+    const { client, signUp } = fakeSignUpClient({
+      data: { user: { id: 'u1' }, session: { access_token: 't' } },
+      error: null,
+    });
+    const result = await signUpWithEmailRedirect(
+      'ada@example.com',
+      'pw12345678',
+      'Ada',
+      callback,
+      client,
+    );
+    expect(signUp).toHaveBeenCalledWith({
+      email: 'ada@example.com',
+      password: 'pw12345678',
+      options: { data: { display_name: 'Ada' }, emailRedirectTo: callback },
+    });
+    expect(result).toEqual({ needsConfirmation: false, error: null });
+  });
+
+  it('reports that the email must be confirmed when Supabase returns no session', async () => {
+    const { client } = fakeSignUpClient({
+      data: { user: { id: 'u1' }, session: null },
+      error: null,
+    });
+    expect(await signUpWithEmailRedirect('a@b.co', 'pw12345678', 'A', callback, client)).toEqual({
+      needsConfirmation: true,
+      error: null,
+    });
+  });
+
+  it('returns the SDK error instead of throwing, and the disabled error without a client', async () => {
+    const failure = Object.assign(new Error('weak'), { status: 422 });
+    const { client } = fakeSignUpClient({ data: { user: null, session: null }, error: failure });
+    expect(await signUpWithEmailRedirect('a@b.co', 'x', 'A', callback, client)).toEqual({
+      needsConfirmation: false,
+      error: failure,
+    });
+    const disabled = await signUpWithEmailRedirect('a@b.co', 'x', 'A', callback, null);
+    expect(disabled.error).toBeInstanceOf(SupabaseDisabledError);
+  });
+});
+
+describe('resendSignupEmail() (plan B21q)', () => {
+  const callback = 'https://split.cybere.co/auth/callback/';
+
+  it('asks Supabase to resend the signup email with the same redirect, and never throws', async () => {
+    const resend = vi.fn().mockResolvedValue({ data: {}, error: null });
+    const client = { auth: { resend } } as unknown as SupabaseClient;
+    expect(await resendSignupEmail('ada@example.com', callback, client)).toEqual({ error: null });
+    expect(resend).toHaveBeenCalledWith({
+      type: 'signup',
+      email: 'ada@example.com',
+      options: { emailRedirectTo: callback },
+    });
+    const failure = Object.assign(new Error('rate'), { status: 429 });
+    resend.mockResolvedValue({ data: {}, error: failure });
+    expect(await resendSignupEmail('ada@example.com', callback, client)).toEqual({
+      error: failure,
+    });
+    expect((await resendSignupEmail('a@b.co', callback, null)).error).toBeInstanceOf(
+      SupabaseDisabledError,
+    );
   });
 });
 

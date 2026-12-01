@@ -5,8 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-const { signUp } = vi.hoisted(() => ({ signUp: vi.fn() }));
-vi.mock('@/stores/auth', () => ({ signUp }));
+const { signUp, resendConfirmation } = vi.hoisted(() => ({
+  signUp: vi.fn(),
+  resendConfirmation: vi.fn(),
+}));
+vi.mock('@/stores/auth', () => ({ signUp, resendConfirmation }));
 
 import SignUpForm from './SignUpForm';
 
@@ -51,7 +54,7 @@ describe('SignUpForm — happy path', () => {
   });
 
   it('submits a valid signup, calls signUp and redirects to /', async () => {
-    signUp.mockResolvedValue(undefined);
+    signUp.mockResolvedValue({ needsConfirmation: false });
     const user = userEvent.setup();
     render(<SignUpForm />);
 
@@ -64,6 +67,63 @@ describe('SignUpForm — happy path', () => {
       expect(signUp).toHaveBeenCalledWith('ada@example.com', 'longenoughpw', 'Ada'),
     );
     await waitFor(() => expect(window.location.assign).toHaveBeenCalledWith('/'));
+  });
+
+  it('asks the person to confirm their email and does not navigate when no session is returned (plan B21q)', async () => {
+    signUp.mockResolvedValue({ needsConfirmation: true });
+    const user = userEvent.setup();
+    render(<SignUpForm />);
+
+    await user.type(screen.getByLabelText(/name/i), 'Ada');
+    await user.type(screen.getByLabelText(/email/i), 'ada@example.com');
+    await user.type(screen.getByLabelText(/^password$/i), 'longenoughpw');
+    await user.click(screen.getByRole('button', { name: /sign up/i }));
+
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent(/check your email/i);
+    expect(status).toHaveTextContent('ada@example.com');
+    expect(status).not.toHaveTextContent(/redirecting/i);
+    expect(screen.getByRole('link', { name: /sign in/i })).toBeInTheDocument();
+    expect(window.location.assign).not.toHaveBeenCalled();
+  });
+
+  it('lets the person resend the confirmation email and says so once, politely (plan B21q)', async () => {
+    signUp.mockResolvedValue({ needsConfirmation: true });
+    resendConfirmation.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    render(<SignUpForm />);
+    await user.type(screen.getByLabelText(/name/i), 'Ada');
+    await user.type(screen.getByLabelText(/email/i), 'ada@example.com');
+    await user.type(screen.getByLabelText(/^password$/i), 'longenoughpw');
+    await user.click(screen.getByRole('button', { name: /sign up/i }));
+    await screen.findByText(/check your email/i);
+
+    await user.click(screen.getByRole('button', { name: /resend/i }));
+
+    expect(resendConfirmation).toHaveBeenCalledWith('ada@example.com');
+    expect(await screen.findByText(/sent again/i)).toBeInTheDocument();
+    // One status region announces the notice; the resend result is its own, so the notice
+    // is not read out a second time when the result appears.
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(screen.getByText(/sent again/i)).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('tells the person why a resend failed, in plain words', async () => {
+    signUp.mockResolvedValue({ needsConfirmation: true });
+    resendConfirmation.mockRejectedValue(
+      Object.assign(new Error('rate'), { status: 429, code: 'over_email_send_rate_limit' }),
+    );
+    const user = userEvent.setup();
+    render(<SignUpForm />);
+    await user.type(screen.getByLabelText(/name/i), 'Ada');
+    await user.type(screen.getByLabelText(/email/i), 'ada@example.com');
+    await user.type(screen.getByLabelText(/^password$/i), 'longenoughpw');
+    await user.click(screen.getByRole('button', { name: /sign up/i }));
+    await screen.findByText(/check your email/i);
+
+    await user.click(screen.getByRole('button', { name: /resend/i }));
+
+    expect(await screen.findByText(/too many attempts/i)).toHaveAttribute('aria-live', 'polite');
   });
 
   it('shows an error message when signUp rejects (e.g. duplicate email)', async () => {

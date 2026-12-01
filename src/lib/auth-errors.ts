@@ -8,7 +8,7 @@ import { isOffline } from '@/lib/offline-write';
  * `code`) without importing the SDK, which only `src/lib/data/` may do.
  */
 export type AuthFailureKind =
-  'invalid-credentials' | 'rate-limited' | 'offline' | 'timeout' | 'server';
+  'invalid-credentials' | 'unconfirmed' | 'rate-limited' | 'offline' | 'timeout' | 'server';
 
 interface ErrorLike {
   name?: unknown;
@@ -20,21 +20,26 @@ export function classifyAuthError(error: unknown): AuthFailureKind {
   if (isOffline()) return 'offline';
   const e: ErrorLike = typeof error === 'object' && error !== null ? error : {};
   if (e.name === 'AuthTimeoutError') return 'timeout';
-  // A fetch that never reached the server: a TypeError from fetch, or supabase-js's retryable-fetch wrapper (status 0).
-  if (error instanceof TypeError || e.name === 'AuthRetryableFetchError' || e.status === 0)
-    return 'offline';
+  // A fetch that never got an answer: a TypeError from fetch, or supabase-js's retryable-fetch wrapper with
+  // status 0. The wrapper also carries real 5xx statuses (GoTrue's 500 when it cannot send the confirmation
+  // email, a gateway 503): the server answered, so the connection is fine and those fall through to 'server'.
+  if (error instanceof TypeError || e.status === 0) return 'offline';
+  if (e.name === 'AuthRetryableFetchError' && typeof e.status !== 'number') return 'offline';
   if (
     e.status === 429 ||
     e.code === 'over_request_rate_limit' ||
     e.code === 'over_email_send_rate_limit'
   )
     return 'rate-limited';
+  // Supabase only says this after the password matched, so naming it enumerates nothing new.
+  if (e.code === 'email_not_confirmed') return 'unconfirmed';
   if (e.code === 'invalid_credentials' || e.status === 400 || e.status === 422)
     return 'invalid-credentials';
   return 'server';
 }
 
 const SHARED: Record<Exclude<AuthFailureKind, 'invalid-credentials'>, string> = {
+  unconfirmed: 'Confirm your email first: open the link we sent you, then sign in.',
   'rate-limited': 'Too many attempts. Wait a minute, then try again.',
   offline: "You're offline. Reconnect to continue.",
   timeout: 'This is taking too long. Check your connection and try again.',
