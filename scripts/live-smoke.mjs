@@ -752,6 +752,10 @@ async function main() {
         await a.getByRole('button', { name: 'Add item' }).click();
         await group(2).getByRole('textbox', { name: 'Name' }).fill('Wine');
         await group(2).getByRole('textbox', { name: 'Price' }).fill('20');
+        // Every line starts with everyone on it: take them all off, then give the wine to Beto alone.
+        const everyoneWine = group(2).getByRole('button', { name: 'Everyone had Wine' });
+        if ((await everyoneWine.getAttribute('aria-pressed')) === 'true')
+          await everyoneWine.click();
         await ensurePressed(group(2).getByRole('button', { name: `${beto.name} had Wine` }));
         await waitForText(a, /Subtotal\s+60\.01\s+Total\s+60\.01/);
 
@@ -806,7 +810,7 @@ async function main() {
         const text = await preview.innerText();
         assert(/settling up \(as of /.test(text), `no heading line in the preview: ${text}`);
         assert(
-          /Total spent: USD [\d,]+\.\d\d across \d+ expenses?/.test(text),
+          /Total spent: [\d,]+\.\d\d USD across \d+ expenses?/.test(text),
           `no total: ${text}`,
         );
         assert(/Suggested payments:|Everyone is settled up\./.test(text), `no payments: ${text}`);
@@ -845,7 +849,8 @@ async function main() {
           );
         await goto(a, '/insights');
         await waitForText(a, new RegExp(`My share: \\${usd(expected)}`));
-    });
+      },
+    );
 
     // ── 9. Sign-up with email confirmation on (plan B21q, runbook L0) ─────────
     // supabase/config.toml requires confirmation, as production does (ADR 0009), so GoTrue must be able to
