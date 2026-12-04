@@ -43,6 +43,10 @@ import {
 import { useWarmCurrencyCombobox } from '@/components/features/currency/CurrencySelector';
 
 const DashboardCharts = React.lazy(() => loadDashboardCharts());
+// F6a: its own chunk, so the `/` page's static-JS budget does not move.
+const RecentActivity = React.lazy(
+  () => import('@/components/features/dashboard/RecentActivity.lazy'),
+);
 const RECENT_EXPENSES_LIMIT = 5;
 const RECENT_SETTLEMENTS_LIMIT = 3;
 
@@ -281,6 +285,10 @@ function DashboardContent() {
           </div>
 
           <UpcomingEvents events={selectUpcomingEvents(events)} />
+
+          <React.Suspense fallback={null}>
+            <RecentActivity />
+          </React.Suspense>
 
           <React.Suspense fallback={<ChartsFallback />}>
             <DashboardCharts
