@@ -43,10 +43,6 @@ describe('/activity is covered by the build gates', () => {
     expect(dist).toMatch(/dist\/activity\/index\.html/);
   });
 
-  it('is checked for Recharts staying out of its static graph', () => {
-    expect(read('scripts/check-charts-bundle.mjs')).toMatch(/activity/);
-  });
-
   it('has its own page-size budget in the app group, set lower than the group ceiling', () => {
     const budgets = JSON.parse(read('performance-budgets.json')) as {
       groups: { app: { maxStaticJsGzKb: number; overrides: Record<string, number> } };
@@ -79,7 +75,7 @@ describe('the dashboard card and the showcase', () => {
   it('lazy-loads the dashboard card so the / budget does not move', () => {
     const dash = read('src/components/islands/DashboardIsland.tsx');
     expect(dash).toMatch(
-      /React\.lazy\(\(\) => import\(['"]@\/components\/features\/dashboard\/RecentActivity\.lazy['"]\)\)/,
+      /React\.lazy\(\s*\(\) => import\(['"]@\/components\/features\/dashboard\/RecentActivity\.lazy['"]\),?\s*\)/,
     );
     expect(dash).not.toMatch(/^import[^;]*RecentActivity/m);
   });

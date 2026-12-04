@@ -61,6 +61,7 @@ const PAGES = [
   '/profile',
   '/settlements',
   '/insights',
+  '/activity',
 ];
 
 async function main() {

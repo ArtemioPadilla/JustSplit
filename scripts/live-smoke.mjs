@@ -852,6 +852,23 @@ async function main() {
       },
     );
 
+    await flow(
+      'activity: the derived feed lists what the viewer shares and narrows to payments',
+      a,
+      async () => {
+        await goto(a, '/activity');
+        // The itemized expense saved above: created by Ana, so it reads "You added ..." at its own decimals.
+        await waitForText(a, /You added Smoke receipt · 60\.01 USD/);
+        // Payments only: the radio is visually hidden, so click its label.
+        await a.locator('label', { hasText: 'Payments' }).click();
+        await waitForText(a, /recorded a payment/);
+        assert(
+          !(await a.locator('main').innerText()).includes('Smoke receipt'),
+          'the Payments filter still lists an expense',
+        );
+      },
+    );
+
     // ── 9. Sign-up with email confirmation on (plan B21q, runbook L0) ─────────
     // supabase/config.toml requires confirmation, as production does (ADR 0009), so GoTrue must be able to
     // send the email: `db:start` therefore keeps Mailpit running (without it the sign-up is a 500). The smoke
@@ -1027,6 +1044,7 @@ async function main() {
         ready: /Suggested payments/,
       },
       { name: 'insights', path: '/insights', ready: /My share:/ },
+      { name: 'activity', path: '/activity', ready: /You added Smoke receipt/ },
       {
         name: 'settlements: share dialog open',
         path: '/settlements',
