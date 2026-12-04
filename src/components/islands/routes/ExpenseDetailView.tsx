@@ -14,6 +14,8 @@ import { ExpenseItems } from '@/components/features/expenses/ExpenseItems';
 import { ExportCsvButton } from '@/components/features/export/ExportCsvButton';
 import { OfflineWriteNotice } from '@/components/features/OfflineWriteNotice';
 import { ReceiptGallery } from '@/components/features/expenses/ReceiptGallery';
+import { ActivityEntry } from '@/components/features/activity/ActivityEntry';
+import { deriveActivity } from '@/domain/activity';
 import { parseCalendarDate } from '@/domain/dates';
 import { isLegacySettled } from '@/domain/ledger';
 import { useDisplayConversion } from '@/lib/currency/useDisplayConversion';
@@ -117,7 +119,7 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
   const eventQuery = useEvent(expense.eventId ?? undefined);
 
   const participantIds = React.useMemo(() => {
-    const ids = new Set<string>([expense.paidBy]);
+    const ids = new Set<string>([expense.paidBy, expense.createdBy]);
     for (const split of expense.splits) ids.add(split.userId);
     // Itemized lines (F5b) may name someone who is not a co-member: the profile lookup simply omits them.
     for (const item of expense.items ?? []) for (const id of item.userIds) ids.add(id);
@@ -189,6 +191,14 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
     },
     [updateExpense, expense.id, notesDraft],
   );
+
+  // F6a: this row's derived entries (who added it, that it was edited). No actor on an edit, no delete: spec F6 §4.1.
+  const history = React.useMemo(() => {
+    // A profile with no name is "Someone" here, not the "Unknown" the rest of this page falls back to.
+    const named: Record<string, string> = {};
+    for (const row of profilesQuery.data ?? []) if (row.name) named[row.id] = row.name;
+    return deriveActivity({ expenses: [expense] }, named, { now: new Date(), viewerId: uid });
+  }, [expense, profilesQuery.data, uid]);
 
   const canDelete = Boolean(uid && ((expense.createdBy ?? '') === uid || expense.paidBy === uid));
   const csvUsers = React.useMemo(
@@ -325,6 +335,17 @@ function ExpenseDetailLoaded({ expense }: { expense: Expense }) {
           <ReceiptGallery paths={expense.images} />
         </div>
       )}
+
+      <details>
+        <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
+          History
+        </summary>
+        <ol className="mt-2 divide-y divide-border">
+          {history.map((item) => (
+            <ActivityEntry key={item.id} item={item} withDate />
+          ))}
+        </ol>
+      </details>
 
       <div className="flex flex-wrap gap-3">
         {/* Plan B10: shown to any member, not just the creator/payer — RLS

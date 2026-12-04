@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AuthUser } from '@cyber-eco/types';
 import type { Expense } from '@/schemas/expense';
@@ -628,4 +628,54 @@ describe('ExpenseDetailView: itemized expenses (F5b)', () => {
     expect(screen.getByText(/Split among \(2\)/)).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Edit' }).length).toBeGreaterThan(0);
   });
+});
+
+describe('ExpenseDetailView: History (F6a)', () => {
+  const history = (over: Partial<Expense>) =>
+    makeExpense({
+      id: 'h1',
+      description: 'Dinner',
+      amount: 84,
+      currency: 'EUR',
+      paidBy: 'u1',
+      date: '2026-05-10',
+      createdBy: 'u2',
+      createdAt: '2026-05-10T18:00:00.000Z',
+      ...over,
+    });
+
+  async function open(expense: Expense) {
+    useExpense.mockReturnValue({ data: expense, isLoading: false, isError: false });
+    useProfiles.mockReturnValue({
+      data: [
+        { id: 'u1', name: 'Ana', avatarUrl: null },
+        { id: 'u2', name: 'Beto', avatarUrl: null },
+      ],
+    });
+    render(<ExpenseDetailView id="h1" />);
+    emit(USER);
+    return screen.findByText('History', undefined, WAIT_OPTS);
+  }
+
+  it(
+    'lists the derived entries in a closed disclosure: who added it, and that it was edited, with no actor',
+    async () => {
+      const summary = await open(history({ updatedAt: '2026-05-10T19:30:00.000Z' }));
+      const disclosure = summary.closest('details')!;
+      expect(disclosure).not.toHaveAttribute('open');
+      expect(within(disclosure).getByText('Beto added Dinner · 84.00 EUR')).toBeInTheDocument();
+      expect(within(disclosure).getByText('Dinner was edited · 84.00 EUR')).toBeInTheDocument();
+      expect(within(disclosure).getAllByRole('listitem')).toHaveLength(2);
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'shows only the creation of an expense that was never meaningfully edited',
+    async () => {
+      const summary = await open(history({ updatedAt: '2026-05-10T18:00:30.000Z' }));
+      expect(within(summary.closest('details')!).getAllByRole('listitem')).toHaveLength(1);
+    },
+    TEST_TIMEOUT,
+  );
 });
