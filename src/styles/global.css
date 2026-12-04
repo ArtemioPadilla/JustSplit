@@ -537,6 +537,13 @@
   html[data-printing-summary] [role='dialog']:has([data-print-summary]) {
     position: static !important;
     transform: none !important;
+    /* Tailwind v4 centres the popup with `-translate-x-1/2 -translate-y-1/2`, which set the CSS
+       `translate` property from these two variables; `transform: none` does not reset it, so the
+       summary printed half off the page (#88). Zero the variables rather than writing
+       `translate: none`: the build's CSS minifier folds `translate`/`rotate`/`scale` into
+       `transform: translate(0) rotate(0) scale(1)` and the real `translate` survives. */
+    --tw-translate-x: 0 !important;
+    --tw-translate-y: 0 !important;
     max-height: none !important;
     overflow: visible !important;
     border: 0 !important;
