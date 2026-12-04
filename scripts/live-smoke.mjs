@@ -859,12 +859,15 @@ async function main() {
         await goto(a, '/activity');
         // The itemized expense saved above: created by Ana, so it reads "You added ..." at its own decimals.
         await waitForText(a, /You added Smoke receipt · 60\.01 USD/);
-        // Payments only: the radio is visually hidden, so click its label.
+        // Payments only: the radio is visually hidden, so click its label. The earlier settlement flows
+        // undo or cancel their payments, so by now the scope may hold none: the filter must then show
+        // its empty state, and either way no expense may remain listed.
         await a.locator('label', { hasText: 'Payments' }).click();
-        await waitForText(a, /recorded a payment/);
-        assert(
-          !(await a.locator('main').innerText()).includes('Smoke receipt'),
-          'the Payments filter still lists an expense',
+        await waitForText(a, /recorded a payment|Nothing matches these filters/);
+        await eventually(
+          'the Payments filter to drop the expenses',
+          async () => (await a.locator('main').innerText()).includes('Smoke receipt'),
+          (listed) => listed === false,
         );
       },
     );
