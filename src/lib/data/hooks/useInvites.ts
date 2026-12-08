@@ -14,6 +14,10 @@ export function useInvites(uid: string | undefined) {
     queryKey: invitesKey(uid),
     queryFn: () => invitesRepo.list(),
     enabled: Boolean(uid),
+    // What happened to an invitation (a friend confirmed, a link was used) changes without this page: show the
+    // cache at once, but always ask again when the page opens.
+    staleTime: 0,
+    refetchOnMount: 'always',
     meta: { persist: true },
   });
 }
@@ -27,6 +31,8 @@ export function useInviteQuota(uid: string | undefined) {
     queryKey: ['invites', 'quota', uid] as const,
     queryFn: () => invitesRepo.quota(),
     enabled: Boolean(uid),
+    staleTime: 0,
+    refetchOnMount: 'always',
     meta: { persist: true },
   });
 }

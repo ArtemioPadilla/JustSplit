@@ -1015,7 +1015,8 @@ async function main() {
     await flow('invitations: Ana creates one, the newcomer joins through the link', n, async () => {
       // Ana: the form, the link shown once, the announcements, and what the database holds.
       await goto(a, '/invites');
-      await waitForText(a, /\d of 5 invitations left/);
+      // The count is the server's: the owner override (20) shows, not a client-side 5.
+      await waitForText(a, /\d+ of 20 invitations left/);
       const tCreate = Date.now();
       await a.getByLabel(/who is it for/i).fill('Newcomer (smoke)');
       await a.getByRole('button', { name: 'Create invitation' }).click();
