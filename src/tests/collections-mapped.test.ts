@@ -44,7 +44,8 @@ function walk(dir: string): string[] {
 
 describe('collections used by src/lib/data/repos/* are all SchemaMap keys (plan B5a)', () => {
   const repoFiles = readdirSync(REPOS_DIR).filter(
-    (f) => /\.ts$/.test(f) && !f.endsWith('.test.ts') && f !== 'profiles.ts',
+    (f) =>
+      /\.ts$/.test(f) && !f.endsWith('.test.ts') && f !== 'profiles.ts' && f !== 'invites.ts',
   );
 
   it('found repo files to scan (guards against a vacuous pass)', () => {
@@ -66,6 +67,12 @@ describe('collections used by src/lib/data/repos/* are all SchemaMap keys (plan 
   it('profiles.ts never spells a StorageAdapter collection literal (profiles is not a SchemaMap collection, D10)', () => {
     const src = readFileSync(resolve(REPOS_DIR, 'profiles.ts'), 'utf8');
     expect(collectionLiteralsIn(src)).toEqual([]);
+  });
+
+  it('invites.ts never spells a StorageAdapter collection literal (app_invites is own-row, not a SchemaMap collection, ADR 0032)', () => {
+    const src = readFileSync(resolve(REPOS_DIR, 'invites.ts'), 'utf8');
+    expect(collectionLiteralsIn(src)).toEqual([]);
+    expect(Object.keys(schemaMap)).not.toContain('app_invites');
   });
 
   it('every BatchOperation.collection literal anywhere in production src is a schemaMap key', () => {
