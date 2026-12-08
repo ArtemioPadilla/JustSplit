@@ -893,7 +893,8 @@ async function main() {
         // sign-up UI can carry an invitation code, this flow gets in through the allowlist.
         // TODO(F10b): replace with the real flow: a seeded user's invitation link
         // (/auth/signup/#invite=<code>), the preview card, and the friendship with the inviter.
-        throwIf((await admin.from('signup_allowlist').insert({ email })).error);
+        const allow = await admin.from('signup_allowlist').insert({ email });
+        assert(!allow.error, `allowlisting the newcomer failed: ${allow.error?.message}`);
         allowlisted.push(email);
         await n.goto(url('/auth/signup/'), { waitUntil: 'networkidle' });
         const tSubmit = Date.now();
