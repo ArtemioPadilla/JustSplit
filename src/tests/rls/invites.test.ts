@@ -140,7 +140,7 @@ describe('app_invites · guard_app_invites', () => {
   });
 
   it.each([
-    ['uses', { uses: 0 }],
+    ['uses', { uses: 1 }],
     ['max_uses', { max_uses: 50 }],
     ['expires_at', { expires_at: new Date(Date.now() + 20 * 86_400_000).toISOString() }],
     ['locked_email', { locked_email: 'x@rls.test' }],

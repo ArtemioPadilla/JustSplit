@@ -41,7 +41,7 @@ describe('hook · the allowlist', () => {
     await allowlist(email);
     const res = await signUpWith(email.toUpperCase());
     expect(res.error).toBeNull();
-    expect(res.data.user?.email).toBe(email);
+    expect(res.data.user?.email).toBe(email.toLowerCase());
   });
 
   it('rejects an address that is not on it and sends no code', async () => {
@@ -142,13 +142,12 @@ describe('hook · a code', () => {
     expect(await uses(inv.id)).toBe(1);
   });
 
-  it('two concurrent sign-ups on a 1-use code: exactly one gets in', async () => {
+  it('concurrent sign-ups on a 1-use code: exactly one gets in', async () => {
     const inv = await makeInvite(null);
-    const emails = [inviteEmail('race1'), inviteEmail('race2')];
+    const emails = ['race1', 'race2', 'race3', 'race4'].map(inviteEmail);
     const results = await Promise.all(emails.map((e) => signUpWith(e, inv.code)));
     expect(results.filter((r) => r.error === null)).toHaveLength(1);
-    const loser = results.find((r) => r.error !== null)!;
-    expectRejected(loser);
+    for (const loser of results.filter((r) => r.error !== null)) expectRejected(loser);
     expect(await uses(inv.id)).toBe(1);
     const { count } = await admin
       .from('app_invite_redemptions')

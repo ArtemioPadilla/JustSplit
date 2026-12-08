@@ -67,35 +67,47 @@ describe('RLS coverage guard', () => {
     ]);
   });
 
-  it('no function in public is executable by anon', () => {
+  it('no function in public is executable by anon, except the invite preview (F10a, ADR 0032)', () => {
     const rows = sql(`select p.proname from pg_proc p
                        where p.pronamespace = 'public'::regnamespace
                          and has_function_privilege('anon', p.oid, 'execute')`);
-    expect(rows).toEqual([]);
+    expect(rows).toEqual(['preview_app_invite']);
   });
 
-  it('SECURITY DEFINER functions pin search_path; only the profile lookups, the B2d membership helpers and the B21a helpers are definer', () => {
+  it('SECURITY DEFINER functions pin search_path; only the profile lookups, the B2d membership helpers, the B21a helpers and the F10a invite functions are definer', () => {
     const rows =
       sql(`select p.proname || '|' || coalesce(array_to_string(p.proconfig, ';'), '') from pg_proc p
                        where p.pronamespace = 'public'::regnamespace and p.prosecdef order by 1`);
     expect(rows.map((r) => r.split('|')[0])).toEqual([
+      'app_invites_quota',
       'can_see_expense',
+      'claim_app_invite',
       'find_profile_by_email',
       'find_profiles_by_ids',
       'group_has_rows',
+      'hook_before_user_created',
       'is_event_member',
       'is_group_member',
+      'issue_owner_invite',
+      'preview_app_invite',
       'shares_context_with',
     ]);
     for (const r of rows) expect(r).toMatch(/search_path=/);
   });
 
-  it('the only tables with RLS and no policy are the two closed to every Data API role (B2d)', () => {
+  it('the only tables with RLS and no policy are those closed to every Data API role (B2d, F10a)', () => {
     const rows = sql(`select c.relname from pg_class c
                        where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relrowsecurity
                          and not exists (select 1 from pg_policy p where p.polrelid = c.oid)
                        order by 1`);
-    expect(rows).toEqual(['profile_lookup_attempts', 'schema_migrations']);
+    expect(rows).toEqual([
+      'app_invite_redemptions',
+      'invite_preview_attempts',
+      'invite_quotas',
+      'profile_lookup_attempts',
+      'schema_migrations',
+      'signup_allowlist',
+    ]);
   });
 
   it('the membership helpers are executable by authenticated (policies run as that role) and never by anon or public', () => {
