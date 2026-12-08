@@ -43,7 +43,7 @@ const FILES = {
   ],
   events: [`${dir}events.test.ts`, `${dir}membership-edit.test.ts`, `${dir}fk-lifecycle.test.ts`],
   friendships: [`${dir}friendships.test.ts`],
-  profiles: [`${dir}profiles.test.ts`],
+  profiles: [`${dir}profiles.test.ts`, `${dir}db-integrity.test.ts`],
   objects: [`${dir}storage.test.ts`, `${dir}visibility.test.ts`],
   profile_lookup_attempts: [`${dir}lookup-rate-limit.test.ts`],
   ungroup: [`${dir}ungroup-guard.test.ts`, `${dir}fk-lifecycle.test.ts`],
@@ -80,15 +80,16 @@ const policies = rows(`
 });
 
 const triggers = rows(`
-  select c.relname as table, t.tgname as name, p.proname as fn
+  select c.relname as table, t.tgname as name, p.proname as fn, pg_get_triggerdef(t.oid) as def
     from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_proc p on p.oid = t.tgfoid
    where c.relnamespace = 'public'::regnamespace and t.tgname like 'guard_%' and not t.tgisinternal
-   order by 1`).map(({ table, name, fn }) => {
+   order by 1`).map(({ table, name, def }) => {
   return {
     label: `trigger ${table}.${name}`,
     table,
     drop: `drop trigger ${q(name)} on public.${q(table)}`,
-    restore: `create trigger ${q(name)} before update on public.${q(table)} for each row execute function public.${q(fn)}()`,
+    // The original definition: guard_profiles fires on insert too, which a hand-written `before update` lost.
+    restore: def,
   };
 });
 
