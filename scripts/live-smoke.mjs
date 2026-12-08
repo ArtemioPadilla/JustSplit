@@ -190,6 +190,7 @@ async function main() {
 
   const browser = await launchChromium();
   const created = [];
+  const allowlisted = []; // signup_allowlist rows this run added (removed in the cleanup below)
   const contexts = [];
 
   /** A context that follows the smoke's rules: no service worker, isolated network, console policy. */
@@ -888,6 +889,12 @@ async function main() {
       n,
       async () => {
         const email = `newcomer-${data.tag}@live-smoke.test`;
+        // F10a (ADR 0032): sign-up is invite-only, enforced by the Before User Created hook. Until the
+        // sign-up UI can carry an invitation code, this flow gets in through the allowlist.
+        // TODO(F10b): replace with the real flow: a seeded user's invitation link
+        // (/auth/signup/#invite=<code>), the preview card, and the friendship with the inviter.
+        throwIf((await admin.from('signup_allowlist').insert({ email })).error);
+        allowlisted.push(email);
         await n.goto(url('/auth/signup/'), { waitUntil: 'networkidle' });
         const tSubmit = Date.now();
         await n.locator('#signup-name').fill('Newcomer Smoke');
@@ -1114,6 +1121,7 @@ async function main() {
     for (const context of contexts) await context.close().catch(() => {});
     await browser.close();
     server.close();
+    await admin.from('signup_allowlist').delete().in('email', allowlisted);
     await cleanup(admin, created).catch((error) => fail('cleanup', String(error.message ?? error)));
     if (builtHere) rmSync(distDir, { recursive: true, force: true });
   }
