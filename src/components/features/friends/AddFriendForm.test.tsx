@@ -57,7 +57,7 @@ afterEach(() => {
 });
 
 function renderForm(props: Partial<React.ComponentProps<typeof AddFriendForm>> = {}) {
-  return render(<AddFriendForm uid="u1" selfEmail="me@example.com" inviterName="Ana" {...props} />);
+  return render(<AddFriendForm uid="u1" selfEmail="me@example.com" {...props} />);
 }
 
 describe('AddFriendForm', () => {
@@ -190,7 +190,7 @@ describe('AddFriendForm — offline (plan B19c)', () => {
     render(
       <>
         <p id="page-notice">{OFFLINE_SENTENCE}</p>
-        <AddFriendForm uid="u1" selfEmail={null} inviterName={null} write={write} />
+        <AddFriendForm uid="u1" selfEmail={null} write={write} />
       </>,
     );
     expect(visibleNotices()).toHaveLength(0);

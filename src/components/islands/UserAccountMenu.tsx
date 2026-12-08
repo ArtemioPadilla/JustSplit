@@ -59,6 +59,7 @@ export default function UserAccountMenu({ name, avatarUrl }: UserAccountMenuProp
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem render={<a href={withBase('/profile')}>Profile</a>} />
+        <DropdownMenuItem render={<a href={withBase('/invites/')}>Invite friends</a>} />
         <DropdownMenuItem disabled={signingOut} onClick={handleSignOut}>
           {signingOut ? 'Signing out…' : 'Sign out'}
         </DropdownMenuItem>

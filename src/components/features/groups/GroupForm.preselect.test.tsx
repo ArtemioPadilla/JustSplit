@@ -46,7 +46,13 @@ function openWith(search: string) {
 
 beforeEach(() => {
   $user.set(USER);
-  $profile.set({ id: 'u1', name: 'Ana', apps: ['justsplit'], permissions: [], preferences: {} });
+  $profile.set({
+    id: 'u1',
+    name: 'Ana',
+    apps: ['justsplit'],
+    permissions: [],
+    preferences: { preferredCurrency: 'USD' },
+  });
   $authReady.set(true);
   useFriends.mockReturnValue({
     data: [

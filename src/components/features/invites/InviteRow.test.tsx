@@ -107,9 +107,7 @@ describe('InviteRow: Turn off', () => {
 
     await user.click(screen.getByRole('button', { name: 'Keep it' }));
     expect(onRevoke).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole('button', { name: 'Turn off the invitation for Mamá' }),
-    ).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Turn off the invitation for Mamá' })).toHaveFocus();
 
     await user.click(screen.getByRole('button', { name: 'Turn off the invitation for Mamá' }));
     await user.click(screen.getByRole('button', { name: 'Yes, turn off the invitation for Mamá' }));

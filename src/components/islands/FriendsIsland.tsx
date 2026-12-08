@@ -17,7 +17,7 @@ import { withBase } from '@/lib/href';
 import { refuseIfOffline, writeErrorMessage } from '@/lib/offline-write';
 import { useCanWrite, type WriteState } from '@/lib/use-can-write';
 import type { Friendship } from '@/schemas/friendship';
-import { $profile, $user } from '@/stores/auth';
+import { $user } from '@/stores/auth';
 import { notifyError, notifySuccess } from '@/stores/notifications';
 import AuthGate from './AuthGate';
 import AuthIsland from './AuthIsland';
@@ -57,7 +57,6 @@ export default function FriendsIsland() {
 
 function FriendsContent() {
   const user = useStore($user);
-  const profile = useStore($profile);
   const uid = user?.uid ?? '';
   // Plan B19c (ADR 0015): the page owns ONE connection state and shows ONE sentence for every write
   // control on it (add, accept, reject, cancel, undo, remove).
@@ -109,12 +108,20 @@ function FriendsContent() {
 
   const partitioned = partitionFriendships(friendships, uid);
   const selfEmail = user?.email ?? null;
-  const inviterName = profile?.name ?? user?.displayName ?? null;
 
   return (
     <div className="flex flex-col gap-10">
       <OfflineWriteNotice write={write} />
-      <AddFriendForm uid={uid} selfEmail={selfEmail} inviterName={inviterName} write={write} />
+      <AddFriendForm uid={uid} selfEmail={selfEmail} write={write} />
+      <p className="-mt-6 text-sm text-muted-foreground">
+        Someone not on JustSplit yet?{' '}
+        <a
+          href={withBase('/invites/')}
+          className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+        >
+          Invite friends &amp; family
+        </a>
+      </p>
 
       {partitioned.received.length > 0 && (
         <section aria-labelledby="friend-requests-heading" className="flex flex-col gap-3">

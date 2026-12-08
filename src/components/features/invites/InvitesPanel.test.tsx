@@ -77,6 +77,11 @@ let createMutate: ReturnType<typeof vi.fn>;
 let revokeMutate: ReturnType<typeof vi.fn>;
 let writeText: ReturnType<typeof vi.fn>;
 
+/** `userEvent.setup()` installs its own clipboard stub, so ours goes in AFTER it (same as AddFriendForm.test). */
+function installClipboard() {
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+}
+
 function setList(rows: AppInvite[] | undefined, extra: Record<string, unknown> = {}) {
   useInvites.mockReturnValue({
     data: rows,
@@ -100,7 +105,6 @@ beforeEach(() => {
   useRevokeInvite.mockReturnValue({ mutateAsync: revokeMutate, isPending: false });
   setList([]);
   writeText = vi.fn().mockResolvedValue(undefined);
-  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
 });
 afterEach(() => {
   $user.set(null);
@@ -158,6 +162,7 @@ describe('InvitesPanel: header and list', () => {
 describe('InvitesPanel: create and show once', () => {
   async function createOne(label = 'Mamá', email = '') {
     const user = userEvent.setup();
+    installClipboard();
     await user.type(screen.getByLabelText(/who is it for/i), label);
     if (email) await user.type(screen.getByLabelText(/only for this email/i), email);
     await user.click(screen.getByRole('button', { name: 'Create invitation' }));
@@ -305,7 +310,9 @@ describe('InvitesPanel: Turn off', () => {
     render(<InvitesPanel />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Turn off the invitation for Carlos' }));
-    await user.click(screen.getByRole('button', { name: 'Yes, turn off the invitation for Carlos' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Yes, turn off the invitation for Carlos' }),
+    );
     expect(revokeMutate).toHaveBeenCalledWith('inv-2');
     expect(revokeMutate).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(notifySuccess).toHaveBeenCalledWith('Invitation turned off'));
@@ -365,6 +372,7 @@ describe('InvitesPanel: offline (ADR 0015)', () => {
   it('copying an already shown link still works offline (it is not a write)', async () => {
     render(<InvitesPanel />);
     const user = userEvent.setup();
+    installClipboard();
     await user.click(screen.getByRole('button', { name: 'Create invitation' }));
     await screen.findByRole('region', { name: 'Your invitation link' });
     setOnLine(false);
