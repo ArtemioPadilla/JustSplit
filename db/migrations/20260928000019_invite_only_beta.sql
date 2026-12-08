@@ -53,7 +53,10 @@ create table public.app_invites (
   max_uses     integer     not null default 1 check (max_uses between 1 and 50),
   uses         integer     not null default 0 check (uses >= 0),
   revoked_at   timestamptz,
-  created_at   timestamptz not null default now()
+  created_at   timestamptz not null default now(),
+  -- Defence in depth: the hook's row lock serialises redemptions, and this makes over-admission
+  -- impossible even if a writer ever skips the lock (a racing redemption then fails, never admits).
+  constraint app_invites_uses_within_max check (uses <= max_uses)
 );
 create index app_invites_created_by_idx on public.app_invites (created_by);
 
