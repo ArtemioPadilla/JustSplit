@@ -191,16 +191,18 @@ spec D10 rule that no function creates a friendship (decision 3) and that no fun
 - **The code travels in the URL fragment** (`/auth/signup/#invite=CODE`), which no server sees. The page keeps it in
   `sessionStorage` for the tab, removes it from the address bar with `history.replaceState` and drops it once the
   account exists. It is sent only as `options.data.invite_code`; the hook is what enforces it. Sign-out clears it.
-- **"Joined" and "used, waiting for them to confirm" cannot be told apart by the inviter.** The redemptions table is
-  closed to every client (decision 1), so an invitation row only says `uses = 1`. `/invites` therefore says "Used ·
-  someone signed up. They show up in your Friends once they confirm their email.", and does not name the friend. A
-  small read-only `my_invites()` definer function could join the redemption to the friend later; it is a migration, so
-  it is not part of F10b.
+- **The inviter sees who joined through `my_invites()`** (migration `20260928000020_invite_owner_views.sql`, a
+  definer function, authenticated only). Redemptions stay closed to every client; the function returns the caller's own
+  `app_invites` rows plus `joined`, a list of `{user_id, name}`. A redeemer is included only when the redemption has
+  `user_id` set (they claimed, so their e-mail is confirmed) AND they are the caller's accepted friend right now. Before
+  that the row is "Used · waiting for them to confirm their email", and a friend who was removed later is no longer
+  named (the row reads "Used" again). The redemption e-mail is never returned.
 - **A locked invitation exposes only `r***@gmail.com`** (the preview). The form therefore cannot pre-fill the address;
   it asks for it, checks the first letter and domain before the round trip, and the hook compares the full address.
-- **The quota shown is `5 - live`**. There is no client-readable per-user quota, so a person whose quota the owner
-  raised sees "0 of 5 invitations left" while creation still works; a refusal is the server's `invite_quota_exceeded`,
-  shown as one plain sentence.
+- **The quota shown is the server's**: `my_invite_quota()` returns `{quota, live, left}` (`left` never below 0).
+  The quota trigger and this function share two helpers (`invite_live_count`, `invite_quota_of`), so what is enforced
+  and what is shown cannot drift, and an owner override is reflected. `invite_quota_exceeded` is still mapped to one
+  plain sentence as the backstop for a race.
 - **The first-join card** is a per-user, per-device note (`localStorage`, ADR 0019), written when `claim_app_invite()`
   answers and removed by `clearAuthLogTraces()` at sign-out. The claim runs on `/auth/callback/` and once on the
   dashboard; a local flag keeps it to one call per user per device, and the server's idempotence makes a lost flag

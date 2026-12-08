@@ -17,3 +17,16 @@ export function useInvites(uid: string | undefined) {
     meta: { persist: true },
   });
 }
+
+/**
+ * "N of M invitations left", as the server counts it. Persisted like the list, so it reads offline. Refetched
+ * with the list: both share the `['invites']` prefix the create and turn-off mutations invalidate.
+ */
+export function useInviteQuota(uid: string | undefined) {
+  return useQuery({
+    queryKey: ['invites', 'quota', uid] as const,
+    queryFn: () => invitesRepo.quota(),
+    enabled: Boolean(uid),
+    meta: { persist: true },
+  });
+}

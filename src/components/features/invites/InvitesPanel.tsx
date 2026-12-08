@@ -7,9 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { inviteShareText } from '@/domain/inviteCode';
-import { INVITE_DEFAULT_QUOTA, formatInviteDay, invitesLeft } from '@/domain/invites';
+import { formatInviteDay } from '@/domain/invites';
 import { useCreateInvite } from '@/lib/data/hooks/useCreateInvite';
-import { useInvites } from '@/lib/data/hooks/useInvites';
+import { useInviteQuota, useInvites } from '@/lib/data/hooks/useInvites';
 import { useRevokeInvite } from '@/lib/data/hooks/useRevokeInvite';
 import { InviteQuotaError, type CreatedInvite } from '@/lib/data/repos/invites';
 import { refuseIfOffline, writeErrorMessage } from '@/lib/offline-write';
@@ -40,6 +40,7 @@ export function InvitesPanel() {
   const uid = user?.uid;
   const write = useCanWrite();
   const invitesQuery = useInvites(uid);
+  const quotaQuery = useInviteQuota(uid);
   const createInvite = useCreateInvite();
   const revokeInvite = useRevokeInvite();
   const canShare = useClientPreference(hasShare, false, staticSubscribe);
@@ -68,7 +69,7 @@ export function InvitesPanel() {
   }, [created, label]);
 
   const invites = invitesQuery.data;
-  const left = invites ? invitesLeft(invites, now) : null;
+  const figures = quotaQuery.data;
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -138,9 +139,9 @@ export function InvitesPanel() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-1">
-        {left !== null && (
+        {figures && (
           <p className="text-sm font-medium text-foreground">
-            {left} of {INVITE_DEFAULT_QUOTA} invitations left
+            {figures.left} of {figures.quota} invitations left
           </p>
         )}
         <p className="text-sm text-muted-foreground">

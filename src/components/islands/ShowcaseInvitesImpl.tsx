@@ -21,6 +21,7 @@ const row = (over: Partial<AppInvite>): AppInvite => ({
   maxUses: 1,
   uses: 0,
   revokedAt: null,
+  joined: [],
   createdAt: '2026-12-08T12:00:00Z',
   ...over,
 });
@@ -67,6 +68,17 @@ export default function ShowcaseInvitesImpl() {
       </div>
       <ul aria-label="Sample invitations" className="flex flex-col gap-3">
         <InviteRow invite={row({ id: 'a' })} now={NOW} write={ONLINE} onRevoke={() => {}} />
+        <InviteRow
+          invite={row({
+            id: 'j',
+            label: 'Rosa',
+            uses: 1,
+            joined: [{ userId: 'sample-friend', name: 'Rosa Sample' }],
+          })}
+          now={NOW}
+          write={ONLINE}
+          onRevoke={() => {}}
+        />
         <InviteRow
           invite={row({ id: 'b', label: 'Carlos', uses: 1 })}
           now={NOW}

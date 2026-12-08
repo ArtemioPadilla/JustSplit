@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { Button } from '@/components/ui/button';
+import { withBase } from '@/lib/href';
 import { formatInviteDay, inviteStatus, type InviteStatus } from '@/domain/invites';
 import type { AppInvite } from '@/schemas/invite';
 import type { WriteState } from '@/lib/use-can-write';
@@ -22,10 +23,12 @@ function statusSentence(status: InviteStatus, invite: AppInvite, now: Date): str
   switch (status) {
     case 'waiting':
       return `Waiting · expires ${formatInviteDay(invite.expiresAt, now)}`;
+    case 'joined':
+      // The people are rendered as links next to this text; see the component.
+      return "Joined · you're now friends with";
     case 'used':
-      // The creator cannot see who redeemed an invitation (redemptions are closed to every client, ADR 0032),
-      // so this says what is true: someone signed up, and they appear in Friends once confirmed.
-      return 'Used · someone signed up. They show up in your Friends once they confirm their email.';
+      // Someone signed up and has not confirmed their email yet (or the friendship was removed since).
+      return 'Used · waiting for them to confirm their email';
     case 'expired':
       return `Expired ${formatInviteDay(invite.expiresAt, now)}`;
     case 'turned-off':
@@ -80,7 +83,21 @@ export function InviteRow({ invite, now, write, onRevoke, onCreateAnother, busy 
     >
       <div className="min-w-0 space-y-0.5">
         <p className="truncate font-medium text-foreground">{name}</p>
-        <p className="text-sm text-muted-foreground">{statusSentence(status, invite, now)}</p>
+        <p className="text-sm text-muted-foreground">
+          {statusSentence(status, invite, now)}
+          {status === 'joined' &&
+            invite.joined.map((who, index) => (
+              <React.Fragment key={who.userId}>
+                {index > 0 ? ', ' : ' '}
+                <a
+                  href={withBase(`/friends/${who.userId}`)}
+                  className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+                >
+                  {who.name}
+                </a>
+              </React.Fragment>
+            ))}
+        </p>
         {invite.lockedEmail && (
           <p className="truncate text-sm text-muted-foreground">Only for {invite.lockedEmail}</p>
         )}

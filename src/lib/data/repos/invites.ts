@@ -5,9 +5,11 @@ import {
   APP_INVITE_COLUMNS,
   AppInviteSchema,
   InviteClaimSchema,
+  InviteQuotaSchema,
   InvitePreviewSchema,
   type AppInvite,
   type InviteClaim,
+  type InviteQuota,
   type InvitePreview,
 } from '@/schemas/invite';
 import { requireSupabase } from '../client';
@@ -93,16 +95,21 @@ export async function revoke(id: string): Promise<void> {
   if (error) throw error;
 }
 
-/** The caller's own invitations, newest first (RLS limits the table to them; `created_by` is filtered too so the query says so). */
+/**
+ * The caller's own invitations, newest first, through `my_invites()`: the table's columns plus who joined
+ * (claimed and still friends, never an e-mail). The redemptions table stays closed to every client.
+ */
 export async function list(): Promise<AppInvite[]> {
-  const uid = requireUid();
-  const { data, error } = await requireSupabase()
-    .from('app_invites')
-    .select(APP_INVITE_COLUMNS)
-    .eq('created_by', uid)
-    .order('created_at', { ascending: false });
+  const { data, error } = await requireSupabase().rpc('my_invites');
   if (error) throw error;
-  return (data ?? []).map((row) => AppInviteSchema.parse(row));
+  return (data ?? []).map((row: unknown) => AppInviteSchema.parse(row));
+}
+
+/** The server's quota figures for the caller (`my_invite_quota()`): same definition of "live" as the insert trigger. */
+export async function quota(): Promise<InviteQuota> {
+  const { data, error } = await requireSupabase().rpc('my_invite_quota');
+  if (error) throw error;
+  return InviteQuotaSchema.parse(data);
 }
 
 /**

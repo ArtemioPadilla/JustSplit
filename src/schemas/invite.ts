@@ -18,9 +18,14 @@ const AppInviteRowSchema = z.object({
   uses: z.number(),
   revoked_at: IsoDate.nullable(),
   created_at: IsoDate,
+  /**
+   * `my_invites()` only (F10b): the redeemers who claimed AND are still the caller's accepted friends. An insert's
+   * returned row has no such column, hence the default. Never an e-mail.
+   */
+  joined: z.array(z.object({ user_id: z.string(), name: z.string() })).default([]),
 });
 
-/** Columns the app asks for (no `code_hash`, no `created_by`: it is always the caller). */
+/** Columns an insert asks back (no `code_hash`, no `created_by`: it is always the caller). */
 export const APP_INVITE_COLUMNS =
   'id,label,locked_email,expires_at,max_uses,uses,revoked_at,created_at';
 
@@ -33,8 +38,17 @@ export const AppInviteSchema = AppInviteRowSchema.transform((row) => ({
   uses: row.uses,
   revokedAt: row.revoked_at,
   createdAt: row.created_at,
+  joined: row.joined.map((who) => ({ userId: who.user_id, name: who.name })),
 }));
 export type AppInvite = z.output<typeof AppInviteSchema>;
+
+/** `my_invite_quota()`: the server's limit, what counts against it, and what is left (never below 0). */
+export const InviteQuotaSchema = z.object({
+  quota: z.number(),
+  live: z.number(),
+  left: z.number(),
+});
+export type InviteQuota = z.infer<typeof InviteQuotaSchema>;
 
 /** What `preview_app_invite` returns. Unknown, wrong, empty and rate-limited codes are all a bare `invalid`. */
 const PreviewWire = z.union([

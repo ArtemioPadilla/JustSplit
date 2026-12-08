@@ -1131,6 +1131,17 @@ async function main() {
           1,
         'the invitation was not consumed',
       );
+      // Signed up but not confirmed: Ana's list says so, and does not name (or identify) the newcomer.
+      await goto(a, '/invites');
+      await waitForText(
+        a,
+        /Newcomer \(smoke\)[\s\S]*Used · waiting for them to confirm their email/,
+      );
+      assert(
+        !(await bodyText(a)).includes(email),
+        'the unconfirmed newcomer email is on the inviter page',
+      );
+
       const first = await eventually(
         'the confirmation email',
         () => confirmationMails(email),
@@ -1235,7 +1246,15 @@ async function main() {
 
       // Ana now sees it used, and the newcomer in her Friends.
       await goto(a, '/invites');
-      await waitForText(a, /Newcomer \(smoke\)[\s\S]*Used/);
+      await waitForText(
+        a,
+        new RegExp(`Newcomer \\(smoke\\)[\\s\\S]*Joined · you're now friends with Newcomer Smoke`),
+      );
+      assert(
+        (await a.getByRole('link', { name: 'Newcomer Smoke' }).first().getAttribute('href')) ===
+          `${BASE}/friends/${user.id}`,
+        'the Joined row does not link to the friend',
+      );
       await goto(a, '/friends');
       await waitForText(a, /Newcomer Smoke/);
     });
