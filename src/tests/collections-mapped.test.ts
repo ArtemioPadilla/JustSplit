@@ -44,8 +44,7 @@ function walk(dir: string): string[] {
 
 describe('collections used by src/lib/data/repos/* are all SchemaMap keys (plan B5a)', () => {
   const repoFiles = readdirSync(REPOS_DIR).filter(
-    (f) =>
-      /\.ts$/.test(f) && !f.endsWith('.test.ts') && f !== 'profiles.ts' && f !== 'invites.ts',
+    (f) => /\.ts$/.test(f) && !f.endsWith('.test.ts') && f !== 'profiles.ts' && f !== 'invites.ts',
   );
 
   it('found repo files to scan (guards against a vacuous pass)', () => {

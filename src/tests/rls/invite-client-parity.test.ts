@@ -14,7 +14,12 @@ describe('client code generation and hashing agree with the SQL', () => {
     // Owner invitation (service role) carrying the CLIENT's hash, as `repos/invites.create` would insert it.
     await makeInvite(null, { code_hash: await clientHash(code) });
 
-    for (const typed of [code, code.toLowerCase(), code.replaceAll('-', ' '), code.replaceAll('-', '')]) {
+    for (const typed of [
+      code,
+      code.toLowerCase(),
+      code.replaceAll('-', ' '),
+      code.replaceAll('-', ''),
+    ]) {
       const { data, error } = await anon().rpc('preview_app_invite', { p_code: typed });
       expect(error, typed).toBeNull();
       expect(data.status, typed).toBe('ok');

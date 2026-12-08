@@ -161,6 +161,29 @@ describe('signUpWithEmailRedirect() (plan B21q, email confirmation)', () => {
     expect(result).toEqual({ needsConfirmation: false, error: null });
   });
 
+  it('sends the invitation code as options.data.invite_code, where the sign-up hook reads it (F10b)', async () => {
+    const { client, signUp } = fakeSignUpClient({
+      data: { user: { id: 'u1' }, session: null },
+      error: null,
+    });
+    await signUpWithEmailRedirect(
+      'ada@example.com',
+      'pw12345678',
+      'Ada',
+      callback,
+      client,
+      'K7QM-2XRA-9FJD-TW4P',
+    );
+    expect(signUp).toHaveBeenCalledWith({
+      email: 'ada@example.com',
+      password: 'pw12345678',
+      options: {
+        data: { display_name: 'Ada', invite_code: 'K7QM-2XRA-9FJD-TW4P' },
+        emailRedirectTo: callback,
+      },
+    });
+  });
+
   it('reports that the email must be confirmed when Supabase returns no session', async () => {
     const { client } = fakeSignUpClient({
       data: { user: { id: 'u1' }, session: null },

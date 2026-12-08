@@ -66,13 +66,14 @@ export async function signUp(
   email: string,
   password: string,
   displayName: string,
+  inviteCode?: string,
 ): Promise<{ needsConfirmation: boolean }> {
-  const { needsConfirmation, error } = await signUpWithEmailRedirect(
-    email,
-    password,
-    displayName,
-    confirmationRedirect(),
-  );
+  const redirect = confirmationRedirect();
+  // The invitation code rides along as `options.data.invite_code`; the database's Before User Created hook
+  // is what enforces it (F10a, ADR 0032). The client never decides who may join.
+  const { needsConfirmation, error } = inviteCode
+    ? await signUpWithEmailRedirect(email, password, displayName, redirect, undefined, inviteCode)
+    : await signUpWithEmailRedirect(email, password, displayName, redirect);
   if (error) throw error;
   return { needsConfirmation };
 }

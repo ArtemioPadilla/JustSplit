@@ -5,12 +5,7 @@ const { claim } = vi.hoisted(() => ({ claim: vi.fn() }));
 vi.mock('@/lib/data/repos/invites', () => ({ claim }));
 
 import { clearAuthLogTraces } from './query-cache-key';
-import {
-  claimInviteOnce,
-  dismissFirstJoin,
-  firstJoinKey,
-  readFirstJoin,
-} from './invite-claim';
+import { claimInviteOnce, dismissFirstJoin, firstJoinKey, readFirstJoin } from './invite-claim';
 
 /**
  * F10b (spec F10 §3.4, §4.3): `claim_app_invite()` is idempotent on the server; the device keeps a

@@ -149,12 +149,20 @@ export async function signUpWithEmailRedirect(
   displayName: string,
   emailRedirectTo: string,
   client: SupabaseClient | null = supabase,
+  inviteCode?: string,
 ): Promise<SignUpResult> {
   if (!client) return { needsConfirmation: false, error: new SupabaseDisabledError() };
   const { data, error } = await client.auth.signUp({
     email,
     password,
-    options: { data: { display_name: displayName }, emailRedirectTo },
+    options: {
+      // `invite_code` lands in `user_metadata.invite_code`, where the Before User Created hook reads it
+      // (F10a, ADR 0032). Without an invitation the key is absent, not empty.
+      data: inviteCode
+        ? { display_name: displayName, invite_code: inviteCode }
+        : { display_name: displayName },
+      emailRedirectTo,
+    },
   });
   if (error) return { needsConfirmation: false, error };
   return { needsConfirmation: !data.session, error: null };
@@ -204,6 +212,8 @@ export function onPasswordRecovery(
 
 export interface SessionWaitResult {
   signedIn: boolean;
+  /** The signed-in user's id (from the session, never from a prop or the URL); null when signed out. */
+  userId: string | null;
   error: Error | null;
 }
 
@@ -217,7 +227,11 @@ export interface SessionWaitResult {
 export async function waitForSession(
   client: SupabaseClient | null = supabase,
 ): Promise<SessionWaitResult> {
-  if (!client) return { signedIn: false, error: new SupabaseDisabledError() };
+  if (!client) return { signedIn: false, userId: null, error: new SupabaseDisabledError() };
   const { data, error } = await client.auth.getSession();
-  return { signedIn: Boolean(data.session), error: error ?? null };
+  return {
+    signedIn: Boolean(data.session),
+    userId: data.session?.user.id ?? null,
+    error: error ?? null,
+  };
 }

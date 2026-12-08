@@ -1,0 +1,129 @@
+import { hashInviteCode, newInviteCode } from '@/domain/inviteCode';
+import { newRowId } from '@/lib/new-id';
+import { withBase } from '@/lib/href';
+import {
+  APP_INVITE_COLUMNS,
+  AppInviteSchema,
+  InviteClaimSchema,
+  InvitePreviewSchema,
+  type AppInvite,
+  type InviteClaim,
+  type InvitePreview,
+} from '@/schemas/invite';
+import { requireSupabase } from '../client';
+import { assertOnline, requireUid } from '../require-adapter';
+
+/**
+ * `invites` repo (F10b, spec F10 §3, §4; ADR 0032). `app_invites` is own-row and NOT a SchemaMap collection
+ * (it holds a hash and a quota, not a shareable document), so, like `profiles.ts`, this file never spells a
+ * StorageAdapter collection literal (`src/tests/collections-mapped.test.ts`). It reaches the table and the
+ * two invitation functions through the one Supabase client in `../client`, inside the data-layer boundary
+ * (CLAUDE.md rule 7); islands and stores never import the SDK.
+ *
+ * The sign-up gate is the database's (the Before User Created hook); nothing here decides who may join.
+ * RLS decides who may read or change a row. This file shapes the calls and parses what comes back.
+ */
+
+/** The server's `invite_quota_exceeded` (SQLSTATE P0403), as a type the page can show its own sentence for. */
+export class InviteQuotaError extends Error {
+  constructor() {
+    super('You have used all your invitations.');
+    this.name = 'InviteQuotaError';
+  }
+}
+
+function isQuotaError(error: { message?: string; code?: string }): boolean {
+  return error.message === 'invite_quota_exceeded' || error.code === 'P0403';
+}
+
+export interface CreateInviteInput {
+  /** "Who is it for?": seen only by the creator. */
+  label?: string;
+  /** Lock the invitation to one address. The hook compares it lower-cased with the sign-up e-mail. */
+  lockedEmail?: string;
+}
+
+export interface CreatedInvite {
+  invite: AppInvite;
+  /** The code, shown once: only its hash is stored. */
+  code: string;
+  /** The full link to hand out, `<origin>/auth/signup/#invite=CODE`. */
+  link: string;
+}
+
+/** The sign-up link for a code. The fragment is never sent to a server. */
+export function inviteLink(code: string): string {
+  return `${new URL(withBase('/auth/signup/'), window.location.origin).href}#invite=${code}`;
+}
+
+/**
+ * Creates an invitation. The code is generated here from the platform CSPRNG and hashed with Web Crypto; the
+ * insert carries only the hash, so a lost link means turning that invitation off and making another. `uses`,
+ * `max_uses`, `revoked_at` and `expires_at` are left to the server defaults and its insert check.
+ */
+export async function create(input: CreateInviteInput = {}): Promise<CreatedInvite> {
+  assertOnline(); // ADR 0015: writes require a connection
+  const uid = requireUid();
+  const code = newInviteCode();
+  const label = input.label?.trim();
+  const lockedEmail = input.lockedEmail?.trim().toLowerCase();
+  const row = {
+    id: newRowId(),
+    code_hash: await hashInviteCode(code),
+    created_by: uid,
+    ...(label ? { label } : {}),
+    ...(lockedEmail ? { locked_email: lockedEmail } : {}),
+  };
+  const { data, error } = await requireSupabase()
+    .from('app_invites')
+    .insert(row)
+    .select(APP_INVITE_COLUMNS)
+    .single();
+  if (error) throw isQuotaError(error) ? new InviteQuotaError() : error;
+  return { invite: AppInviteSchema.parse(data), code, link: inviteLink(code) };
+}
+
+/** Turns one unused invitation off. Only `revoked_at` is sent: the guard trigger allows nothing else, and stamps the time itself. */
+export async function revoke(id: string): Promise<void> {
+  assertOnline(); // ADR 0015: writes require a connection
+  const { error } = await requireSupabase()
+    .from('app_invites')
+    .update({ revoked_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) throw error;
+}
+
+/** The caller's own invitations, newest first (RLS limits the table to them; `created_by` is filtered too so the query says so). */
+export async function list(): Promise<AppInvite[]> {
+  const uid = requireUid();
+  const { data, error } = await requireSupabase()
+    .from('app_invites')
+    .select(APP_INVITE_COLUMNS)
+    .eq('created_by', uid)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((row) => AppInviteSchema.parse(row));
+}
+
+/**
+ * What the sign-up page shows for a code (anon-callable). The function normalises the code itself, so it is
+ * sent as typed. A network or database error is thrown, never turned into "invalid": the page says it could
+ * not check.
+ */
+export async function preview(code: string): Promise<InvitePreview> {
+  const { data, error } = await requireSupabase().rpc('preview_app_invite', { p_code: code });
+  if (error) throw error;
+  return InvitePreviewSchema.parse(data);
+}
+
+/**
+ * Claims the caller's invitation after their first confirmed session: sets the redemption's user and creates
+ * the accepted friendship with the inviter (idempotent on the server). `null` when there is nothing to claim.
+ * It writes a friendship, so it refuses offline like every writer.
+ */
+export async function claim(): Promise<InviteClaim | null> {
+  assertOnline(); // ADR 0015: it creates the friendship
+  const { data, error } = await requireSupabase().rpc('claim_app_invite');
+  if (error) throw error;
+  return data === null || data === undefined ? null : InviteClaimSchema.parse(data);
+}

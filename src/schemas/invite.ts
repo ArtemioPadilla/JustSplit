@@ -1,0 +1,97 @@
+import { z } from 'zod';
+
+/**
+ * Invitation shapes that cross the network or storage boundary (F10b, ADR 0032; CLAUDE.md: cross-boundary
+ * types are Zod schemas, never interfaces). `app_invites` is not a SchemaMap collection (own-row access
+ * through `repos/invites.ts`), so these are the only definition of its rows.
+ */
+
+const IsoDate = z.string().min(1);
+
+/** A row of `app_invites` as PostgREST returns it (snake_case). `code_hash` is never selected. */
+const AppInviteRowSchema = z.object({
+  id: z.string(),
+  label: z.string().nullable(),
+  locked_email: z.string().nullable(),
+  expires_at: IsoDate,
+  max_uses: z.number(),
+  uses: z.number(),
+  revoked_at: IsoDate.nullable(),
+  created_at: IsoDate,
+});
+
+/** Columns the app asks for (no `code_hash`, no `created_by`: it is always the caller). */
+export const APP_INVITE_COLUMNS =
+  'id,label,locked_email,expires_at,max_uses,uses,revoked_at,created_at';
+
+export const AppInviteSchema = AppInviteRowSchema.transform((row) => ({
+  id: row.id,
+  label: row.label,
+  lockedEmail: row.locked_email,
+  expiresAt: row.expires_at,
+  maxUses: row.max_uses,
+  uses: row.uses,
+  revokedAt: row.revoked_at,
+  createdAt: row.created_at,
+}));
+export type AppInvite = z.output<typeof AppInviteSchema>;
+
+/** What `preview_app_invite` returns. Unknown, wrong, empty and rate-limited codes are all a bare `invalid`. */
+const PreviewWire = z.union([
+  z.object({ status: z.literal('invalid') }),
+  z.object({
+    status: z.enum(['ok', 'expired', 'used_up', 'revoked']),
+    inviter_name: z.string(),
+    locked: z.boolean(),
+    masked_email: z.string().nullable(),
+    expires_at: IsoDate,
+  }),
+]);
+
+interface InvitePreviewDetails {
+  inviterName: string;
+  locked: boolean;
+  /** `r***@gmail.com` when the invitation is locked to one address. */
+  maskedEmail: string | null;
+  expiresAt: string;
+}
+/** An invitation that can be used. */
+export type OkInvitePreview = InvitePreviewDetails & { status: 'ok' };
+export type InvitePreview =
+  | { status: 'invalid' }
+  | OkInvitePreview
+  | (InvitePreviewDetails & { status: 'expired' | 'used_up' | 'revoked' });
+export type InvitePreviewStatus = InvitePreview['status'];
+
+export const InvitePreviewSchema = PreviewWire.transform((wire): InvitePreview => {
+  if (wire.status === 'invalid') return { status: 'invalid' };
+  return {
+    status: wire.status,
+    inviterName: wire.inviter_name,
+    locked: wire.locked,
+    maskedEmail: wire.masked_email,
+    expiresAt: wire.expires_at,
+  };
+});
+
+/** What `claim_app_invite` returns when there is something to claim (`null` otherwise). */
+export const InviteClaimSchema = z
+  .object({
+    inviter_id: z.string().nullable(),
+    inviter_name: z.string().nullable(),
+    friended: z.boolean(),
+  })
+  .transform((wire) => ({
+    inviterId: wire.inviter_id,
+    inviterName: wire.inviter_name,
+    friended: wire.friended,
+  }));
+export type InviteClaim = z.output<typeof InviteClaimSchema>;
+
+/** The per-user, per-device memory behind the one-time first-join card (`localStorage`, ADR 0019). */
+export const FirstJoinStateSchema = z.object({
+  inviterId: z.string(),
+  inviterName: z.string(),
+  dismissed: z.boolean(),
+});
+export type FirstJoinState = z.infer<typeof FirstJoinStateSchema>;

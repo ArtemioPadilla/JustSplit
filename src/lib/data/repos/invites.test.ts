@@ -71,6 +71,9 @@ vi.mock('../client', () => ({
   SupabaseDisabledError: class SupabaseDisabledError extends Error {},
 }));
 
+// `require-adapter` (assertOnline, requireUid) imports the adapter module; this repo never uses the adapter.
+vi.mock('@/lib/data/adapter', () => ({ storageAdapter: null }));
+
 import { InviteQuotaError, claim, create, list, preview, revoke } from './invites';
 
 const USER = { uid: 'u-ana', email: 'ana@example.com', displayName: 'Ana' } as unknown as AuthUser;
