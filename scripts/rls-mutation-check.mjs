@@ -136,6 +136,23 @@ const fkMutations = rows(`
 
 // B19b (migration 016): the members[].role check. Dropped outright, and with its
 // helper neutered so the constraint is still there but accepts everything.
+// F10a (#93): a 1-use invitation can never admit two people, whatever the hook does.
+const usesConstraint = rows(`
+  select conname as name, pg_get_constraintdef(oid) as def
+    from pg_constraint
+   where conrelid = 'public.app_invites'::regclass and conname = 'app_invites_uses_within_max'`)[0];
+if (!usesConstraint)
+  throw new Error('app_invites_uses_within_max is missing: apply migration 019 first');
+const usesMutations = [
+  {
+    label: `constraint app_invites.${usesConstraint.name} dropped`,
+    table: 'app_invites',
+    files: [`${dir}invite-hook.test.ts`],
+    drop: `alter table public.app_invites drop constraint ${q(usesConstraint.name)}`,
+    restore: `alter table public.app_invites add constraint ${q(usesConstraint.name)} ${usesConstraint.def}`,
+  },
+];
+
 const roleConstraint = rows(`
   select conname as name, pg_get_constraintdef(oid) as def
     from pg_constraint
@@ -304,7 +321,10 @@ const inviteBodyMutations = [
     ],
     ['spent codes accepted', 'v_invite.uses >= v_invite.max_uses', 'false'],
     ['code never consumed', 'set uses = uses + 1', 'set uses = uses'],
-    ['no row lock (concurrent use of a 1-use code)', 'for update;', ';'],
+    // No "drop the `for update`" mutant: two sign-ups cannot be raced deterministically through
+    // GoTrue, so that mutant survives by chance, and since the app_invites_uses_within_max CHECK
+    // (#93) over-admission is impossible with or without the lock (the loser fails instead of
+    // getting the clean 403). The safety property is the CHECK, mutated below in usesMutations.
     [
       'redemption not recorded',
       'insert into public.app_invite_redemptions (invite_id, email) values (v_invite.id, v_email);',
@@ -435,6 +455,7 @@ for (const m of [
   ...inviteTableMutations,
   ...inviteBodyMutations,
   ...roleMutations,
+  ...usesMutations,
   ...labelMutations,
   ...clauseMutations,
 ]) {
