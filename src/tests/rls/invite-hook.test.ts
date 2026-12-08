@@ -157,6 +157,18 @@ describe('hook · a code', () => {
   });
 });
 
+describe('app_invites · uses can never exceed max_uses (defence in depth)', () => {
+  // The hook's row lock serialises redemptions; this CHECK is the second line: even a hook that
+  // lost its `for update` (or any other writer) cannot let more people in than the invitation allows.
+  it('the schema rejects uses > max_uses, even for the table owner', async () => {
+    const inv = await makeInvite(null);
+    expect(() =>
+      sql(`update public.app_invites set uses = max_uses + 1 where id = '${inv.id}'`),
+    ).toThrow(/app_invites_uses_within_max/);
+    expect(sql(`select uses from public.app_invites where id = '${inv.id}'`)).toEqual(['0']);
+  });
+});
+
 describe('hook · what it gates', () => {
   it('also gates e-mail OTP and admin invitations (every path that creates a user via GoTrue)', async () => {
     const otp = inviteEmail('otp');
