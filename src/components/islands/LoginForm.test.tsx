@@ -232,7 +232,9 @@ describe('LoginForm — links', () => {
 
   it('renders a "Join with an invitation" link (JustSplit is invite-only, F10b) only when signUpHref is provided', () => {
     const { rerender } = render(<LoginForm />);
-    expect(screen.queryByRole('link', { name: /join with an invitation/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /join with an invitation/i }),
+    ).not.toBeInTheDocument();
 
     rerender(<LoginForm signUpHref="/auth/signup/" />);
     expect(screen.getByRole('link', { name: /join with an invitation/i })).toHaveAttribute(

@@ -85,6 +85,16 @@ function SignUpIslandInner({ signInHref = withBase('/auth/signin/') }: SignUpIsl
     const code = takeInviteFromLocation();
     if (code) void check(code, true);
     else setPhase({ kind: 'no-invite' });
+
+    // An invitation link opened in the tab that is already on this page (pasted into the address bar, or
+    // followed from another app) only changes the fragment, so the browser does not reload the page.
+    const onHashChange = () => {
+      if (!window.location.hash) return;
+      const next = takeInviteFromLocation();
+      if (next) void check(next, true);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, [check]);
 
   React.useEffect(() => {

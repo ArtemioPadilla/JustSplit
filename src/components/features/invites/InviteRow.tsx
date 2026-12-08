@@ -76,7 +76,6 @@ export function InviteRow({ invite, now, write, onRevoke, onCreateAnother, busy 
       data-invite-status={status}
       className={cn(
         'flex flex-col gap-3 rounded-lg border border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between',
-        status === 'turned-off' || status === 'expired' ? 'opacity-90' : null,
       )}
     >
       <div className="min-w-0 space-y-0.5">

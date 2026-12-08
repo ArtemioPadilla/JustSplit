@@ -180,6 +180,32 @@ describe('an invalid code in the link', () => {
   });
 });
 
+describe('an invitation link opened in the tab that is already on the page', () => {
+  it('only the fragment changes, so the island follows hashchange to the new invitation', async () => {
+    render(<SignUpIsland signInHref={SIGN_IN} />);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'JustSplit is invite-only for now' }),
+    ).toBeInTheDocument();
+    expect(preview).not.toHaveBeenCalled();
+
+    window.location.hash = `#invite=${CODE}`;
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Ana invited you to JustSplit' }),
+    ).toBeInTheDocument();
+    expect(preview).toHaveBeenCalledWith(CODE);
+    expect(window.location.hash).toBe('');
+    expect(sessionStorage.getItem('justsplit:invite-code')).toBe(CODE);
+  });
+
+  it('clearing the fragment does nothing', async () => {
+    render(<SignUpIsland signInHref={SIGN_IN} />);
+    await screen.findByLabelText(/invitation code/i);
+    window.location.hash = '';
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(preview).not.toHaveBeenCalled();
+  });
+});
+
 describe('with no invitation', () => {
   it('says JustSplit is invite-only, offers the code field and sign in, and promises nothing else', async () => {
     render(<SignUpIsland signInHref={SIGN_IN} />);

@@ -1,0 +1,92 @@
+import * as React from 'react';
+import { InviteCard } from '@/components/features/invites/InviteCard';
+import { InviteCodeInput } from '@/components/features/invites/InviteCodeInput';
+import { InviteRow } from '@/components/features/invites/InviteRow';
+import type { AppInvite } from '@/schemas/invite';
+import type { WriteState } from '@/lib/use-can-write';
+
+// Obviously fictional fixtures (CLAUDE.md quality bar): sample people, a sample code, no real data.
+const CODE = 'K7QM-2XRA-9FJD-TW4P';
+const NOW = new Date('2026-12-10T12:00:00Z');
+const ONLINE: WriteState = {
+  canWrite: true,
+  noticeId: 'showcase-invite-offline',
+  blocked: undefined,
+};
+const row = (over: Partial<AppInvite>): AppInvite => ({
+  id: 'sample',
+  label: 'Mom',
+  lockedEmail: null,
+  expiresAt: '2026-12-22T12:00:00Z',
+  maxUses: 1,
+  uses: 0,
+  revokedAt: null,
+  createdAt: '2026-12-08T12:00:00Z',
+  ...over,
+});
+
+/**
+ * The three reusable invitation widgets over fixtures, one hydration boundary
+ * (the code field holds state). `InviteCard` in its valid and used-up forms, `InviteCodeInput` live, and
+ * `InviteRow` in each status.
+ */
+export default function ShowcaseInvitesImpl() {
+  const [code, setCode] = React.useState('');
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="grid gap-4 md:grid-cols-2">
+        <InviteCard
+          label="Invitation (valid)"
+          headingLevel={3}
+          now={NOW}
+          code={CODE}
+          preview={{
+            status: 'ok',
+            inviterName: 'Ana',
+            locked: true,
+            maskedEmail: 'r***@example.com',
+            expiresAt: '2026-12-22T12:00:00Z',
+          }}
+        />
+        <InviteCard
+          label="Invitation (already used)"
+          headingLevel={3}
+          now={NOW}
+          code={CODE}
+          preview={{
+            status: 'used_up',
+            inviterName: 'Ana',
+            locked: false,
+            maskedEmail: null,
+            expiresAt: '2026-12-22T12:00:00Z',
+          }}
+        />
+      </div>
+      <div className="max-w-sm">
+        <InviteCodeInput id="showcase-invite-code" value={code} onChange={setCode} />
+      </div>
+      <ul aria-label="Sample invitations" className="flex flex-col gap-3">
+        <InviteRow invite={row({ id: 'a' })} now={NOW} write={ONLINE} onRevoke={() => {}} />
+        <InviteRow
+          invite={row({ id: 'b', label: 'Carlos', uses: 1 })}
+          now={NOW}
+          write={ONLINE}
+          onRevoke={() => {}}
+        />
+        <InviteRow
+          invite={row({ id: 'c', label: 'Auntie', expiresAt: '2026-12-01T12:00:00Z' })}
+          now={NOW}
+          write={ONLINE}
+          onRevoke={() => {}}
+          onCreateAnother={() => {}}
+        />
+        <InviteRow
+          invite={row({ id: 'd', label: 'Beto', revokedAt: '2026-12-09T12:00:00Z' })}
+          now={NOW}
+          write={ONLINE}
+          onRevoke={() => {}}
+        />
+      </ul>
+    </div>
+  );
+}

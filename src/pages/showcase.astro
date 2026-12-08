@@ -9,6 +9,7 @@ import ShowcaseDashboardCharts from '@/components/islands/ShowcaseDashboardChart
 import ShowcaseEventTimeline from '@/components/islands/ShowcaseEventTimeline';
 import ShowcaseItemizedSplitEditor from '@/components/islands/ShowcaseItemizedSplitEditor';
 import ShowcaseInsights from '@/components/islands/ShowcaseInsights';
+import ShowcaseInvites from '@/components/islands/ShowcaseInvites';
 import ShowcaseResetLocalDataButton from '@/components/islands/ShowcaseResetLocalDataButton';
 import ShowcaseShareSummary from '@/components/islands/ShowcaseShareSummary';
 import ShowcaseTabs from '@/components/islands/ShowcaseTabs';
@@ -144,6 +145,25 @@ import { ProgressBar } from '@/components/ui/progress-bar';
       </p>
       <div class="rounded-md border border-border bg-card p-4">
         <ShowcaseInsights client:visible />
+      </div>
+    </section>
+
+    <section class="mt-10 space-y-3 border-t border-border pt-8">
+      <h2 class="text-xl font-semibold">
+        InviteCard, InviteCodeInput and InviteRow <span
+          class="text-sm font-normal text-muted-foreground">(F10b)</span
+        >
+      </h2>
+      <p class="text-sm text-muted-foreground">
+        The invitation as the sign-up page shows it (<code>features/invites/InviteCard.tsx</code>:
+        who invited you, what joining does, the code masked with a check, validity as text), the 4x4
+        Crockford code field (<code>InviteCodeInput.tsx</code>: paste-friendly, one-time-code
+        autofill, format described to assistive tech) and one row per invitation status (<code
+          >InviteRow.tsx</code
+        >) over fictional people.
+      </p>
+      <div class="rounded-md border border-border bg-card p-4">
+        <ShowcaseInvites client:visible />
       </div>
     </section>
 
