@@ -36,7 +36,9 @@ describe('InviteCard: a valid invitation', () => {
       within(region).getByRole('heading', { name: 'Ana invited you to JustSplit' }),
     ).toBeInTheDocument();
     expect(within(region).getByText(/split costs with friends and family/i)).toBeInTheDocument();
-    expect(within(region).getByText(/you'll be connected with Ana when you join/i)).toBeInTheDocument();
+    expect(
+      within(region).getByText(/you'll be connected with Ana when you join/i),
+    ).toBeInTheDocument();
   });
 
   it('shows the code masked with a check and validity as text, not colour', () => {
@@ -56,10 +58,7 @@ describe('InviteCard: a valid invitation', () => {
 
   it('names the required address when the invitation is locked', () => {
     render(
-      <InviteCard
-        preview={preview({ locked: true, maskedEmail: 'r***@gmail.com' })}
-        code={CODE}
-      />,
+      <InviteCard preview={preview({ locked: true, maskedEmail: 'r***@gmail.com' })} code={CODE} />,
     );
     expect(screen.getByRole('region', { name: 'Invitation' })).toHaveTextContent(
       /only for r\*\*\*@gmail\.com/i,

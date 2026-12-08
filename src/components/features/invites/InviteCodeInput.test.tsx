@@ -79,15 +79,7 @@ describe('InviteCodeInput', () => {
   });
 
   it('marks itself invalid and appends the error to its description', () => {
-    render(
-      <InviteCodeInput
-        value="K7QM"
-        onChange={() => {}}
-        invalid
-        errorId="code-error"
-        describedBy="code-error"
-      />,
-    );
+    render(<InviteCodeInput value="K7QM" onChange={() => {}} invalid describedBy="code-error" />);
     const input = screen.getByLabelText(/invitation code/i);
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input.getAttribute('aria-describedby')).toContain('code-error');
