@@ -28,12 +28,13 @@ import {
  *    and what was typed stays;
  *  - every action is announced once, through the shared toast region.
  */
-const { useInvites, useCreateInvite, useRevokeInvite } = vi.hoisted(() => ({
+const { useInvites, useInviteQuota, useCreateInvite, useRevokeInvite } = vi.hoisted(() => ({
   useInvites: vi.fn(),
+  useInviteQuota: vi.fn(),
   useCreateInvite: vi.fn(),
   useRevokeInvite: vi.fn(),
 }));
-vi.mock('@/lib/data/hooks/useInvites', () => ({ useInvites }));
+vi.mock('@/lib/data/hooks/useInvites', () => ({ useInvites, useInviteQuota }));
 vi.mock('@/lib/data/hooks/useCreateInvite', () => ({ useCreateInvite }));
 vi.mock('@/lib/data/hooks/useRevokeInvite', () => ({ useRevokeInvite }));
 
@@ -67,6 +68,7 @@ const invite = (over: Partial<AppInvite> = {}): AppInvite => ({
   maxUses: 1,
   uses: 0,
   revokedAt: null,
+  joined: [],
   createdAt: new Date().toISOString(),
   ...over,
 });
@@ -80,6 +82,10 @@ let writeText: ReturnType<typeof vi.fn>;
 /** `userEvent.setup()` installs its own clipboard stub, so ours goes in AFTER it (same as AddFriendForm.test). */
 function installClipboard() {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+}
+
+function setQuota(data: { quota: number; live: number; left: number } | undefined) {
+  useInviteQuota.mockReturnValue({ data });
 }
 
 function setList(rows: AppInvite[] | undefined, extra: Record<string, unknown> = {}) {
@@ -104,6 +110,7 @@ beforeEach(() => {
   useCreateInvite.mockReturnValue({ mutateAsync: createMutate, isPending: false });
   useRevokeInvite.mockReturnValue({ mutateAsync: revokeMutate, isPending: false });
   setList([]);
+  setQuota({ quota: 5, live: 0, left: 5 });
   writeText = vi.fn().mockResolvedValue(undefined);
 });
 afterEach(() => {
@@ -113,15 +120,27 @@ afterEach(() => {
 });
 
 describe('InvitesPanel: header and list', () => {
-  it('says how many invitations are left, counting used and still-live ones', () => {
+  it('says how many invitations are left, from the server (not a client count)', () => {
+    setList([invite({ id: 'a', uses: 1 })]);
+    setQuota({ quota: 8, live: 3, left: 5 });
+    render(<InvitesPanel />);
+    expect(screen.getByText('5 of 8 invitations left')).toBeInTheDocument();
+  });
+
+  it('shows no count until the server has answered, and never invents one', () => {
+    setQuota(undefined);
+    render(<InvitesPanel />);
+    expect(screen.queryByText(/invitations left/)).not.toBeInTheDocument();
+  });
+
+  it('names the friend on a joined row', () => {
     setList([
-      invite({ id: 'a', uses: 1 }),
-      invite({ id: 'b' }),
-      invite({ id: 'c', revokedAt: PAST }),
-      invite({ id: 'd', expiresAt: PAST }),
+      invite({ id: 'j', label: 'Mamá', uses: 1, joined: [{ userId: 'u9', name: 'Rosa Padilla' }] }),
     ]);
     render(<InvitesPanel />);
-    expect(screen.getByText('3 of 5 invitations left')).toBeInTheDocument();
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      "Joined · you're now friends with Rosa Padilla",
+    );
   });
 
   it('shows one status sentence per invitation', () => {
@@ -136,7 +155,7 @@ describe('InvitesPanel: header and list', () => {
     const items = within(list).getAllByRole('listitem');
     expect(items).toHaveLength(4);
     expect(items[0]).toHaveTextContent(/Waiting · expires/);
-    expect(items[1]).toHaveTextContent(/Used/);
+    expect(items[1]).toHaveTextContent(/Used · waiting for them to confirm/);
     expect(items[2]).toHaveTextContent(/Expired/);
     expect(items[3]).toHaveTextContent(/Turned off/);
   });
@@ -344,7 +363,7 @@ describe('InvitesPanel: offline (ADR 0015)', () => {
     expectBlocked(screen.getByRole('button', { name: 'Create invitation' }));
     expectBlocked(screen.getByRole('button', { name: 'Turn off the invitation for Mamá' }));
     expect(screen.getAllByText(OFFLINE_SENTENCE)).toHaveLength(1);
-    expect(screen.getByText('4 of 5 invitations left')).toBeInTheDocument();
+    expect(screen.getByText('5 of 5 invitations left')).toBeInTheDocument();
     expect(screen.getByRole('listitem')).toHaveTextContent('Mamá');
 
     setOnLine(true);

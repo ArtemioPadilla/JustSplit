@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  INVITE_DEFAULT_QUOTA,
-  inviteStatus,
-  invitesLeft,
-  liveInviteCount,
-  type InviteLike,
-} from './invites';
+import { inviteStatus, type InviteLike } from './invites';
 
 /**
- * F10b (spec F10 §3.3): what each invitation row means to its creator, and the honest "N of 5 left"
- * (the server counts used invitations, plus unrevoked unexpired ones).
+ * F10b (spec F10 §3.3): what each invitation row means to its creator. The "N of M left" figure comes from the server (`my_invite_quota()`), never from a client count.
  */
 const NOW = new Date('2026-12-10T12:00:00Z');
 const row = (over: Partial<InviteLike> = {}): InviteLike => ({
@@ -44,24 +37,16 @@ describe('inviteStatus', () => {
   });
 });
 
-describe('quota arithmetic', () => {
-  it('counts used invitations and unrevoked, unexpired ones as live', () => {
-    const rows = [
-      row({ uses: 1 }),
-      row(),
-      row({ revokedAt: '2026-12-09T00:00:00Z' }),
-      row({ expiresAt: '2026-12-01T00:00:00Z' }),
-    ];
-    expect(liveInviteCount(rows, NOW)).toBe(2);
-    expect(invitesLeft(rows, NOW)).toBe(INVITE_DEFAULT_QUOTA - 2);
+describe('joined (the creator can name the friend)', () => {
+  const joined = [{ userId: 'u2', name: 'Rosa' }];
+  it('used with a claimed, still-friend redeemer is joined', () => {
+    expect(inviteStatus(row({ uses: 1, joined }), NOW)).toBe('joined');
   });
-  it('the default quota is 5 and never goes negative', () => {
-    expect(INVITE_DEFAULT_QUOTA).toBe(5);
-    expect(
-      invitesLeft(
-        Array.from({ length: 7 }, () => row()),
-        NOW,
-      ),
-    ).toBe(0);
+  it('used with nobody named (not confirmed yet, or no longer friends) stays used', () => {
+    expect(inviteStatus(row({ uses: 1, joined: [] }), NOW)).toBe('used');
+    expect(inviteStatus(row({ uses: 1 }), NOW)).toBe('used');
+  });
+  it('an unused invitation is never joined', () => {
+    expect(inviteStatus(row({ joined }), NOW)).toBe('waiting');
   });
 });

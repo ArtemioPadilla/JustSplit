@@ -24,6 +24,7 @@ const invite = (over: Partial<AppInvite> = {}): AppInvite => ({
   maxUses: 1,
   uses: 0,
   revokedAt: null,
+  joined: [],
   createdAt: '2026-12-08T12:00:00Z',
   ...over,
 });
@@ -61,11 +62,24 @@ describe('InviteRow statuses', () => {
     ).toBeInTheDocument();
   });
 
-  it('used says someone signed up and that they show in Friends after confirming', () => {
+  it('used (nobody named yet) says they still have to confirm their email', () => {
     renderRow({ uses: 1 });
-    expect(screen.getByRole('listitem')).toHaveTextContent(/Used/);
-    expect(screen.getByRole('listitem')).toHaveTextContent(/confirm their email/i);
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      'Used · waiting for them to confirm their email',
+    );
     expect(screen.queryByRole('button', { name: /turn off/i })).not.toBeInTheDocument();
+  });
+
+  it('joined names the friend and links to their page', () => {
+    renderRow({ uses: 1, joined: [{ userId: 'u-rosa', name: 'Rosa Padilla' }] });
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      "Joined · you're now friends with Rosa Padilla",
+    );
+    expect(screen.getByRole('link', { name: 'Rosa Padilla' })).toHaveAttribute(
+      'href',
+      '/friends/u-rosa',
+    );
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('expired offers a new one', () => {

@@ -74,7 +74,7 @@ vi.mock('../client', () => ({
 // `require-adapter` (assertOnline, requireUid) imports the adapter module; this repo never uses the adapter.
 vi.mock('@/lib/data/adapter', () => ({ storageAdapter: null }));
 
-import { InviteQuotaError, claim, create, list, preview, revoke } from './invites';
+import { InviteQuotaError, claim, create, list, preview, quota, revoke } from './invites';
 
 const USER = { uid: 'u-ana', email: 'ana@example.com', displayName: 'Ana' } as unknown as AuthUser;
 
@@ -184,19 +184,47 @@ describe('revoke', () => {
   });
 });
 
-describe('list', () => {
-  it('reads the caller own rows, newest first, as camelCase without the hash', async () => {
-    client.state.selectResult = { data: [dbRow(), dbRow({ id: 'inv-2', uses: 1 })], error: null };
+describe('list (my_invites)', () => {
+  it('reads the caller own invitations through the definer function, as camelCase with who joined', async () => {
+    client.state.rpcResult = {
+      data: [
+        { ...dbRow(), joined: [] },
+        { ...dbRow({ id: 'inv-2', uses: 1 }), joined: [{ user_id: 'u-rosa', name: 'Rosa' }] },
+      ],
+      error: null,
+    };
     const rows = await list();
+    expect(client.state.rpcCalls).toEqual([{ name: 'my_invites', args: undefined }]);
     expect(rows.map((r) => r.id)).toEqual(['inv-1', 'inv-2']);
-    expect(rows[1]).toMatchObject({ uses: 1, maxUses: 1, expiresAt: '2026-12-22T12:00:00+00:00' });
+    expect(rows[1]).toMatchObject({
+      uses: 1,
+      maxUses: 1,
+      expiresAt: '2026-12-22T12:00:00+00:00',
+      joined: [{ userId: 'u-rosa', name: 'Rosa' }],
+    });
+    expect(rows[0]?.joined).toEqual([]);
     expect(rows[0]).not.toHaveProperty('code_hash');
-    expect(calls[0]?.filters).toContainEqual(['eq', 'created_by', 'u-ana']);
+    // No table read: the redemption e-mail and the hash never come back through this path.
+    expect(calls).toHaveLength(0);
   });
 
   it('works offline (a read)', async () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    client.state.rpcResult = { data: [], error: null };
     await expect(list()).resolves.toEqual([]);
+  });
+
+  it('throws the database error', async () => {
+    client.state.rpcResult = { data: null, error: { message: 'nope' } };
+    await expect(list()).rejects.toMatchObject({ message: 'nope' });
+  });
+});
+
+describe('quota (my_invite_quota)', () => {
+  it('returns the server figures', async () => {
+    client.state.rpcResult = { data: { quota: 8, live: 3, left: 5 }, error: null };
+    expect(await quota()).toEqual({ quota: 8, live: 3, left: 5 });
+    expect(client.state.rpcCalls).toEqual([{ name: 'my_invite_quota', args: undefined }]);
   });
 });
 
