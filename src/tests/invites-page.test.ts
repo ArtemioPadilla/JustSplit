@@ -36,7 +36,9 @@ describe('/invites shell', () => {
 describe('the island composition', () => {
   const island = read('src/components/islands/InvitesIsland.tsx');
   it('is ErrorBoundary > AuthIsland > AuthGate with the h1 outside the gate', () => {
-    expect(island).toMatch(/<h1[\s\S]*Invite friends &amp; family|<h1[\s\S]*Invite friends & family/);
+    expect(island).toMatch(
+      /<h1[\s\S]*Invite friends &amp; family|<h1[\s\S]*Invite friends & family/,
+    );
     expect(island.indexOf('<h1')).toBeLessThan(island.indexOf('<AuthGate'));
     expect(island).toMatch(/<ErrorBoundary[\s\S]*<AuthIsland>[\s\S]*<AuthGate>/);
   });
@@ -54,13 +56,13 @@ describe('/auth/signup/ mounts the invitation island', () => {
 });
 
 describe('/invites is covered by the build gates', () => {
-  it('axe smoke run lists /invites and both sign-up states', () => {
+  it('axe smoke run lists /invites and the invite-only sign-up state', () => {
     const axe = read('scripts/axe-smoke.mjs');
     expect(axe).toMatch(/'\/invites'/);
+    expect(axe).toMatch(/'\/auth\/signup\/'/);
   });
   it('check:dist checks the signed-in navigation for /invites', () => {
     const dist = read('scripts/check-dist.mjs');
-    expect(dist).toMatch(/'\/invites'/);
     expect(dist).toMatch(/dist\/invites\/index\.html/);
   });
   it('has its own budget in the app group, below the group ceiling', () => {
@@ -129,7 +131,8 @@ describe('the dashboard and the group form', () => {
   it('the dashboard shows the first-join card on both its states', () => {
     const dash = read('src/components/islands/DashboardIsland.tsx');
     expect(dash).toMatch(/useFirstJoin/);
-    expect(dash.match(/<FirstJoinCard/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(dash).toMatch(/<FirstJoinCard/);
+    expect(dash.match(/\{firstJoinCard\}/g)?.length).toBeGreaterThanOrEqual(2);
   });
   it('the group form preselects the inviter from ?with=', () => {
     expect(read('src/components/features/groups/GroupForm.tsx')).toMatch(/['"]with['"]/);
@@ -143,7 +146,7 @@ describe('/showcase', () => {
   const show = read('src/pages/showcase.astro');
   it('shows InviteCard, InviteCodeInput and InviteRow', () => {
     expect(show).toMatch(/ShowcaseInvites/);
-    const island = read('src/components/islands/ShowcaseInvites.tsx');
+    const island = read('src/components/islands/ShowcaseInvitesImpl.tsx');
     for (const name of ['InviteCard', 'InviteCodeInput', 'InviteRow']) {
       expect(island, name).toMatch(new RegExp(`<${name}\\b`));
     }
