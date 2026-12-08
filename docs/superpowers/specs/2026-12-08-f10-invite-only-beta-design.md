@@ -144,7 +144,9 @@ The hook allows the new user (returns `{}`) when **either**:
 1. `lower(email)` is in `signup_allowlist` (family and the owner, added in the dashboard SQL editor), **or**
 2. `user_metadata.invite_code` (sent by the sign-up form as `options.data.invite_code`) normalises and hashes to a row with `revoked_at is null`, `now() < expires_at`, `uses < max_uses`, and `locked_email` null or equal to the e-mail. The hook then, in the same transaction, sets `uses = uses + 1` (row locked `for update`) and inserts the redemption `(invite_id, lower(email))`.
 
-Otherwise it returns `{"error": {"http_code": 403, "message": "invite_required"}}`. The form maps that to the §3.2 copy. Any path that creates a user goes through the hook: the API, OAuth (Google is off by default; an OAuth sign-up without a code is rejected unless allowlisted) and admin creates. That's why the tests and the live smoke must say how they get in (§6).
+Otherwise it returns `{"error": {"http_code": 403, "message": "invite_required"}}`. The client sees an `AuthApiError` with `status 403` and `message "invite_required"`, and no `auth.users` row is created; the form maps that to the §3.2 copy. **Observed against local GoTrue (ADR 0032):**
+- **Gated:** every path that creates a user from outside: `POST /auth/v1/signup`, `signInWithOtp` for a new address, `inviteUserByEmail`, and OAuth (Google is off by default; an OAuth sign-up without a code is rejected unless allowlisted).
+- **Not gated:** the service-role **admin `createUser`**. Only someone holding the service key can call it (the owner, the test suites), so it is not a way around the gate.
 
 ### 4.3 Friendship with the inviter: `public.claim_app_invite()` (security definer)
 
@@ -181,7 +183,7 @@ Creating and turning off invitations are writes: `assertOnline()` in the repo, `
   - `claim_app_invite` friends once and is idempotent. It does nothing for an unconfirmed e-mail or a user with no redemption.
   - `preview` statuses; unknown and wrong codes are indistinguishable.
   - `rls-mutation-check` covers the hook body.
-- **Existing suites that create users** (the RLS suite, contract tests, `live-smoke`) go through the hook. Their helpers add the test e-mail to `signup_allowlist` with the service role before creating the user. The live-smoke sign-up flow uses a **real invitation link** created by a seeded user, checks the preview card, signs up, confirms through Mailpit, and checks that the friendship with the inviter exists. A second flow checks that `/auth/signup/` without a code shows the invite-only state, and that a direct API `signUp` without a code is rejected with `invite_required`.
+- **Existing suites that create users** seed them with admin `createUser`, which the hook does not see (§4.2), so their helpers need no change. The live-smoke sign-up flow uses a **real invitation link** created by a seeded user, checks the preview card, signs up, confirms through Mailpit, and checks that the friendship with the inviter exists. A second flow checks that `/auth/signup/` without a code shows the invite-only state, and that a direct API `signUp` without a code is rejected with `invite_required`.
 - `check:offline` / `check:dist` / `axe-smoke` know `/invites/`.
 
 ## 7. Ethics
