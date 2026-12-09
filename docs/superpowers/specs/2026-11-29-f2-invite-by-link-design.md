@@ -359,5 +359,9 @@ apply, except the approve-mode items. The issues become:
 - **F2a**: DB, ADR and RLS suite.
 - **F2b**: `/join/` page, repos, and the sign-up hand-off.
 - **F2c**: admin dialog and Active links in Members.
-- **F2d**: past-expenses re-share callout.
+- **F2d**: dropped (2026-12-09, #106). §3.3 assumed that a later joiner sees no earlier group expense
+  (spec D9), but ADR 0013 (migration `20260928000012`) shows a group member **every** row of the group through
+  `can_see_shared_row`. A joiner already sees the whole history. Re-sharing would only keep rows after the
+  person leaves the group, which does not justify a callout or a hint. §9 item 5's second half
+  ("cannot read any group expense written before joining until an admin re-shares") is therefore void.
 - **F2e**: approve mode.
