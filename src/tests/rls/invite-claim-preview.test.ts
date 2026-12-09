@@ -153,6 +153,35 @@ describe('claim_app_invite', () => {
     expect(rows[0]!.status).toBe('pending');
   });
 
+  it('removes the spent code from the user metadata (B21s), and leaves the rest alone', async () => {
+    const n = await joinWith(I, 'scrub');
+    const meta = () =>
+      JSON.parse(
+        sql(`select raw_user_meta_data::text from auth.users where id = '${n.id}'`)[0] ?? 'null',
+      ) as Record<string, unknown>;
+    expect(meta()).toHaveProperty('invite_code');
+    await claim(n.db);
+    expect(meta()).not.toHaveProperty('invite_code');
+    expect(meta()).toHaveProperty('name', 'Newbie');
+    // Idempotent: a second claim with nothing to scrub still succeeds.
+    expect(await claim(n.db)).toMatchObject({ inviter_id: I.id, friended: false });
+  });
+
+  it('scrubs the code even when the claim finds nothing (allowlisted sign-up that carried a code), and only the caller', async () => {
+    const lone = await createActor('LoneWithCode');
+    const bystander = await createActor('Bystander');
+    const hasCode = (id: string) =>
+      sql(`select raw_user_meta_data ? 'invite_code' from auth.users where id = '${id}'`);
+    for (const id of [lone.id, bystander.id]) {
+      sql(
+        `update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}') || '{"invite_code":"ABCD-EFGH-JKMN-PQRS"}' where id = '${id}'`,
+      );
+    }
+    expect(await claim(lone.db)).toBeNull();
+    expect(hasCode(lone.id)).toEqual(['f']);
+    expect(hasCode(bystander.id)).toEqual(['t']);
+  });
+
   it('anon cannot call it', async () => {
     denied(await anonDb.rpc('claim_app_invite'));
   });

@@ -90,6 +90,9 @@ function ToastList() {
             </div>
             <BaseToast.Close
               aria-label="Dismiss notification"
+              // Base UI hides Close from assistive technology while the viewport is collapsed but leaves it in
+              // the tab order (axe `aria-hidden-focus`): a focusable, labelled button must be in the tree.
+              aria-hidden={false}
               className="absolute right-2 top-2 rounded-md p-1 text-foreground/50 opacity-0 transition-opacity hover:text-foreground focus:opacity-100 focus:outline-none focus:ring-2 group-hover:opacity-100"
             >
               <XIcon className="h-4 w-4" />

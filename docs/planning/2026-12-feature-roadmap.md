@@ -1,12 +1,30 @@
 # JustSplit feature roadmap: Track F (proposed, 2026-12)
 
-**Status:** proposed (2026-11-29), awaiting owner decisions (§6) · **Owner:** @ArtemioPadilla ·
+**Status:** in progress (updated 2026-12-09; see §0) · **Owner:** @ArtemioPadilla ·
 **Specs:** `docs/superpowers/specs/2026-11-29-f*-design.md` · **Sketches:** `docs/design/sketches/`
 
 This document ranks the next product features after the Inceptor migration (Track B) and alongside
 the relationship-kinds epic (Track D, plan issues D0–D12). It is design only. No issue is filed and no
 application code changes until the owner decides §6. JustSplit is **closed source** for now, so nothing
 here plans open-source or community features.
+
+## 0. Status on 2026-12-09
+
+Shipped on `inceptor` (each through issue → TDD → `check` + `test:rls` + `test:live` → PR):
+
+| Feature                                   | Issues / PRs        | What is live                                                                            |
+| ----------------------------------------- | ------------------- | --------------------------------------------------------------------------------------- |
+| F1 · share a settle-up summary, reminders | F1a #66, F1b #83    | Share/print/copy dialog, human-sent reminder text with a cool-down (no in-app delivery) |
+| F9 · insights ("my share")                | F9a #67, F9b #82    | `/insights`, "Your share" on group and event pages                                      |
+| F5 · itemized expenses                    | F5a #70, F5b #84    | "By item" in the expense form, items in the detail view (ADR 0031)                      |
+| F6a · derived activity feed               | #90                 | `/activity`, dashboard card, expense History (no audit table yet)                       |
+| F10 · invite-only beta (added 2026-12-08) | F10a #95, F10b #96  | Before User Created hook, `/invites`, preview card, first-join card (ADR 0032)          |
+| Domain only (no UI yet)                   | F3b #68, F4b #71    | `recurrence.ts`; the payment-method table, validators and pay links                     |
+| Follow-ups                                | B21r #86, #89, B21s | Currency decimals, print fix, pre-launch polish                                         |
+
+**Next:** the B20 cutover and launch gates L1–L5 (`docs/runbooks/cutover.md`), then F2 (group invite links,
+reusing `app_invites`), F4 (payment details UI), F3 (recurring UI) as decided in §6. F6b, F7, F8 and F1c wait
+for their decisions.
 
 ## 1. Method
 
