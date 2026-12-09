@@ -1526,6 +1526,108 @@ async function main() {
       await admin.from('expense_groups').delete().eq('id', lisbonId);
     }
 
+    // ── 9c. Group link admin (F2c, spec F2 §3.1) ─────────────────────────────
+    // Ana, the admin of a group of her own, makes a link from the group page with the defaults and reads it
+    // from the read-only field. Cami, signed in and not a member, opens it and joins (the database agrees).
+    // Ana's list then says "1 of 10 used"; she turns the link off and `revoked_at` is set. Each action is
+    // announced once, and the dialog is open while "Link created" is announced.
+    const portoId = crypto.randomUUID();
+    const portoName = 'Porto (smoke)';
+    const portoRow = await admin.from('expense_groups').insert({
+      id: portoId,
+      name: portoName,
+      currency: 'USD',
+      members: [
+        {
+          userId: ana.id,
+          displayName: ana.name,
+          role: 'admin',
+          joinedAt: new Date().toISOString(),
+        },
+      ],
+      member_ids: [ana.id],
+      admin_ids: [ana.id],
+      created_by: ana.id,
+    });
+    assert(!portoRow.error, `seeding the group failed: ${portoRow.error?.message}`);
+    try {
+      let madeLink = '';
+      await flow('group admin: create a link from the group page', a, async () => {
+        await goto(a, `/groups/${portoId}`);
+        await waitForText(a, /Members \(1\)/);
+        await waitForText(a, /No active links\./);
+        await a.getByRole('button', { name: 'Invite with a link' }).click();
+        const dialog = a.getByRole('dialog', { name: 'Invite with a link' });
+        await dialog.waitFor();
+        assert(
+          await dialog.getByRole('radio', { name: '7 days' }).isChecked(),
+          '7 days is not the default expiry',
+        );
+        assert(
+          await dialog.getByRole('radio', { name: '10 times' }).isChecked(),
+          '10 times is not the default use cap',
+        );
+        const tCreate = Date.now();
+        await dialog.getByRole('button', { name: 'Create link' }).click();
+        const field = dialog.getByRole('textbox', { name: 'Invite link' });
+        await field.waitFor();
+        madeLink = await field.inputValue();
+        assert(/\/join\/#invite=[A-Z0-9-]+$/.test(madeLink), `the link looks wrong: ${madeLink}`);
+        await waitForText(
+          a,
+          new RegExp(
+            `Anyone with this link can join ${portoName.replace(/[()]/g, '\\$&')} until \\d+ \\w+`,
+          ),
+        );
+        assert(
+          await a.evaluate(
+            () => document.activeElement?.closest('[aria-label="Your group link"]') !== null,
+          ),
+          'focus did not move to the created link',
+        );
+        await expectAnnouncedOnce(ana.name, tCreate, /Link created/, 'creating a group link');
+        const rows = (await admin.from('app_invites').select('*').eq('group_id', portoId)).data;
+        assert(rows?.length === 1, `expected one link row, found ${rows?.length}`);
+        assert(rows[0].max_uses === 10 && rows[0].created_by === ana.id, 'the link row is wrong');
+        await dialog.getByRole('button', { name: 'Done' }).click();
+        await dialog.waitFor({ state: 'detached' });
+      });
+
+      await flow('group admin: a signed-in non-member joins through the link', c, async () => {
+        assert(madeLink, 'there is no link to open (the previous flow failed)');
+        await goto(c, joinUrl(new URL(madeLink).hash.replace('#invite=', '')));
+        await c.getByRole('button', { name: `Join ${portoName}` }).click();
+        await c.waitForURL((u) => u.pathname.startsWith(`${BASE}/groups/${portoId}`), {
+          timeout: 20_000,
+        });
+        await eventually(
+          'Cami in member_ids',
+          async () => (await row('expense_groups', portoId)).member_ids,
+          (ids) => ids.includes(cami.id),
+        );
+      });
+
+      await flow('group admin: the list counts the use and Turn off ends the link', a, async () => {
+        await goto(a, `/groups/${portoId}`);
+        await waitForText(a, /Members \(2\)/);
+        await waitForText(a, /Created by you[\s\S]*1 of 10 used · until/);
+        const tOff = Date.now();
+        await a.getByRole('button', { name: /^Turn off link created .* by you$/ }).click();
+        await a.getByRole('button', { name: /^Yes, turn off link created .* by you$/ }).click();
+        await expectAnnouncedOnce(ana.name, tOff, /Link turned off/, 'turning a group link off');
+        await waitForText(a, /No active links\./);
+        const links = (await admin.from('app_invites').select('revoked_at').eq('group_id', portoId))
+          .data;
+        assert(
+          links?.length === 1 && links[0].revoked_at,
+          `the link is not turned off: ${JSON.stringify(links)}`,
+        );
+      });
+    } finally {
+      // The audit and the other flows count the groups: leave exactly the seeded ones (the links cascade).
+      await admin.from('expense_groups').delete().eq('id', portoId);
+    }
+
     // A group link for the seeded group, for the signed-in audit below (Ana is already a member there).
     const auditLink = await seedInvite({
       created_by: ana.id,
@@ -1564,6 +1666,33 @@ async function main() {
       { name: 'event detail', path: `/events/${data.eventId}`, ready: /Event timeline/ },
       { name: 'event edit', path: `/events/edit/${data.eventId}`, ready: /Save changes/ },
       { name: 'group detail', path: `/groups/${data.groupId}`, ready: /Members \(2\)/ },
+      {
+        // F2c: the admin's list (Ana is an admin of Casa; `auditLink` is its one active link).
+        name: 'group detail: invite links',
+        path: `/groups/${data.groupId}`,
+        ready: /Members \(2\)/,
+        after: /Invite links[\s\S]*Created by you[\s\S]*0 of 10 used · until/,
+      },
+      {
+        name: 'group detail: invite link dialog open',
+        path: `/groups/${data.groupId}`,
+        ready: /Members \(2\)/,
+        transition: true,
+        prepare: async (page) => {
+          await page.getByRole('button', { name: 'Invite with a link' }).click();
+          const dialog = page.getByRole('dialog', { name: 'Invite with a link' });
+          await dialog.getByRole('button', { name: 'Create link' }).click();
+          await dialog.getByRole('region', { name: 'Your group link' }).waitFor();
+          // As on /invites: the toast is not the state under audit, and its close button sits in a region
+          // Base UI marks aria-hidden behind the open modal.
+          const close = page.locator('button[aria-label="Dismiss notification"]');
+          if ((await close.count()) > 0) {
+            await close.first().dispatchEvent('click');
+            await close.first().waitFor({ state: 'detached' });
+          }
+        },
+        after: /Anyone with this link can join Casa \(smoke\) until/,
+      },
       { name: 'friend detail', path: `/friends/${beto.id}`, ready: /Shared expenses/ },
       {
         name: 'settlements: Pending',
