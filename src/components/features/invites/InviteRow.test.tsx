@@ -24,6 +24,8 @@ const invite = (over: Partial<AppInvite> = {}): AppInvite => ({
   maxUses: 1,
   uses: 0,
   revokedAt: null,
+  groupId: null,
+  groupName: null,
   joined: [],
   createdAt: '2026-12-08T12:00:00Z',
   ...over,

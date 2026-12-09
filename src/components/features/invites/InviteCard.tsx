@@ -83,6 +83,8 @@ export function InviteCard({
   }
 
   const named = preview.inviterName !== ANONYMOUS_INVITER;
+  // F2: a group link is for one group. It makes no friendship, so it must not promise one (spec F2 §3.2, §7).
+  const groupName = preview.kind === 'group' ? (preview.groupName ?? 'a group') : null;
   const today = now ?? new Date();
   return (
     <section
@@ -101,15 +103,34 @@ export function InviteCard({
             level={headingLevel}
             className="font-display text-xl font-semibold leading-tight tracking-tight text-foreground"
           >
-            {named
-              ? `${preview.inviterName} invited you to JustSplit`
-              : "You're invited to JustSplit"}
+            {groupName !== null
+              ? named
+                ? `${preview.inviterName} invited you to join ${groupName}`
+                : `You're invited to join ${groupName}`
+              : named
+                ? `${preview.inviterName} invited you to JustSplit`
+                : "You're invited to JustSplit"}
           </Heading>
-          <p className="text-sm text-muted-foreground">Split costs with friends and family.</p>
-          {named && (
-            <p className="text-sm text-foreground">
-              You&apos;ll be connected with {preview.inviterName} when you join.
-            </p>
+          {groupName !== null ? (
+            <>
+              {preview.memberCount !== null && (
+                <p className="text-sm text-muted-foreground">
+                  {preview.memberCount === 1 ? '1 member' : `${preview.memberCount} members`}
+                </p>
+              )}
+              <p className="text-sm text-foreground">
+                Members will see your name. You&apos;ll see the expenses the group shares with you.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">Split costs with friends and family.</p>
+              {named && (
+                <p className="text-sm text-foreground">
+                  You&apos;ll be connected with {preview.inviterName} when you join.
+                </p>
+              )}
+            </>
           )}
         </div>
       </div>

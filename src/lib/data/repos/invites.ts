@@ -4,10 +4,12 @@ import { withBase } from '@/lib/href';
 import {
   APP_INVITE_COLUMNS,
   AppInviteSchema,
+  GroupJoinResultSchema,
   InviteClaimSchema,
   InviteQuotaSchema,
   InvitePreviewSchema,
   type AppInvite,
+  type GroupJoinResult,
   type InviteClaim,
   type InviteQuota,
   type InvitePreview,
@@ -56,6 +58,11 @@ export interface CreatedInvite {
 /** The sign-up link for a code. The fragment is never sent to a server. */
 export function inviteLink(code: string): string {
   return `${new URL(withBase('/auth/signup/'), window.location.origin).href}#invite=${code}`;
+}
+
+/** The join-page link for a code (group links, F2): same `#invite=` fragment, so the stash keeps working. */
+export function joinLink(code: string): string {
+  return `${new URL(withBase('/join/'), window.location.origin).href}#invite=${code}`;
 }
 
 /**
@@ -133,4 +140,66 @@ export async function claim(): Promise<InviteClaim | null> {
   const { data, error } = await requireSupabase().rpc('claim_app_invite');
   if (error) throw error;
   return data === null || data === undefined ? null : InviteClaimSchema.parse(data);
+}
+
+export interface CreateGroupLinkInput {
+  expiresInDays: 1 | 7 | 30;
+  maxUses: 1 | 10 | 50;
+  /** Seen only by the group's admins. */
+  label?: string;
+}
+
+/**
+ * Creates a group link (F2, spec §3.2): an `app_invites` row with `group_id`, made by a group admin (RLS).
+ * Same device-side code as `create`; the link is `/join/#invite=CODE` and is shown once. The expiry is
+ * computed here but the server caps it at now + 30 days, so a minute is shaved off: a client clock a few
+ * seconds ahead must not turn "30 days" into a rejected insert.
+ */
+export async function createGroupLink(
+  groupId: string,
+  input: CreateGroupLinkInput,
+): Promise<CreatedInvite> {
+  assertOnline(); // ADR 0015: writes require a connection
+  const uid = requireUid();
+  const code = newInviteCode();
+  const label = input.label?.trim();
+  const row = {
+    id: newRowId(),
+    code_hash: await hashInviteCode(code),
+    created_by: uid,
+    group_id: groupId,
+    max_uses: input.maxUses,
+    expires_at: new Date(Date.now() + input.expiresInDays * 86_400_000 - 60_000).toISOString(),
+    ...(label ? { label } : {}),
+  };
+  const { data, error } = await requireSupabase()
+    .from('app_invites')
+    .insert(row)
+    .select(APP_INVITE_COLUMNS)
+    .single();
+  if (error) throw isQuotaError(error) ? new InviteQuotaError() : error;
+  return { invite: AppInviteSchema.parse(data), code, link: joinLink(code) };
+}
+
+/**
+ * Joins the group a link is for (authenticated). The server decides everything (rate limit, expiry,
+ * capacity); the outcome comes back as a status for the page to put in a sentence. It adds a member, so it
+ * refuses offline.
+ */
+export async function joinGroup(code: string): Promise<GroupJoinResult> {
+  assertOnline(); // ADR 0015: it adds a member
+  const { data, error } = await requireSupabase().rpc('join_group_with_invite', { p_code: code });
+  if (error) throw error;
+  return GroupJoinResultSchema.parse(data);
+}
+
+/** The group links of one group, newest first (RLS: only the group's admins see any). For the admin dialog (F2c). */
+export async function listGroupLinks(groupId: string): Promise<AppInvite[]> {
+  const { data, error } = await requireSupabase()
+    .from('app_invites')
+    .select(APP_INVITE_COLUMNS)
+    .eq('group_id', groupId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((row: unknown) => AppInviteSchema.parse(row));
 }

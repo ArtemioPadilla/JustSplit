@@ -22,6 +22,7 @@
  *   /settlements/?event=x         -> the settlements page, not the shell
  *   /auth/callback/?code=x        -> the callback page, not the shell (Google sign-in)
  *   /settlements  (no slash)      -> the settlements page (the nav links carry no slash)
+ *   /join/                        -> the group-link page (F2b), not the 404 shell
  *   /landing/                     -> the precached static page
  *   /nope/deeper/path             -> the shell
  *   /rest/v1/..., /auth/v1/...    -> untouched: the network error, never the shell
@@ -138,6 +139,8 @@ async function main() {
     await expectIslands('/settlements/?event=x', ['SettlementsIsland'], ['AppRouterIsland']);
     await expectIslands('/auth/callback/?code=x', ['AuthCallbackIsland'], ['AppRouterIsland']);
     await expectIslands('/settlements', ['SettlementsIsland'], ['AppRouterIsland']);
+    // F2b: a group link opened offline gets its own shell (the page says it is offline), not the 404 one.
+    await expectIslands('/join/', ['JoinIsland'], ['AppRouterIsland']);
     await expectIslands('/landing/', [], ['AppRouterIsland']);
     await expectIslands('/nope/deeper/path', ['AppRouterIsland']);
 

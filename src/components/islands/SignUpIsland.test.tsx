@@ -113,6 +113,18 @@ describe('with an invitation link', () => {
     expect(preview).toHaveBeenCalledTimes(1);
   });
 
+  it('a group link is announced and shown as joining the group, not as an invitation to JustSplit (F2b)', async () => {
+    preview.mockResolvedValue(ok({ kind: 'group', groupName: 'Lisbon trip', memberCount: 4 }));
+    render(<SignUpIsland signInHref={SIGN_IN} />);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Ana invited you to join Lisbon trip' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Invitation accepted. Ana invited you to join Lisbon trip.',
+    );
+    expect(screen.queryByText(/connected with/i)).not.toBeInTheDocument();
+  });
+
   it('a locked invitation shows the masked address and asks for that one', async () => {
     preview.mockResolvedValue(ok({ locked: true, maskedEmail: 'r***@gmail.com' }));
     const user = userEvent.setup();

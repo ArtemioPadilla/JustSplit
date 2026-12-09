@@ -18,11 +18,12 @@ export { firstJoinKey };
 export interface FirstJoin {
   inviterId: string;
   inviterName: string;
+  /** F2b: set when the invitation was a group link; the card then offers the group, not a friendship. */
+  groupId?: string;
+  groupName?: string | null;
 }
 
-function readState(
-  uid: string,
-): { inviterId: string; inviterName: string; dismissed: boolean } | null {
+function readState(uid: string): (FirstJoin & { dismissed: boolean }) | null {
   try {
     const raw = localStorage.getItem(firstJoinKey(uid));
     if (!raw) return null;
@@ -44,9 +45,12 @@ function writeStorage(key: string, value: string): void {
 /** The person to show the card for, or null (nothing to show, or already dismissed). */
 export function readFirstJoin(uid: string): FirstJoin | null {
   const state = readState(uid);
-  return state && !state.dismissed
-    ? { inviterId: state.inviterId, inviterName: state.inviterName }
-    : null;
+  if (!state || state.dismissed) return null;
+  return {
+    inviterId: state.inviterId,
+    inviterName: state.inviterName,
+    ...(state.groupId ? { groupId: state.groupId, groupName: state.groupName ?? null } : {}),
+  };
 }
 
 /** Hides the card for good (a dismissed state is kept, so a later claim does not bring it back). */
@@ -77,13 +81,15 @@ export function claimInviteOnce(uid: string): Promise<FirstJoin | null> {
     try {
       const result = await claim();
       writeStorage(claimedKey(uid), '1');
-      if (result?.inviterId && !readState(uid)) {
+      // A group link joins a group and may have no inviter on record; the card still has something true to say.
+      if ((result?.inviterId || result?.groupId) && !readState(uid)) {
         writeStorage(
           firstJoinKey(uid),
           JSON.stringify({
-            inviterId: result.inviterId,
+            inviterId: result.inviterId ?? '',
             inviterName: result.inviterName ?? 'your friend',
             dismissed: false,
+            ...(result.groupId ? { groupId: result.groupId, groupName: result.groupName } : {}),
           }),
         );
       }

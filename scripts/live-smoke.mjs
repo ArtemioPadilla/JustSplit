@@ -1369,6 +1369,171 @@ async function main() {
       },
     );
 
+    // ── 9b. Group invite links (F2b, spec F2) ────────────────────────────────
+    // Ana is the admin of a group of her own (so the groups the other flows count stay as they were) and has
+    // group links for it. Someone signed out opens a link and sees the group, with no friendship promised;
+    // they take "I have an account", sign in as Cami through the real form, come back to /join/ by `?next=`,
+    // join, and land on the group, where the database agrees. A link turned off between the preview and the
+    // click is one plain sentence, announced once; a second person (Beto) then joins directly.
+    const lisbonId = crypto.randomUUID();
+    const lisbonName = 'Lisbon (smoke)';
+    const lisbonRow = await admin.from('expense_groups').insert({
+      id: lisbonId,
+      name: lisbonName,
+      currency: 'USD',
+      members: [
+        {
+          userId: ana.id,
+          displayName: ana.name,
+          role: 'admin',
+          joinedAt: new Date().toISOString(),
+        },
+      ],
+      member_ids: [ana.id],
+      admin_ids: [ana.id],
+      created_by: ana.id,
+    });
+    assert(!lisbonRow.error, `seeding the group failed: ${lisbonRow.error?.message}`);
+    const groupLink = await seedInvite({
+      created_by: ana.id,
+      label: 'Lisbon link (smoke)',
+      group_id: lisbonId,
+      max_uses: 10,
+    });
+    const turnedOffLink = await seedInvite({
+      created_by: ana.id,
+      label: 'Lisbon link 2 (smoke)',
+      group_id: lisbonId,
+      max_uses: 10,
+    });
+    const joinerContext = await newContext('Joiner');
+    const j = await joinerContext.newPage();
+    const joinUrl = (code) => `/join/#invite=${code}`;
+    const groupHeading = new RegExp(
+      `${anaName} invited you to join ${lisbonName.replace(/[()]/g, '\\$&')}`,
+    );
+
+    try {
+      await flow('group link: signed out sees the group and two ways forward', j, async () => {
+        await j.goto(url(joinUrl(groupLink.code)), { waitUntil: 'networkidle' });
+        await waitForText(j, groupHeading);
+        assert(new URL(j.url()).hash === '', `the fragment is still in the URL: ${j.url()}`);
+        assert(
+          (await j.evaluate(() => sessionStorage.getItem('justsplit:invite-code'))) ===
+            groupLink.code,
+          'the code was not kept in sessionStorage',
+        );
+        assert((await j.locator('h1').count()) === 1, 'expected exactly one h1');
+        const card = await j.getByRole('region', { name: 'Invitation' }).innerText();
+        assert(/1 member/.test(card), `the member count is missing: ${card}`);
+        assert(!/connected with/i.test(card), 'a group link promised a friendship');
+        assert(!card.includes(groupLink.code), 'the full code is printed on the card');
+        const signUpHref = await j
+          .getByRole('link', { name: 'Create account to join' })
+          .getAttribute('href');
+        const signInHref = await j
+          .getByRole('link', { name: 'I have an account' })
+          .getAttribute('href');
+        assert(signUpHref === `${BASE}/auth/signup/?next=/join/`, `sign-up link: ${signUpHref}`);
+        assert(signInHref === `${BASE}/auth/signin/?next=/join/`, `sign-in link: ${signInHref}`);
+        assert(
+          (await j.getByRole('button', { name: /^Join/ }).count()) === 0,
+          'a Join button is shown signed out',
+        );
+        for (const violation of await axeViolations(j)) fail('axe /join/ signed out', violation);
+        for (const violation of await ariaTreeViolations(j))
+          fail('a11y tree /join/ signed out', violation);
+        await j.setViewportSize({ width: 375, height: 800 });
+        const overflow = await overflowOf(j);
+        if (overflow) fail('overflow /join/ signed out at 375px', overflow);
+        await j.setViewportSize({ width: 1280, height: 800 });
+      });
+
+      await flow(
+        'group link: sign in through ?next=/join/, join, land on the group',
+        j,
+        async () => {
+          await j.getByRole('link', { name: 'I have an account' }).click();
+          await j.waitForURL((u) => u.pathname.startsWith(`${BASE}/auth/signin`));
+          await j.locator('#login-email').fill(cami.email);
+          await j.locator('#login-password').fill(PASSWORD);
+          await j.getByRole('button', { name: /^sign in$/i }).click();
+          await j.waitForURL((u) => u.pathname.startsWith(`${BASE}/join`), { timeout: 20_000 });
+          const joinButton = j.getByRole('button', { name: `Join ${lisbonName}` });
+          await joinButton.waitFor();
+          assert((await j.getByRole('link', { name: 'Not now' }).count()) === 1, 'no "Not now"');
+          await settle(j);
+          for (const violation of await axeViolations(j)) fail('axe /join/ signed in', violation);
+          await joinButton.click();
+          await j.waitForURL((u) => u.pathname.startsWith(`${BASE}/groups/${lisbonId}`), {
+            timeout: 20_000,
+          });
+          const group = await eventually(
+            'Cami in member_ids',
+            () => row('expense_groups', lisbonId),
+            (g) => g.member_ids.includes(cami.id),
+          );
+          assert(group.member_ids.includes(ana.id), 'Ana left her own group');
+          await waitForText(j, new RegExp(lisbonName.replace(/[()]/g, '\\$&')));
+          assert(
+            (await j.evaluate(() => sessionStorage.getItem('justsplit:invite-code'))) === null,
+            'the spent code is still stashed',
+          );
+        },
+      );
+
+      await flow('group link: turned off between the preview and the click', b, async () => {
+        await goto(b, joinUrl(turnedOffLink.code));
+        const joinButton = b.getByRole('button', { name: `Join ${lisbonName}` });
+        await joinButton.waitFor();
+        await admin
+          .from('app_invites')
+          .update({ revoked_at: new Date().toISOString() })
+          .eq('id', turnedOffLink.id);
+        const tClick = Date.now();
+        await joinButton.click();
+        await expectAnnouncedOnce(
+          beto.name,
+          tClick,
+          /turned this link off|This link was turned off/,
+          'a turned-off group link',
+        );
+        assert((await joinButton.count()) === 0, 'Join is still offered for a link that is off');
+        assert(
+          !(await row('expense_groups', lisbonId)).member_ids.includes(beto.id),
+          'Beto joined through a link that was turned off',
+        );
+      });
+
+      await flow(
+        'group link: a signed-in person who is not a member joins directly',
+        b,
+        async () => {
+          await goto(b, joinUrl(groupLink.code));
+          await b.getByRole('button', { name: `Join ${lisbonName}` }).click();
+          await b.waitForURL((u) => u.pathname.startsWith(`${BASE}/groups/${lisbonId}`), {
+            timeout: 20_000,
+          });
+          await eventually(
+            'Beto in member_ids',
+            async () => (await row('expense_groups', lisbonId)).member_ids,
+            (ids) => ids.includes(beto.id),
+          );
+        },
+      );
+    } finally {
+      // The audit and the other flows count Ana's groups: leave exactly the seeded ones (the links cascade).
+      await admin.from('expense_groups').delete().eq('id', lisbonId);
+    }
+
+    // A group link for the seeded group, for the signed-in audit below (Ana is already a member there).
+    const auditLink = await seedInvite({
+      created_by: ana.id,
+      label: 'Casa link (smoke)',
+      group_id: data.groupId,
+      max_uses: 10,
+    });
+
     // ── Signed-in axe + overflow, in light, dark and 375px ───────────────────
     // A payment on the ledger gives History a row (and an Undo button) to scan.
     await admin.from('settlements').insert({
@@ -1463,6 +1628,12 @@ async function main() {
         name: 'sign-up: invitation already used',
         path: `/auth/signup/#invite=${spent.usedUp.code}`,
         ready: /This invitation has already been used/,
+      },
+      {
+        name: 'join: a group link, signed in',
+        path: `/join/#invite=${auditLink.code}`,
+        ready: new RegExp(`${anaName} invited you to join Casa`),
+        after: /Join Casa \(smoke\)/,
       },
       {
         name: 'invites',

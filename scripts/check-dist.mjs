@@ -76,6 +76,9 @@ const NON_APP_PAGES = [
   'dist/help/index.html',
   'dist/auth/signin/index.html',
   'dist/auth/signup/index.html',
+  // /join/ (F2b) is where a group link lands for someone who may have no account yet: no signed-in app nav,
+  // so no current section (like the /auth/* pages it hands off to).
+  'dist/join/index.html',
   'dist/showcase/index.html',
 ];
 

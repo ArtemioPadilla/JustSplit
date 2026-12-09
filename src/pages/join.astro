@@ -1,0 +1,40 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import JoinIsland from '../components/islands/JoinIsland';
+import { withBase } from '../lib/href';
+
+// `/join/`'s shell (F2b, spec F2 §3.2, §6): where a group invite link lands, signed in or not. One route island,
+// `client:only="react"` with a static skeleton, like `invites.astro`, but WITHOUT the AuthGate redirect: a
+// signed-out visitor sees the group they were invited to before anything is asked of them. Not in the app nav
+// (the person may have no account yet), and `noindex`: the code travels in the fragment, but the page is no
+// destination for a search engine.
+---
+
+<BaseLayout
+  noindex
+  title="Join a group · JustSplit"
+  description="Join a group on JustSplit with an invite link."
+>
+  <main id="main-content">
+    <JoinIsland client:only="react">
+      <div
+        slot="fallback"
+        class="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-10"
+        aria-busy="true"
+      >
+        <div class="h-8 w-64 animate-pulse rounded bg-muted"></div>
+        <div class="h-28 w-full animate-pulse rounded bg-muted"></div>
+        <div class="h-11 w-full animate-pulse rounded bg-muted"></div>
+        <noscript>
+          <h1 class="mt-8 font-display text-3xl font-semibold text-foreground">
+            This page needs JavaScript
+          </h1>
+          <p class="mt-4 text-muted-foreground">
+            Joining a group runs in the browser. Enable JavaScript, or go
+            <a class="underline" href={withBase('/landing/')}>learn more about JustSplit</a>.
+          </p>
+        </noscript>
+      </div>
+    </JoinIsland>
+  </main>
+</BaseLayout>

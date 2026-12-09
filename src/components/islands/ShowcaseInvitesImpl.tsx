@@ -21,6 +21,8 @@ const row = (over: Partial<AppInvite>): AppInvite => ({
   maxUses: 1,
   uses: 0,
   revokedAt: null,
+  groupId: null,
+  groupName: null,
   joined: [],
   createdAt: '2026-12-08T12:00:00Z',
   ...over,
@@ -47,6 +49,25 @@ export default function ShowcaseInvitesImpl() {
             locked: true,
             maskedEmail: 'r***@example.com',
             expiresAt: '2026-12-22T12:00:00Z',
+            kind: 'app',
+            groupName: null,
+            memberCount: null,
+          }}
+        />
+        <InviteCard
+          label="Invitation (group link)"
+          headingLevel={3}
+          now={NOW}
+          code={CODE}
+          preview={{
+            status: 'ok',
+            inviterName: 'Ana',
+            locked: false,
+            maskedEmail: null,
+            expiresAt: '2026-12-22T12:00:00Z',
+            kind: 'group',
+            groupName: 'Sample trip',
+            memberCount: 4,
           }}
         />
         <InviteCard
@@ -60,6 +81,9 @@ export default function ShowcaseInvitesImpl() {
             locked: false,
             maskedEmail: null,
             expiresAt: '2026-12-22T12:00:00Z',
+            kind: 'app',
+            groupName: null,
+            memberCount: null,
           }}
         />
       </div>

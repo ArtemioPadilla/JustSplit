@@ -18,6 +18,9 @@ const AppInviteRowSchema = z.object({
   uses: z.number(),
   revoked_at: IsoDate.nullable(),
   created_at: IsoDate,
+  /** F2a: set on a group link, null on a plain invitation (older responses omit both). */
+  group_id: z.string().nullable().default(null),
+  group_name: z.string().nullable().default(null),
   /**
    * `my_invites()` only (F10b): the redeemers who claimed AND are still the caller's accepted friends. An insert's
    * returned row has no such column, hence the default. Never an e-mail.
@@ -27,7 +30,7 @@ const AppInviteRowSchema = z.object({
 
 /** Columns an insert asks back (no `code_hash`, no `created_by`: it is always the caller). */
 export const APP_INVITE_COLUMNS =
-  'id,label,locked_email,expires_at,max_uses,uses,revoked_at,created_at';
+  'id,label,locked_email,expires_at,max_uses,uses,revoked_at,created_at,group_id';
 
 export const AppInviteSchema = AppInviteRowSchema.transform((row) => ({
   id: row.id,
@@ -38,6 +41,8 @@ export const AppInviteSchema = AppInviteRowSchema.transform((row) => ({
   uses: row.uses,
   revokedAt: row.revoked_at,
   createdAt: row.created_at,
+  groupId: row.group_id,
+  groupName: row.group_name,
   joined: row.joined.map((who) => ({ userId: who.user_id, name: who.name })),
 }));
 export type AppInvite = z.output<typeof AppInviteSchema>;
@@ -59,6 +64,10 @@ const PreviewWire = z.union([
     locked: z.boolean(),
     masked_email: z.string().nullable(),
     expires_at: IsoDate,
+    // F2a: absent in older responses, which are plain invitations.
+    kind: z.enum(['app', 'group']).default('app'),
+    group_name: z.string().nullable().default(null),
+    member_count: z.number().nullable().default(null),
   }),
 ]);
 
@@ -68,6 +77,10 @@ interface InvitePreviewDetails {
   /** `r***@gmail.com` when the invitation is locked to one address. */
   maskedEmail: string | null;
   expiresAt: string;
+  /** `group`: a link to join one group (no friendship); `app`: an invitation to JustSplit. */
+  kind: 'app' | 'group';
+  groupName: string | null;
+  memberCount: number | null;
 }
 /** An invitation that can be used. */
 export type OkInvitePreview = InvitePreviewDetails & { status: 'ok' };
@@ -85,6 +98,9 @@ export const InvitePreviewSchema = PreviewWire.transform((wire): InvitePreview =
     locked: wire.locked,
     maskedEmail: wire.masked_email,
     expiresAt: wire.expires_at,
+    kind: wire.kind,
+    groupName: wire.group_name,
+    memberCount: wire.member_count,
   };
 });
 
@@ -94,11 +110,15 @@ export const InviteClaimSchema = z
     inviter_id: z.string().nullable(),
     inviter_name: z.string().nullable(),
     friended: z.boolean(),
+    // F2a: present only when the claim joined a group.
+    group_id: z.string().nullish(),
+    group_name: z.string().nullish(),
   })
   .transform((wire) => ({
     inviterId: wire.inviter_id,
     inviterName: wire.inviter_name,
     friended: wire.friended,
+    ...(wire.group_id ? { groupId: wire.group_id, groupName: wire.group_name ?? null } : {}),
   }));
 export type InviteClaim = z.output<typeof InviteClaimSchema>;
 
@@ -107,5 +127,28 @@ export const FirstJoinStateSchema = z.object({
   inviterId: z.string(),
   inviterName: z.string(),
   dismissed: z.boolean(),
+  /** F2b: set when the claim joined a group instead of befriending the inviter. */
+  groupId: z.string().optional(),
+  groupName: z.string().nullable().optional(),
 });
 export type FirstJoinState = z.infer<typeof FirstJoinStateSchema>;
+
+/** What `join_group_with_invite` returns: the outcome, and the group when the caller is now in it. */
+export const GroupJoinResultSchema = z
+  .discriminatedUnion('status', [
+    z.object({
+      status: z.enum(['joined', 'already_member']),
+      group_id: z.string(),
+      group_name: z.string(),
+    }),
+    z.object({
+      status: z.enum(['expired', 'revoked', 'used_up', 'group_full', 'invalid', 'rate_limited']),
+    }),
+  ])
+  .transform((wire) =>
+    'group_id' in wire
+      ? { status: wire.status, groupId: wire.group_id, groupName: wire.group_name }
+      : { status: wire.status },
+  );
+export type GroupJoinResult = z.output<typeof GroupJoinResultSchema>;
+export type GroupJoinStatus = GroupJoinResult['status'];

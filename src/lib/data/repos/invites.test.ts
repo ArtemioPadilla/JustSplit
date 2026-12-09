@@ -74,7 +74,19 @@ vi.mock('../client', () => ({
 // `require-adapter` (assertOnline, requireUid) imports the adapter module; this repo never uses the adapter.
 vi.mock('@/lib/data/adapter', () => ({ storageAdapter: null }));
 
-import { InviteQuotaError, claim, create, list, preview, quota, revoke } from './invites';
+import {
+  InviteQuotaError,
+  claim,
+  create,
+  createGroupLink,
+  joinGroup,
+  joinLink,
+  list,
+  listGroupLinks,
+  preview,
+  quota,
+  revoke,
+} from './invites';
 
 const USER = { uid: 'u-ana', email: 'ana@example.com', displayName: 'Ana' } as unknown as AuthUser;
 
@@ -251,6 +263,9 @@ describe('preview', () => {
       locked: true,
       maskedEmail: 'r***@gmail.com',
       expiresAt: '2026-12-22T12:00:00+00:00',
+      kind: 'app',
+      groupName: null,
+      memberCount: null,
     });
   });
 
@@ -311,5 +326,136 @@ describe('claim', () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
     await expect(claim()).rejects.toBeInstanceOf(OfflineWriteError);
     expect(client.state.rpcCalls).toHaveLength(0);
+  });
+});
+
+describe('joinLink', () => {
+  it('is the /join/ page with the code in the fragment', () => {
+    expect(joinLink('K7QM-2XRA-9BCD-EF12')).toBe(
+      `${window.location.origin}/join/#invite=K7QM-2XRA-9BCD-EF12`,
+    );
+  });
+});
+
+describe('createGroupLink', () => {
+  const groupRow = (over: Record<string, unknown> = {}) =>
+    dbRow({ max_uses: 10, group_id: 'g1', ...over });
+
+  it('stores only the hash, the group, the uses and an expiry, and returns code and link once', async () => {
+    client.state.insertResult = { data: groupRow(), error: null };
+    const before = Date.now();
+    const result = await createGroupLink('g1', { expiresInDays: 7, maxUses: 10, label: ' Trip ' });
+    const insert = calls.find((c) => c.op === 'insert');
+    expect(insert?.table).toBe('app_invites');
+    const row = insert?.payload as Record<string, unknown>;
+
+    const expectedHash = createHash('sha256').update(result.code.replaceAll('-', '')).digest('hex');
+    expect(row.code_hash).toBe(expectedHash);
+    expect(JSON.stringify(row)).not.toContain(result.code);
+    expect(row).toMatchObject({ created_by: 'u-ana', group_id: 'g1', max_uses: 10, label: 'Trip' });
+    expect(row).not.toHaveProperty('locked_email');
+
+    const expires = new Date(row.expires_at as string).getTime();
+    expect(expires).toBeLessThanOrEqual(Date.now() + 7 * 86_400_000);
+    expect(expires).toBeGreaterThan(before + 6.9 * 86_400_000);
+
+    expect(result.link).toBe(`${window.location.origin}/join/#invite=${result.code}`);
+    expect(result.invite).toMatchObject({ groupId: 'g1', maxUses: 10 });
+  });
+
+  it('never asks for more than the 30 days the server allows, whatever the clock rounding', async () => {
+    client.state.insertResult = { data: groupRow(), error: null };
+    await createGroupLink('g1', { expiresInDays: 30, maxUses: 50 });
+    const row = calls.find((c) => c.op === 'insert')?.payload as Record<string, unknown>;
+    expect(new Date(row.expires_at as string).getTime()).toBeLessThan(Date.now() + 30 * 86_400_000);
+  });
+
+  it('maps the quota trigger error to InviteQuotaError', async () => {
+    client.state.insertResult = { data: null, error: { message: 'invite_quota_exceeded' } };
+    await expect(createGroupLink('g1', { expiresInDays: 1, maxUses: 1 })).rejects.toBeInstanceOf(
+      InviteQuotaError,
+    );
+  });
+
+  it('refuses offline before any request starts', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    await expect(createGroupLink('g1', { expiresInDays: 1, maxUses: 1 })).rejects.toBeInstanceOf(
+      OfflineWriteError,
+    );
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe('joinGroup', () => {
+  it('calls join_group_with_invite with the code as typed and parses the result', async () => {
+    client.state.rpcResult = {
+      data: { status: 'joined', group_id: 'g1', group_name: 'Trip' },
+      error: null,
+    };
+    expect(await joinGroup('k7qm-2xra')).toEqual({
+      status: 'joined',
+      groupId: 'g1',
+      groupName: 'Trip',
+    });
+    expect(client.state.rpcCalls).toEqual([
+      { name: 'join_group_with_invite', args: { p_code: 'k7qm-2xra' } },
+    ]);
+  });
+
+  it('passes a refusal through as a status', async () => {
+    client.state.rpcResult = { data: { status: 'group_full' }, error: null };
+    expect(await joinGroup('x')).toEqual({ status: 'group_full' });
+  });
+
+  it('throws the database error', async () => {
+    client.state.rpcResult = { data: null, error: { message: 'nope' } };
+    await expect(joinGroup('x')).rejects.toMatchObject({ message: 'nope' });
+  });
+
+  it('refuses offline before any request starts (it adds a member)', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    await expect(joinGroup('x')).rejects.toBeInstanceOf(OfflineWriteError);
+    expect(client.state.rpcCalls).toHaveLength(0);
+  });
+});
+
+describe('listGroupLinks', () => {
+  it("reads one group's links from the table, parsed", async () => {
+    client.state.selectResult = {
+      data: [dbRow({ id: 'inv-9', group_id: 'g1', max_uses: 50 })],
+      error: null,
+    };
+    const rows = await listGroupLinks('g1');
+    const read = calls.find((c) => c.table === 'app_invites');
+    expect(read?.op).toBe('select');
+    expect(read?.filters).toContainEqual(['eq', 'group_id', 'g1']);
+    expect(rows[0]).toMatchObject({ id: 'inv-9', groupId: 'g1', maxUses: 50 });
+  });
+
+  it('throws the database error', async () => {
+    client.state.selectResult = { data: null, error: { message: 'nope' } };
+    await expect(listGroupLinks('g1')).rejects.toMatchObject({ message: 'nope' });
+  });
+});
+
+describe('claim of a group link', () => {
+  it('names the group that was joined', async () => {
+    client.state.rpcResult = {
+      data: {
+        inviter_id: 'u-rosa',
+        inviter_name: 'Rosa',
+        friended: false,
+        group_id: 'g1',
+        group_name: 'Trip',
+      },
+      error: null,
+    };
+    expect(await claim()).toEqual({
+      inviterId: 'u-rosa',
+      inviterName: 'Rosa',
+      friended: false,
+      groupId: 'g1',
+      groupName: 'Trip',
+    });
   });
 });

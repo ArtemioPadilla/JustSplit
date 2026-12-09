@@ -35,6 +35,10 @@ describe('safeNext (plan B4, spec D2)', () => {
     expect(safeNext('/expenses/abc-1?event=x')).toBe('/expenses/abc-1?event=x');
   });
 
+  it('allows the group-link page, so sign-in and sign-up can hand back to it (F2b)', () => {
+    expect(safeNext('/join/')).toBe('/join/');
+  });
+
   it.each(['expenses', 'events', 'groups', 'friends', 'settlements', 'profile'])(
     'allows the %s route family',
     (family) => {
