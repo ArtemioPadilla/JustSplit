@@ -367,9 +367,7 @@ describe('createGroupLink', () => {
     client.state.insertResult = { data: groupRow(), error: null };
     await createGroupLink('g1', { expiresInDays: 30, maxUses: 50 });
     const row = calls.find((c) => c.op === 'insert')?.payload as Record<string, unknown>;
-    expect(new Date(row.expires_at as string).getTime()).toBeLessThan(
-      Date.now() + 30 * 86_400_000,
-    );
+    expect(new Date(row.expires_at as string).getTime()).toBeLessThan(Date.now() + 30 * 86_400_000);
   });
 
   it('maps the quota trigger error to InviteQuotaError', async () => {

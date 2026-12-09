@@ -25,7 +25,7 @@ const base = {
   memberCount: null,
 };
 const group = { kind: 'group' as const, groupName: 'Lisbon trip', memberCount: 4 };
-const preview =(over: Partial<Extract<InvitePreview, { status: 'ok' }>> = {}): InvitePreview => ({
+const preview = (over: Partial<Extract<InvitePreview, { status: 'ok' }>> = {}): InvitePreview => ({
   status: 'ok',
   ...base,
   ...over,

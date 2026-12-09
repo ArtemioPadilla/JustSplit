@@ -30,7 +30,11 @@ import JoinIsland from './JoinIsland';
  *  - an app invitation is explained, not joined; offline the preview says so and writes are blocked.
  */
 const CODE = 'K7QM-2XRA-9FJD-TW4P';
-const USER = { uid: 'u-cami', email: 'cami@example.com', displayName: 'Cami' } as unknown as AuthUser;
+const USER = {
+  uid: 'u-cami',
+  email: 'cami@example.com',
+  displayName: 'Cami',
+} as unknown as AuthUser;
 const okGroup = (over: Record<string, unknown> = {}) => ({
   status: 'ok' as const,
   inviterName: 'Ana',
@@ -106,7 +110,10 @@ describe('the code', () => {
     openAt('/join/');
     render(<JoinIsland />);
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Open your invite link again to join a group' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Open your invite link again to join a group',
+      }),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /dashboard/i })).toHaveAttribute('href', '/');
     expect(preview).not.toHaveBeenCalled();
@@ -182,7 +189,11 @@ describe('signed in', () => {
   });
 
   it('already a member goes to the group too', async () => {
-    joinGroup.mockResolvedValue({ status: 'already_member', groupId: 'g1', groupName: 'Lisbon trip' });
+    joinGroup.mockResolvedValue({
+      status: 'already_member',
+      groupId: 'g1',
+      groupName: 'Lisbon trip',
+    });
     render(<JoinIsland />);
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Join Lisbon trip' }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/groups/g1'));
@@ -229,7 +240,7 @@ describe('signed in', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'This is an invitation to JustSplit' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/you already have an account/i)).toBeInTheDocument();
+    expect(screen.getByText(/you already have a JustSplit account/i)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /create your account/i })).not.toBeInTheDocument();
   });
 });
@@ -292,7 +303,9 @@ describe('connection', () => {
     });
     await waitFor(() => expect(join).toHaveAttribute('aria-disabled', 'true'));
     const described = join.getAttribute('aria-describedby');
-    expect(described && document.getElementById(described)).toHaveTextContent(/offline|connection/i);
+    expect(described && document.getElementById(described)).toHaveTextContent(
+      /offline|connection/i,
+    );
     await userEvent.setup().click(join);
     expect(joinGroup).not.toHaveBeenCalled();
     expect(within(document.body).queryByRole('alert')).not.toBeInTheDocument();

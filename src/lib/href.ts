@@ -32,6 +32,8 @@ const NEXT_ROUTE_FAMILIES: ReadonlySet<string> = new Set([
   'friends',
   'settlements',
   'profile',
+  // F2b: a group link's sign-in / sign-up hand back to the join page.
+  'join',
 ]);
 
 /** Same-origin path, optionally with a query string, no dot-dot, no scheme. */
