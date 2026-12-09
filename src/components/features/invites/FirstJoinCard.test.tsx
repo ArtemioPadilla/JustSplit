@@ -53,6 +53,67 @@ describe('FirstJoinCard', () => {
   });
 });
 
+/**
+ * F2b (spec F2 §3.3): when the invitation was a group link the claim joined a group and made no
+ * friendship, so the card says which group, offers to open it, and never claims a connection.
+ */
+describe('FirstJoinCard: a group join', () => {
+  it('names the group and opens it', () => {
+    render(
+      <FirstJoinCard
+        inviterId="u-ana"
+        inviterName="Ana"
+        groupId="g1"
+        groupName="Lisbon trip"
+        onDismiss={() => {}}
+      />,
+    );
+    const card = screen.getByRole('region', { name: 'You joined Lisbon trip' });
+    expect(card.textContent).not.toMatch(/connected with/i);
+    expect(screen.getByRole('link', { name: 'Open Lisbon trip' })).toHaveAttribute(
+      'href',
+      '/groups/g1',
+    );
+    expect(screen.queryByRole('link', { name: /Create a group with/ })).not.toBeInTheDocument();
+  });
+
+  it('can still be dismissed', async () => {
+    const onDismiss = vi.fn();
+    render(
+      <FirstJoinCard
+        inviterId="u-ana"
+        inviterName="Ana"
+        groupId="g1"
+        groupName="Lisbon trip"
+        onDismiss={onDismiss}
+      />,
+    );
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Dismiss this message' }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useFirstJoin: a group join', () => {
+  it('keeps the group of the claim for the card', async () => {
+    claim.mockResolvedValue({
+      inviterId: 'u-ana',
+      inviterName: 'Ana',
+      friended: false,
+      groupId: 'g1',
+      groupName: 'Lisbon trip',
+    });
+    const { result } = renderHook(() => useFirstJoin('u1'));
+    await waitFor(() =>
+      expect(result.current.firstJoin).toEqual({
+        inviterId: 'u-ana',
+        inviterName: 'Ana',
+        groupId: 'g1',
+        groupName: 'Lisbon trip',
+      }),
+    );
+  });
+});
+
 describe('useFirstJoin', () => {
   it('claims once and returns the inviter, then dismiss clears it', async () => {
     claim.mockResolvedValue({ inviterId: 'u-ana', inviterName: 'Ana', friended: true });
