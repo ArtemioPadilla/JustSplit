@@ -51,6 +51,17 @@ describe('print stylesheet', () => {
     expect(css).toMatch(/body > :not\(:has\(\[data-print-summary\]\)\)\s*\{\s*display:\s*none/);
   });
 
+  it("zeroes the dialog's Tailwind centring offset in print (#88)", () => {
+    // Tailwind v4's `-translate-x-1/2 -translate-y-1/2` set the CSS `translate` property from
+    // `--tw-translate-x/y`; `transform: none` does not reset it, so the summary printed half off
+    // the page. `translate: none` would not survive the build's minifier (check:dist pins the
+    // built CSS), so the rule zeroes the variables.
+    const block = css.match(/\[role='dialog'\]:has\(\[data-print-summary\]\)\s*\{([^}]*)\}/)?.[1];
+    expect(block).toBeDefined();
+    expect(block).toMatch(/--tw-translate-x:\s*0\s*!important/);
+    expect(block).toMatch(/--tw-translate-y:\s*0\s*!important/);
+  });
+
   it('prints on the light theme', () => {
     expect(css).toMatch(/html\[data-printing-summary\]\s*\{\s*color-scheme:\s*light/);
   });
