@@ -51,6 +51,11 @@ const LAZY: { file: string; module: string; why: string }[] = [
     why: 'the Base UI dialog stack is ~25 kB gz on /friends, /profile and /settlements, for a confirm most visits never open',
   },
   {
+    file: 'components/features/groups/InviteLinkDialog.tsx',
+    module: './InviteLinkDialogImpl',
+    why: 'the same dialog stack plus the share and copy logic, on a group page, for a dialog only an admin who wants a link opens',
+  },
+  {
     file: 'components/features/settlements/UndoSettlementDialog.tsx',
     module: './UndoSettlementDialogImpl',
     why: 'the same dialog stack, on /settlements: an undo confirm most visits never open',
