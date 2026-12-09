@@ -1,6 +1,5 @@
 import { ActivityEntry } from '@/components/features/activity/ActivityEntry';
 import type { ActivityItem } from '@/domain/activity';
-import ErrorBoundary from './ErrorBoundary';
 
 // Obviously fictional fixtures (CLAUDE.md quality bar). Built by hand, not through `deriveActivity`, so the
 // showcase's static graph carries only the entry component. Timestamps are fixed; the times shown follow the
@@ -50,17 +49,15 @@ const FIXTURES: ActivityItem[] = [
 ];
 
 /**
- * /showcase-only wrapper (F6a): the activity entry in its three flavours (new, edited with no actor, a recorded
- * payment) and a zero-decimal currency, as one `<ol>` the way the feed and the dashboard card render it.
+ * The activity entry in its three flavours (new, edited with no actor, a recorded payment) and a zero-decimal
+ * currency, as one `<ol>` the way the feed and the dashboard card render it. Loaded lazily by `ShowcaseActivity`.
  */
-export default function ShowcaseActivity() {
+export default function ShowcaseActivityImpl() {
   return (
-    <ErrorBoundary name="ShowcaseActivity">
-      <ol className="divide-y divide-border">
-        {FIXTURES.map((item) => (
-          <ActivityEntry key={item.id} item={item} />
-        ))}
-      </ol>
-    </ErrorBoundary>
+    <ol className="divide-y divide-border">
+      {FIXTURES.map((item) => (
+        <ActivityEntry key={item.id} item={item} />
+      ))}
+    </ol>
   );
 }

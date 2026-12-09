@@ -82,5 +82,12 @@ describe('the dashboard card and the showcase', () => {
 
   it('shows ActivityEntry in /showcase', () => {
     expect(read('src/pages/showcase.astro')).toMatch(/ShowcaseActivity/);
+    expect(read('src/components/islands/ShowcaseActivityImpl.tsx')).toMatch(/<ActivityEntry\b/);
+  });
+
+  it('keeps the /showcase sample out of the page budget (loaded lazily)', () => {
+    const wrapper = read('src/components/islands/ShowcaseActivity.tsx');
+    expect(wrapper).toMatch(/React\.lazy\(\(\) => import\('\.\/ShowcaseActivityImpl'\)\)/);
+    expect(wrapper).not.toMatch(/^import[^;]*ActivityEntry/m);
   });
 });
