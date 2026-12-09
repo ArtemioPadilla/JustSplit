@@ -143,7 +143,7 @@ describe('GroupLinks: Turn off', () => {
     await user.click(screen.getByRole('button', { name: OFF }));
     expect(revokeMutate).not.toHaveBeenCalled();
     expect(screen.getByText(/stops working right away/i)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: `Yes, ${OFF.toLowerCase()}` }));
+    await user.click(screen.getByRole('button', { name: 'Yes, turn off link created 9 Dec by you' }));
     expect(revokeMutate).toHaveBeenCalledWith('l7');
     expect(notifySuccess).toHaveBeenCalledTimes(1);
     expect(notifySuccess).toHaveBeenCalledWith('Link turned off');
@@ -172,7 +172,7 @@ describe('GroupLinks: Turn off', () => {
     const user = userEvent.setup();
     renderList();
     await user.click(screen.getByRole('button', { name: OFF }));
-    await user.click(screen.getByRole('button', { name: `Yes, ${OFF.toLowerCase()}` }));
+    await user.click(screen.getByRole('button', { name: 'Yes, turn off link created 9 Dec by you' }));
     expect(notifyError).toHaveBeenCalledTimes(1);
     expect(notifyError.mock.calls[0]?.[0]).toMatch(/couldn't turn this link off/i);
     expect(notifySuccess).not.toHaveBeenCalled();
@@ -197,7 +197,7 @@ describe('GroupLinks: Turn off', () => {
     const user = userEvent.setup();
     renderList();
     await user.click(screen.getByRole('button', { name: OFF }));
-    await user.click(screen.getByRole('button', { name: `Yes, ${OFF.toLowerCase()}` }));
+    await user.click(screen.getByRole('button', { name: 'Yes, turn off link created 9 Dec by you' }));
     expect(notifyError).toHaveBeenCalledWith(OFFLINE_SENTENCE);
   });
 });
