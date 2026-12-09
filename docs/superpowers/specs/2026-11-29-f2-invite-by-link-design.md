@@ -1,6 +1,6 @@
 # F2 — Invite to a group by link — Design spec
 
-**Status:** proposed (2026-11-29) · **Owner:** @ArtemioPadilla · **Roadmap:** `docs/planning/2026-12-feature-roadmap.md` (rank **2 of 9**) · **Track:** F (issue ids `F2a`…) · **Sketches:** `docs/design/sketches/f2-invite-by-link/` · **Requires:** a new ADR (proposed `0023`), because it amends spec D10's "nothing that creates or mutates business rows" and refines ADR 0006
+**Status:** accepted with amendments (2026-12-09, §12; ADR 0023) · drafted 2026-11-29 · **Owner:** @ArtemioPadilla · **Roadmap:** `docs/planning/2026-12-feature-roadmap.md` (rank **2 of 9**) · **Track:** F (issue ids `F2a`…) · **Sketches:** `docs/design/sketches/f2-invite-by-link/` · **Requires:** a new ADR (proposed `0023`), because it amends spec D10's "nothing that creates or mutates business rows" and refines ADR 0006
 
 > Design only; no application code changed. This is the largest and highest-risk feature in the
 > roadmap, and the only one that **must** add server-side code (three `security definer` functions).
@@ -336,3 +336,28 @@ Tier 2 for F2a/F2b (`risk:high`); tier 1 for F2c/F2d.
    An ungrouped event cannot get a link, and the dialog offers "Create a group for this trip".
 5. **Read-only browser view without an account** (Settle Up does this): rejected here, because a
    bearer link to financial data is a different risk class. Confirm.
+
+## 12. Amendment (2026-12-09): built on the invite-only beta's `app_invites`
+
+F10 (invite-only beta, ADR 0032) shipped after this spec was written. A group link built as §4 describes
+would be blocked by its sign-up gate. A newcomer holding only a group token could not create an account,
+so story 2 would break. [ADR 0023](../../decisions/0023-group-invite-links.md) therefore redesigns §4–§5.
+**Where they differ, the ADR wins.** In short:
+
+| This spec (§4, §10)                                           | As built (ADR 0023)                                                                                                    |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `group_invites` table, 128-bit `#<id>.<token>` links          | `app_invites.group_id`; the existing 80-bit hashed code; link `/join/#<code>`                                         |
+| `preview_group_invite`                                        | `preview_app_invite` gains `kind`, `group_name`, `member_count`                                                       |
+| `redeem_group_invite`                                         | `join_group_with_invite(code)` for signed-in people; `claim_app_invite()` joins newcomers after sign-up              |
+| A separate rate-limit table, 30 calls per hour                | `group_join_attempts`, 30 **failed** joins per hour per caller, plus the global preview limit of ADR 0032          |
+| Approve mode, `group_join_requests`, `decide_join_request`    | Deferred to **F2e**                                                                                                     |
+| At most 20 active links per group                             | Bounded by the creator's invitation quota (ADR 0032; default 5 live)                                                  |
+
+The UX in §3, the accessibility in §6, the ethics review in §7 and the acceptance criteria in §9 still
+apply, except the approve-mode items. The issues become:
+
+- **F2a**: DB, ADR and RLS suite.
+- **F2b**: `/join/` page, repos, and the sign-up hand-off.
+- **F2c**: admin dialog and Active links in Members.
+- **F2d**: past-expenses re-share callout.
+- **F2e**: approve mode.

@@ -49,6 +49,8 @@ const MIGRATIONS_DIR = resolve(__dirname, '../../db/migrations');
  * but it is NOT a SchemaMap collection either (no `extra` overflow column, no
  * `updated_at`, own-row only, a hash rather than a document), so F10b reaches
  * it through its own `repos/invites.ts`, as `profiles` has its own store.
+ *
+ * F2a (ADR 0023): `group_join_attempts`, the per-caller failed-join counter, is closed the same way.
  */
 export const SERVER_ONLY_TABLES: readonly string[] = [
   'profile_lookup_attempts',
@@ -57,6 +59,7 @@ export const SERVER_ONLY_TABLES: readonly string[] = [
   'signup_allowlist',
   'invite_quotas',
   'invite_preview_attempts',
+  'group_join_attempts',
 ];
 
 /** The `-- migrate:up` half of a dbmate file (the down section is never part of the schema). */

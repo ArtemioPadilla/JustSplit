@@ -56,16 +56,14 @@ afterAll(async () => {
 async function mintGroupLink(by: Actor, over: Record<string, unknown> = {}) {
   const code = newInviteCode();
   const id = uuid();
-  const res = await by.db
-    .from('app_invites')
-    .insert({
-      id,
-      code_hash: hashInviteCode(code),
-      created_by: by.id,
-      group_id: gid,
-      max_uses: 10,
-      ...over,
-    });
+  const res = await by.db.from('app_invites').insert({
+    id,
+    code_hash: hashInviteCode(code),
+    created_by: by.id,
+    group_id: gid,
+    max_uses: 10,
+    ...over,
+  });
   return { id, code, res };
 }
 
@@ -120,7 +118,7 @@ describe('who sees and turns off a group link', () => {
     const coAdmin = await createActor('CoAdmin');
     await befriend(Ana, coAdmin);
     sql(
-      `update public.expense_groups set member_ids = member_ids || '${coAdmin.id}', admin_ids = admin_ids || '${coAdmin.id}',
+      `update public.expense_groups set member_ids = member_ids || '${coAdmin.id}'::text, admin_ids = admin_ids || '${coAdmin.id}'::text,
          members = members || '[{"userId":"${coAdmin.id}","displayName":"Co","role":"admin","joinedAt":"2026-12-09T00:00:00Z"}]'::jsonb
        where id = '${gid}'`,
     );
@@ -252,22 +250,22 @@ describe('the guard still holds outside the function', () => {
   it('a plain member cannot add a stranger even with the invite flag set by hand', async () => {
     // PostgREST exposes no way to set a GUC; this proves the guard also checks WHO is added.
     const g = await group();
-    let threw = false;
+    let message = '';
     try {
       sql(
         `begin;
          select set_config('request.jwt.claims', '{"sub":"${Beto.id}","role":"authenticated"}', true);
          select set_config('justsplit.invite_join', '${gid}:${Beto.id}', true);
          set local role authenticated;
-         update public.expense_groups set member_ids = member_ids || '${Dani.id}',
+         update public.expense_groups set member_ids = member_ids || '${Dani.id}'::text,
            members = members || '[{"userId":"${Dani.id}","displayName":"D","role":"member","joinedAt":"2026-12-09T00:00:00Z"}]'::jsonb
           where id = '${gid}';
          commit;`,
       );
-    } catch {
-      threw = true;
+    } catch (error) {
+      message = String(error);
     }
-    expect(threw).toBe(true);
+    expect(message).toMatch(/an invitation may only add the caller as a plain member/);
     expect((await group()).member_ids).toEqual(g.member_ids);
   });
 });

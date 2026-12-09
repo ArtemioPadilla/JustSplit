@@ -48,11 +48,17 @@ const FILES = {
   profile_lookup_attempts: [`${dir}lookup-rate-limit.test.ts`],
   ungroup: [`${dir}ungroup-guard.test.ts`, `${dir}fk-lifecycle.test.ts`],
   // F10a: the invite-only gate.
-  app_invites: [`${dir}invites.test.ts`, `${dir}invite-hook.test.ts`],
+  app_invites: [
+    `${dir}invites.test.ts`,
+    `${dir}invite-hook.test.ts`,
+    `${dir}group-invite-links.test.ts`,
+  ],
   invite_hook: [`${dir}invite-hook.test.ts`],
   invite_functions: [`${dir}invite-claim-preview.test.ts`],
   // F10b: what an inviter sees of their own invitations.
   invite_views: [`${dir}invite-owner-views.test.ts`],
+  // F2a: group invite links on app_invites (ADR 0023).
+  group_links: [`${dir}group-invite-links.test.ts`],
 };
 
 const psql = (sql) =>
@@ -339,6 +345,56 @@ const inviteBodyMutations = [
     // B21s: the spent code is removed from the caller's metadata, and nobody else's.
     ['spent code left in metadata', "u.raw_user_meta_data - 'invite_code'", 'u.raw_user_meta_data'],
     ['every user scrubbed', 'where u.id = caller\n', 'where true\n'],
+  ]),
+  // F2a (ADR 0023): group invite links. No mutants for the guard exception's role/admin_ids/other-column
+  // checks: a client cannot reach that branch (RLS hides the row from a non-member, and PostgREST cannot set
+  // the flag), and invite_add_member writes a fixed plain-member entry, so they are defence in depth only.
+  ...bodyMutations('guard_expense_groups()', 'group_links', [
+    [
+      'invitation flag admits anyone',
+      "new.member_ids = old.member_ids || actor\n       and not (actor = any (old.member_ids))\n       and jsonb_typeof(new.members) = 'array'\n       and new.members = old.members || jsonb_build_array(new.members -> -1)\n       and new.members -> -1 ->> 'userId' = actor",
+      'true',
+    ],
+  ]),
+  {
+    label: 'function public.is_group_admin(text) -> select false',
+    table: 'group_links',
+    drop: psql(`select pg_get_functiondef('public.is_group_admin(text)'::regprocedure)`)
+      .trim()
+      .replace(/AS \$function\$[\s\S]*\$function\$/, 'AS $function$ select false $function$'),
+    restore: psql(`select pg_get_functiondef('public.is_group_admin(text)'::regprocedure)`).trim(),
+  },
+  ...bodyMutations('guard_app_invites()', 'group_links', [
+    ['a join spends nothing', 'if new.uses = old.uses + 1', 'if new.uses = old.uses'],
+  ]),
+  ...bodyMutations('invite_add_member(text, uuid, uuid)', 'group_links', [
+    ['group size unchecked', '>= max_members then', '>= max_members + 1000 then'],
+    ['joiner made admin', "'role',        'member'", "'role',        'admin'"],
+  ]),
+  ...bodyMutations('join_group_with_invite(text)', 'group_links', [
+    ['rate limit removed', '>= join_limit then', '>= join_limit + 1000 then'],
+    [
+      'failures not recorded',
+      'insert into public.group_join_attempts (user_id) values (caller);',
+      'null;',
+    ],
+    ['revoked links accepted', 'when v_invite.revoked_at is not null then', 'when false then'],
+    ['expired links accepted', 'when now() >= v_invite.expires_at then', 'when false then'],
+    ['used-up links accepted', 'when v_invite.uses >= v_invite.max_uses then', 'when false then'],
+    ['use never spent', 'set uses = i.uses + 1', 'set uses = i.uses'],
+  ]),
+  ...bodyMutations('claim_app_invite()', 'group_links', [
+    [
+      'a group link befriends instead of joining',
+      'if r.group_id is not null then',
+      'if false then',
+    ],
+  ]),
+  ...bodyMutations('preview_app_invite(text)', 'group_links', [
+    ['group not named', "'group_name', v_gname,", "'group_name', null,"],
+  ]),
+  ...bodyMutations('my_invites()', 'group_links', [
+    ['group joiners not listed', 'else red.user_id::text = any (g.member_ids)', 'else false'],
   ]),
   ...bodyMutations('my_invites()', 'invite_views', [
     ['other people invitations listed', 'where i.created_by = (select auth.uid())', 'where true'],
