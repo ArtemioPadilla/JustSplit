@@ -70,7 +70,11 @@ function SignUpIslandInner({ signInHref = withBase('/auth/signin/') }: SignUpIsl
       if (result.status === 'ok') {
         setPhase({ kind: 'invite', code, preview: result });
         if (announce)
-          setAnnouncement(`Invitation accepted. ${result.inviterName} invited you to JustSplit.`);
+          setAnnouncement(
+            result.kind === 'group'
+              ? `Invitation accepted. ${result.inviterName} invited you to join ${result.groupName ?? 'a group'}.`
+              : `Invitation accepted. ${result.inviterName} invited you to JustSplit.`,
+          );
       } else {
         setPhase({ kind: 'problem', code, preview: result });
         if (announce) setAnnouncement(`Invitation not accepted. ${inviteProblemSentence(result)}`);
