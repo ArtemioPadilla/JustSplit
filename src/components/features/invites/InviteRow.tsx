@@ -19,7 +19,24 @@ export interface InviteRowProps {
   busy?: boolean;
 }
 
+/** A group link's status (F2c): counts in place of the friend wording, which does not apply to it. */
+function groupStatusSentence(status: InviteStatus, invite: AppInvite, now: Date): string {
+  const count = `${invite.uses} of ${invite.maxUses} used`;
+  switch (status) {
+    case 'waiting':
+      return `${count} · expires ${formatInviteDay(invite.expiresAt, now)}`;
+    case 'joined':
+    case 'used':
+      return `Used up · ${count}`;
+    case 'expired':
+      return `Expired ${formatInviteDay(invite.expiresAt, now)}`;
+    case 'turned-off':
+      return 'Turned off';
+  }
+}
+
 function statusSentence(status: InviteStatus, invite: AppInvite, now: Date): string {
+  if (invite.groupId) return groupStatusSentence(status, invite, now);
   switch (status) {
     case 'waiting':
       return `Waiting · expires ${formatInviteDay(invite.expiresAt, now)}`;
@@ -46,8 +63,16 @@ export function InviteRow({ invite, now, write, onRevoke, onCreateAnother, busy 
   const turnOffRef = React.useRef<HTMLButtonElement>(null);
   const status = inviteStatus(invite, now);
   const created = formatInviteDay(invite.createdAt, now);
-  const name = invite.label ?? `Invitation from ${created}`;
-  const target = invite.label ? `for ${invite.label}` : `created on ${created}`;
+  // A group link is named by its group; the label (only admins see it) stays as a second line (F2c).
+  const groupTitle = invite.groupId ? `Link to ${invite.groupName ?? 'a group'}` : null;
+  const name = groupTitle ?? invite.label ?? `Invitation from ${created}`;
+  const groupName = invite.groupName ?? 'a group';
+  // What the buttons name: rows share the visible text "Turn off", so the accessible name says which one.
+  const what = invite.groupId
+    ? `link to ${groupName} created on ${created}`
+    : invite.label
+      ? `invitation for ${invite.label}`
+      : `invitation created on ${created}`;
 
   function ask() {
     if (!write.canWrite) return;
@@ -86,6 +111,7 @@ export function InviteRow({ invite, now, write, onRevoke, onCreateAnother, busy 
         <p className="text-sm text-muted-foreground">
           {statusSentence(status, invite, now)}
           {status === 'joined' &&
+            !invite.groupId &&
             invite.joined.map((who, index) => (
               <React.Fragment key={who.userId}>
                 {index > 0 ? ', ' : ' '}
@@ -98,6 +124,16 @@ export function InviteRow({ invite, now, write, onRevoke, onCreateAnother, busy 
               </React.Fragment>
             ))}
         </p>
+        {invite.groupId && invite.label && (
+          <p className="truncate text-sm text-muted-foreground">{invite.label}</p>
+        )}
+        {invite.groupId && invite.joined.length > 0 && (
+          // Group members, named as such: joining through a link makes no friendship (spec F2 §3.2).
+          <p className="text-sm text-muted-foreground">
+            Joined {invite.groupName ?? 'the group'}:{' '}
+            {invite.joined.map((who) => who.name).join(', ')}
+          </p>
+        )}
         {invite.lockedEmail && (
           <p className="truncate text-sm text-muted-foreground">Only for {invite.lockedEmail}</p>
         )}
@@ -115,7 +151,7 @@ export function InviteRow({ invite, now, write, onRevoke, onCreateAnother, busy 
                 variant="destructive"
                 className="min-h-11"
                 onClick={() => void confirm()}
-                aria-label={`Yes, turn off the invitation ${target}`}
+                aria-label={`Yes, turn off the ${what}`}
                 aria-busy={busy || undefined}
                 {...write.blocked}
               >
@@ -133,14 +169,14 @@ export function InviteRow({ invite, now, write, onRevoke, onCreateAnother, busy 
             variant="outline"
             className="min-h-11 shrink-0"
             onClick={ask}
-            aria-label={`Turn off the invitation ${target}`}
+            aria-label={`Turn off the ${what}`}
             {...write.blocked}
           >
             Turn off
           </Button>
         ))}
 
-      {status === 'expired' && onCreateAnother && (
+      {status === 'expired' && onCreateAnother && !invite.groupId && (
         <Button
           type="button"
           variant="outline"
