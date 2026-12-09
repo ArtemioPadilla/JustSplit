@@ -157,3 +157,65 @@ describe('InviteRow: create a new one', () => {
     expect(onCreateAnother).toHaveBeenCalledWith('Mamá');
   });
 });
+
+/**
+ * F2c (spec F2 §3.3): a group link on `/invites` names its group and reads as group members, not as a
+ * friend invitation. It counts against the quota like any invitation, which the page header already says.
+ */
+describe('InviteRow: a group link', () => {
+  const link = { groupId: 'g1', groupName: 'Lisbon trip', label: null, maxUses: 10, uses: 3 };
+
+  it('is titled by its group and says how many have used it', () => {
+    renderRow(link);
+    const item = screen.getByRole('listitem');
+    expect(item).toHaveTextContent('Link to Lisbon trip');
+    expect(item).toHaveTextContent('3 of 10 used · expires 22 Dec');
+    expect(item).not.toHaveTextContent('Invitation from');
+  });
+
+  it('keeps the label when there is one, beside the group', () => {
+    renderRow({ ...link, label: 'Flatmates' });
+    const item = screen.getByRole('listitem');
+    expect(item).toHaveTextContent('Link to Lisbon trip');
+    expect(item).toHaveTextContent('Flatmates');
+  });
+
+  it('turns off by a name that says which group', () => {
+    renderRow(link);
+    expect(
+      screen.getByRole('button', { name: 'Turn off the link to Lisbon trip created on 8 Dec' }),
+    ).toBeInTheDocument();
+  });
+
+  it('names who joined as group members, with no friend wording and no friend links', () => {
+    renderRow({
+      ...link,
+      joined: [
+        { userId: 'u-ana', name: 'Ana' },
+        { userId: 'u-beto', name: 'Beto' },
+      ],
+    });
+    const item = screen.getByRole('listitem');
+    expect(item).toHaveTextContent('Joined Lisbon trip: Ana, Beto');
+    expect(item).not.toHaveTextContent(/friends/i);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('a used-up link says so in group terms', () => {
+    renderRow({ ...link, uses: 10 });
+    const item = screen.getByRole('listitem');
+    expect(item).toHaveTextContent('Used up · 10 of 10 used');
+    expect(item).not.toHaveTextContent(/confirm their email/i);
+  });
+
+  it('does not offer a new one on an expired link (the group page makes those)', () => {
+    renderRow({ ...link, expiresAt: '2026-12-01T12:00:00Z' });
+    expect(screen.getByRole('listitem')).toHaveTextContent(/Expired 1 Dec/);
+    expect(screen.queryByRole('button', { name: /create a new one/i })).not.toBeInTheDocument();
+  });
+
+  it('survives a group the viewer can no longer name', () => {
+    renderRow({ ...link, groupName: null });
+    expect(screen.getByRole('listitem')).toHaveTextContent('Link to a group');
+  });
+});
