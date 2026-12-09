@@ -34,6 +34,16 @@ vi.mock('@/stores/notifications', () => ({ notifySuccess, notifyError }));
 const { useUpdateGroup } = vi.hoisted(() => ({ useUpdateGroup: vi.fn() }));
 vi.mock('@/lib/data/hooks/useUpdateGroup', () => ({ useUpdateGroup }));
 
+// F2c: the admin's invite controls have their own tests; here they are stand-ins that record what they are given.
+const { InviteLinkDialog, GroupLinks } = vi.hoisted(() => ({
+  InviteLinkDialog: vi.fn((_props: Record<string, unknown>) => (
+    <button type="button">Invite with a link</button>
+  )),
+  GroupLinks: vi.fn((_props: Record<string, unknown>) => <div data-testid="group-links" />),
+}));
+vi.mock('./InviteLinkDialog', () => ({ InviteLinkDialog }));
+vi.mock('./GroupLinks', () => ({ GroupLinks }));
+
 const { MembersSection } = await import('./MembersSection');
 
 const NOW = '2026-09-28T00:00:00.000Z';
@@ -67,6 +77,43 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.clearAllMocks();
+});
+
+/**
+ * F2c (spec F2 §3.1): "Invite with a link" and the "Invite links" list are for the group's admins only. They
+ * share the section's connection state, so there is one offline sentence for the whole section.
+ */
+describe('MembersSection: invite links (F2c)', () => {
+  const names = { u1: 'Ana', u2: 'Beto' };
+
+  it('an admin gets the invite button, for this group, and the links list under the members', () => {
+    render(<MembersSection group={group()} names={names} uid="u1" friendCandidates={[]} />);
+    expect(screen.getByRole('button', { name: 'Invite with a link' })).toBeInTheDocument();
+    expect(InviteLinkDialog.mock.calls[0]?.[0]).toMatchObject({
+      groupId: 'g1',
+      groupName: 'Roommates',
+    });
+    expect(GroupLinks.mock.calls[0]?.[0]).toMatchObject({ groupId: 'g1', uid: 'u1', names });
+    const members = screen.getByText('Beto');
+    const links = screen.getByTestId('group-links');
+    expect(members.compareDocumentPosition(links) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('a plain member sees neither the button nor the list', () => {
+    render(<MembersSection group={group()} names={names} uid="u2" friendCandidates={[]} />);
+    expect(screen.queryByRole('button', { name: 'Invite with a link' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('group-links')).not.toBeInTheDocument();
+    expect(InviteLinkDialog).not.toHaveBeenCalled();
+    expect(GroupLinks).not.toHaveBeenCalled();
+  });
+
+  it("hands both the section's one connection state, so there is one offline sentence", () => {
+    render(<MembersSection group={group()} names={names} uid="u1" friendCandidates={[]} />);
+    const dialogWrite = InviteLinkDialog.mock.calls[0]?.[0].write;
+    const listWrite = GroupLinks.mock.calls[0]?.[0].write;
+    expect(dialogWrite).toBeDefined();
+    expect(listWrite).toBe(dialogWrite);
+  });
 });
 
 describe('MembersSection', () => {

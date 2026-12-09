@@ -22,6 +22,11 @@ const AppInviteRowSchema = z.object({
   group_id: z.string().nullable().default(null),
   group_name: z.string().nullable().default(null),
   /**
+   * Who made it. Read from the table (F2c), where any admin of the group sees every link of it; `my_invites()`
+   * only returns the caller's own rows and omits it.
+   */
+  created_by: z.string().nullable().default(null),
+  /**
    * `my_invites()` only (F10b): the redeemers who claimed AND are still the caller's accepted friends. An insert's
    * returned row has no such column, hence the default. Never an e-mail.
    */
@@ -30,7 +35,7 @@ const AppInviteRowSchema = z.object({
 
 /** Columns an insert asks back (no `code_hash`, no `created_by`: it is always the caller). */
 export const APP_INVITE_COLUMNS =
-  'id,label,locked_email,expires_at,max_uses,uses,revoked_at,created_at,group_id';
+  'id,label,locked_email,expires_at,max_uses,uses,revoked_at,created_at,group_id,created_by';
 
 export const AppInviteSchema = AppInviteRowSchema.transform((row) => ({
   id: row.id,
@@ -43,6 +48,7 @@ export const AppInviteSchema = AppInviteRowSchema.transform((row) => ({
   createdAt: row.created_at,
   groupId: row.group_id,
   groupName: row.group_name,
+  createdBy: row.created_by,
   joined: row.joined.map((who) => ({ userId: who.user_id, name: who.name })),
 }));
 export type AppInvite = z.output<typeof AppInviteSchema>;

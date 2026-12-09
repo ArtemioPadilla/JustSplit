@@ -13,6 +13,9 @@ const ONLINE: WriteState = {
   noticeId: 'showcase-invite-offline',
   blocked: undefined,
 };
+// The group admin samples are a chunk of their own: the dependency list Vite writes for a lazy import lands in
+// the importer, and /showcase is held to a page-size budget that counts the wrapper's statically.
+const ShowcaseGroupInvites = React.lazy(() => import('./ShowcaseGroupInvites'));
 const row = (over: Partial<AppInvite>): AppInvite => ({
   id: 'sample',
   label: 'Mom',
@@ -23,6 +26,7 @@ const row = (over: Partial<AppInvite>): AppInvite => ({
   revokedAt: null,
   groupId: null,
   groupName: null,
+  createdBy: null,
   joined: [],
   createdAt: '2026-12-08T12:00:00Z',
   ...over,
@@ -31,7 +35,8 @@ const row = (over: Partial<AppInvite>): AppInvite => ({
 /**
  * The three reusable invitation widgets over fixtures, one hydration boundary
  * (the code field holds state). `InviteCard` in its valid and used-up forms, `InviteCodeInput` live, and
- * `InviteRow` in each status.
+ * `InviteRow` in each status, then the group page's admin pieces: the "Invite links" list and the
+ * "Invite with a link" trigger (F2c).
  */
 export default function ShowcaseInvitesImpl() {
   const [code, setCode] = React.useState('');
@@ -123,6 +128,11 @@ export default function ShowcaseInvitesImpl() {
           onRevoke={() => {}}
         />
       </ul>
+      <React.Suspense
+        fallback={<div className="h-32 animate-pulse rounded bg-muted" aria-busy="true" />}
+      >
+        <ShowcaseGroupInvites />
+      </React.Suspense>
     </div>
   );
 }
