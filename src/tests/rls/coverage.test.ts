@@ -74,7 +74,7 @@ describe('RLS coverage guard', () => {
     expect(rows).toEqual(['preview_app_invite']);
   });
 
-  it('SECURITY DEFINER functions pin search_path; only the profile lookups, the B2d membership helpers, the B21a helpers and the F10a/F10b invite functions are definer', () => {
+  it('SECURITY DEFINER functions pin search_path; only the profile lookups, the B2d membership helpers, the B21a helpers and the F10a/F10b/F2a invite functions are definer', () => {
     const rows =
       sql(`select p.proname || '|' || coalesce(array_to_string(p.proconfig, ';'), '') from pg_proc p
                        where p.pronamespace = 'public'::regnamespace and p.prosecdef order by 1`);
@@ -86,11 +86,14 @@ describe('RLS coverage guard', () => {
       'find_profiles_by_ids',
       'group_has_rows',
       'hook_before_user_created',
+      'invite_add_member',
       'invite_live_count',
       'invite_quota_of',
       'is_event_member',
+      'is_group_admin',
       'is_group_member',
       'issue_owner_invite',
+      'join_group_with_invite',
       'my_invite_quota',
       'my_invites',
       'preview_app_invite',
@@ -99,13 +102,14 @@ describe('RLS coverage guard', () => {
     for (const r of rows) expect(r).toMatch(/search_path=/);
   });
 
-  it('the only tables with RLS and no policy are those closed to every Data API role (B2d, F10a)', () => {
+  it('the only tables with RLS and no policy are those closed to every Data API role (B2d, F10a, F2a)', () => {
     const rows = sql(`select c.relname from pg_class c
                        where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relrowsecurity
                          and not exists (select 1 from pg_policy p where p.polrelid = c.oid)
                        order by 1`);
     expect(rows).toEqual([
       'app_invite_redemptions',
+      'group_join_attempts',
       'invite_preview_attempts',
       'invite_quotas',
       'profile_lookup_attempts',
