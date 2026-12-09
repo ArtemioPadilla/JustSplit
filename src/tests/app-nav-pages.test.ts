@@ -22,9 +22,13 @@ const pages = pageFiles(PAGES_DIR).map((path) => ({
   src: readFileSync(path, 'utf8'),
 }));
 const usesLayout = pages.filter((p) => /<BaseLayout\b/.test(p.src));
-// Public and auth pages, and the showcase, host islands but are not the signed-in app.
+// Public and auth pages, and the showcase, host islands but are not the signed-in app. /join/ (F2b) is where
+// a group link lands for someone who may have no account yet: it shows no signed-in nav, like the auth pages.
 const isApp = (p: { name: string; src: string }) =>
-  /client:only/.test(p.src) && !p.name.startsWith('auth/') && p.name !== 'showcase.astro';
+  /client:only/.test(p.src) &&
+  !p.name.startsWith('auth/') &&
+  p.name !== 'showcase.astro' &&
+  p.name !== 'join.astro';
 
 describe('app nav on pages (plan B6b)', () => {
   it('finds the app pages it expects', () => {
