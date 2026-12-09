@@ -158,17 +158,76 @@ The cutover makes `https://split.cybere.co` publicly reachable. **Recommended: f
 public URL never runs without confirmation. If the owner cuts over first, nobody is invited until
 `node scripts/cutover/preflight.mjs --phase post --launch` exits 0.
 
-| Step   | Who        | What                                                                                                                                                                                                                                                                                                                                                                              |
-| ------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **L0** | A (app PR) | Make sign-up work with email confirmation (ADR 0009 decision 7): plan **B21q** (the "Check your email" notice, `emailRedirectTo` to `/auth/callback/`, "Confirm your email first" on sign-in, confirmation on in the local stack, a live-smoke flow). Done when B21q is merged and green                                                                                          |
-| **L1** | O          | **Custom SMTP** (Authentication → Emails → SMTP Settings): a transactional provider of the owner's choice; sender `no-reply@cybere.co` (or a subdomain the provider verifies), sender name `JustSplit`; add the provider's SPF / DKIM records and a DMARC record in the `cybere.co` zone; send a test email from the dashboard                                                    |
-| **L2** | O          | **Email confirmation on** (Authentication → Sign In / Providers → Email → "Confirm email"), only after L0 is deployed and L1 works. Keep "Secure email change" on                                                                                                                                                                                                                 |
-| **L3** | O          | **Rate limits** (Authentication → Rate Limits): emails sent per hour to **60** (custom SMTP raises the ceiling; the built-in sender's tiny limit is why L1 exists); keep the per-IP defaults for sign-ups/sign-ins, token refreshes and verifications unless monitoring (B21) shows real users hitting them                                                                       |
-| **L4** | O          | B18's manual screen-reader pass (NVDA, VoiceOver, TalkBack)                                                                                                                                                                                                                                                                                                                       |
-| **O1** | O          | Repository visibility: JustSplit is closed source for now and the repository is public. Making it private (Settings → General → Danger Zone) is the owner's decision; nothing in the cutover depends on it. If it goes private: GitHub Actions minutes become metered, and branch protection on a private repository needs a paid plan (Pro or Team) — check before relying on C3 |
+| Step   | Who        | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **L0** | A (app PR) | Make sign-up work with email confirmation (ADR 0009 decision 7): plan **B21q** (the "Check your email" notice, `emailRedirectTo` to `/auth/callback/`, "Confirm your email first" on sign-in, confirmation on in the local stack, a live-smoke flow). Done when B21q is merged and green                                                                                                                                                                                                                           |
+| **L1** | O          | **Custom SMTP** (Authentication → Emails → SMTP Settings): a transactional provider of the owner's choice; sender `no-reply@cybere.co` (or a subdomain the provider verifies), sender name `JustSplit`; add the provider's SPF / DKIM records and a DMARC record in the `cybere.co` zone; send a test email from the dashboard                                                                                                                                                                                     |
+| **L2** | O          | **Email confirmation on** (Authentication → Sign In / Providers → Email → "Confirm email"), only after L0 is deployed and L1 works. Keep "Secure email change" on                                                                                                                                                                                                                                                                                                                                                  |
+| **L3** | O          | **Rate limits** (Authentication → Rate Limits): emails sent per hour to **60** (custom SMTP raises the ceiling; the built-in sender's tiny limit is why L1 exists); keep the per-IP defaults for sign-ups/sign-ins, token refreshes and verifications unless monitoring (B21) shows real users hitting them                                                                                                                                                                                                        |
+| **L4** | O          | B18's manual screen-reader pass (NVDA, VoiceOver, TalkBack)                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **L5** | O          | **Invite-only beta** ([ADR 0032](../decisions/0032-invite-only-beta.md), migration `20260928000019_invite_only_beta.sql`). The gate is the **Before User Created** auth hook, which stays **off in production until your own address is in `signup_allowlist`** (section below). Then turn it on: Authentication → Hooks → Before User Created → Postgres function → schema `public`, function `hook_before_user_created` → enable. Needs L2 (confirmation) so a claimed invitation is tied to a confirmed address |
+| **O1** | O          | Repository visibility: JustSplit is closed source for now and the repository is public. Making it private (Settings → General → Danger Zone) is the owner's decision; nothing in the cutover depends on it. If it goes private: GitHub Actions minutes become metered, and branch protection on a private repository needs a paid plan (Pro or Team) — check before relying on C3                                                                                                                                  |
 
 **Check:** `node scripts/cutover/preflight.mjs --launch` (or `--phase post --launch`) shows `supabase.*.email-confirmation`,
 `supabase.config.smtp` and `supabase.config.rate-limit.email` PASS.
+
+#### L5 in detail: the invite-only beta
+
+Run the SQL below in the Supabase dashboard (SQL Editor, as `postgres`) or with `psql`. Nothing here needs a deploy.
+
+**Order matters** (the hook rejects everyone who is not allowlisted or holding a code, owner included):
+
+1. Apply the migration (the normal `db-migrate` run puts the function in place; the hook is still off).
+2. **Allowlist your own address first**, and any family you do not want to send a link to:
+
+   ```sql
+   insert into public.signup_allowlist (email, note)
+   values ('you@example.com', 'owner')
+   on conflict (email) do nothing;   -- lower case only: the column is checked
+   ```
+
+3. Turn the hook on (dashboard path above). Local development already has it on (`supabase/config.toml`,
+   `[auth.hook.before_user_created]`).
+4. Check with a private window: sign up with an address that is neither allowlisted nor invited. The form must
+   fail with the invite-only message (API: HTTP 403, message `invite_required`). Sign up with your allowlisted
+   address and confirm it works. If you are locked out, switch the hook off (below) and fix the allowlist.
+
+**Day-to-day snippets**
+
+```sql
+-- Let one more person in by address (no code needed).
+insert into public.signup_allowlist (email, note) values ('abuela@example.com', 'family')
+on conflict (email) do nothing;
+
+-- Give a member more invitations (the default is 5; 0 stops them inviting).
+insert into public.invite_quotas (user_id, quota)
+select id, 20 from auth.users where email = 'friend@example.com'
+on conflict (user_id) do update set quota = excluded.quota;
+
+-- Issue an invitation yourself (for someone with no inviter in the app). The code is shown ONCE;
+-- send it as https://split.cybere.co/auth/signup/#invite=<code>. The second argument locks it to one address (or null).
+select public.issue_owner_invite('Abuela', 'abuela@example.com');
+
+-- Extend or widen an owner invitation (the SQL editor is not held to the member rules).
+update public.app_invites set expires_at = now() + interval '30 days', max_uses = 3 where label = 'Abuela';
+
+-- Turn an invitation off.
+update public.app_invites set revoked_at = now() where label = 'Abuela' and revoked_at is null;
+
+-- Who joined through which invitation (the owner only; no client can read this).
+select i.label, r.email, r.at, r.user_id is not null as claimed
+  from public.app_invite_redemptions r join public.app_invites i on i.id = r.invite_id
+ order by r.at desc;
+```
+
+**Ending the beta.** Authentication → Hooks → Before User Created → **disable**. Sign-up is open again with no
+code change or deploy; invitation links keep working as links (they just stop being required). Nothing else needs
+cleaning: the invitation tables stay (they are the record of who invited whom). To close sign-up completely
+instead (no new accounts at all), turn off Authentication → Sign In / Providers → "Allow new users to sign up".
+
+Admin-API creates (`auth.admin.createUser`, service role) are not gated by the hook; they are how the test suites
+create users, and the owner can use them from a trusted shell. Invitations by e-mail from the dashboard
+("Invite user") **are** gated: allowlist the address first.
 
 ## 3. The cutover (under an hour)
 

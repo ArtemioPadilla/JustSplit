@@ -43,8 +43,21 @@ const MIGRATIONS_DIR = resolve(__dirname, '../../db/migrations');
  * collections, so `readMigrationColumns()` leaves them out.
  * (`profile_lookup_attempts`: the `find_profile_by_email` rate-limit counter,
  * B2d migration E — RLS on, no policy, no grant.)
+ *
+ * F10a (ADR 0032): the four invite owner tables are closed the same way.
+ * `app_invites` is the odd one out: a member reads and writes their own rows,
+ * but it is NOT a SchemaMap collection either (no `extra` overflow column, no
+ * `updated_at`, own-row only, a hash rather than a document), so F10b reaches
+ * it through its own `repos/invites.ts`, as `profiles` has its own store.
  */
-export const SERVER_ONLY_TABLES: readonly string[] = ['profile_lookup_attempts'];
+export const SERVER_ONLY_TABLES: readonly string[] = [
+  'profile_lookup_attempts',
+  'app_invites',
+  'app_invite_redemptions',
+  'signup_allowlist',
+  'invite_quotas',
+  'invite_preview_attempts',
+];
 
 /** The `-- migrate:up` half of a dbmate file (the down section is never part of the schema). */
 function upSection(sql: string): string {
