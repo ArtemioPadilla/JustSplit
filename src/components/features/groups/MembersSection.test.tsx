@@ -89,7 +89,10 @@ describe('MembersSection: invite links (F2c)', () => {
   it('an admin gets the invite button, for this group, and the links list under the members', () => {
     render(<MembersSection group={group()} names={names} uid="u1" friendCandidates={[]} />);
     expect(screen.getByRole('button', { name: 'Invite with a link' })).toBeInTheDocument();
-    expect(InviteLinkDialog.mock.calls[0]?.[0]).toMatchObject({ groupId: 'g1', groupName: 'Roommates' });
+    expect(InviteLinkDialog.mock.calls[0]?.[0]).toMatchObject({
+      groupId: 'g1',
+      groupName: 'Roommates',
+    });
     expect(GroupLinks.mock.calls[0]?.[0]).toMatchObject({ groupId: 'g1', uid: 'u1', names });
     const members = screen.getByText('Beto');
     const links = screen.getByTestId('group-links');

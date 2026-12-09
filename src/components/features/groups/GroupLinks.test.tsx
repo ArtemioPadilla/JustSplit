@@ -6,12 +6,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AppInvite } from '@/schemas/invite';
 import { OfflineWriteError } from '@/lib/offline-write';
-import {
-  OFFLINE_SENTENCE,
-  expectBlocked,
-  restoreOnLine,
-  setOnLine,
-} from '@/tests/offline-helpers';
+import { OFFLINE_SENTENCE, expectBlocked, restoreOnLine, setOnLine } from '@/tests/offline-helpers';
 
 /**
  * F2c (spec F2 §3.1, §6). Behavior contracts for the group page's "Invite links" list (admins only; the
@@ -143,7 +138,9 @@ describe('GroupLinks: Turn off', () => {
     await user.click(screen.getByRole('button', { name: OFF }));
     expect(revokeMutate).not.toHaveBeenCalled();
     expect(screen.getByText(/stops working right away/i)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Yes, turn off link created 9 Dec by you' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Yes, turn off link created 9 Dec by you' }),
+    );
     expect(revokeMutate).toHaveBeenCalledWith('l7');
     expect(notifySuccess).toHaveBeenCalledTimes(1);
     expect(notifySuccess).toHaveBeenCalledWith('Link turned off');
@@ -160,7 +157,10 @@ describe('GroupLinks: Turn off', () => {
   });
 
   it('gives each row a name of its own', () => {
-    setList([link({ id: 'a' }), link({ id: 'b', createdBy: 'u2', createdAt: '2026-12-10T12:00:00Z' })]);
+    setList([
+      link({ id: 'a' }),
+      link({ id: 'b', createdBy: 'u2', createdAt: '2026-12-10T12:00:00Z' }),
+    ]);
     renderList();
     const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
     expect(names).toEqual([OFF, 'Turn off link created 10 Dec by Beto']);
@@ -172,7 +172,9 @@ describe('GroupLinks: Turn off', () => {
     const user = userEvent.setup();
     renderList();
     await user.click(screen.getByRole('button', { name: OFF }));
-    await user.click(screen.getByRole('button', { name: 'Yes, turn off link created 9 Dec by you' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Yes, turn off link created 9 Dec by you' }),
+    );
     expect(notifyError).toHaveBeenCalledTimes(1);
     expect(notifyError.mock.calls[0]?.[0]).toMatch(/couldn't turn this link off/i);
     expect(notifySuccess).not.toHaveBeenCalled();
@@ -197,7 +199,9 @@ describe('GroupLinks: Turn off', () => {
     const user = userEvent.setup();
     renderList();
     await user.click(screen.getByRole('button', { name: OFF }));
-    await user.click(screen.getByRole('button', { name: 'Yes, turn off link created 9 Dec by you' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Yes, turn off link created 9 Dec by you' }),
+    );
     expect(notifyError).toHaveBeenCalledWith(OFFLINE_SENTENCE);
   });
 });

@@ -73,8 +73,13 @@ describe('useCreateGroupLink', () => {
     });
     expect(created).toMatchObject({ code: 'K7QM-2XRA-9FJD-TW4P' });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['invites'] });
-    expect(JSON.stringify(client.getQueryCache().getAll().map((q) => q.state.data))).not.toContain(
-      'K7QM',
-    );
+    expect(
+      JSON.stringify(
+        client
+          .getQueryCache()
+          .getAll()
+          .map((q) => q.state.data),
+      ),
+    ).not.toContain('K7QM');
   });
 });

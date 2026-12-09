@@ -6,12 +6,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AppInvite } from '@/schemas/invite';
 import { OfflineWriteError } from '@/lib/offline-write';
-import {
-  OFFLINE_SENTENCE,
-  expectBlocked,
-  restoreOnLine,
-  setOnLine,
-} from '@/tests/offline-helpers';
+import { OFFLINE_SENTENCE, expectBlocked, restoreOnLine, setOnLine } from '@/tests/offline-helpers';
 
 /**
  * F2c (spec F2 §3.1, §6). Behavior contracts for "Invite with a link" (group admins; the parent decides):
@@ -103,16 +98,16 @@ describe('InviteLinkDialog: the choices', () => {
     const { dialog } = await openDialog();
     const expires = within(dialog).getByRole('radiogroup', { name: 'Expires in' });
     const uses = within(dialog).getByRole('radiogroup', { name: 'Can be used' });
-    expect(within(expires).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
-      '1 day',
-      '7 days',
-      '30 days',
-    ]);
-    expect(within(uses).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
-      'Once',
-      '10 times',
-      '50 times',
-    ]);
+    expect(
+      within(expires)
+        .getAllByRole('radio')
+        .map((r) => r.getAttribute('aria-label')),
+    ).toEqual(['1 day', '7 days', '30 days']);
+    expect(
+      within(uses)
+        .getAllByRole('radio')
+        .map((r) => r.getAttribute('aria-label')),
+    ).toEqual(['Once', '10 times', '50 times']);
     expect(within(expires).getByRole('radio', { name: '7 days' })).toBeChecked();
     expect(within(uses).getByRole('radio', { name: '10 times' })).toBeChecked();
   });
@@ -200,7 +195,9 @@ describe('InviteLinkDialog: the link, shown once', () => {
     expect(document.body).not.toHaveTextContent('K7QM');
     await user.click(screen.getByRole('button', { name: 'Invite with a link' }));
     const again = await screen.findByRole('dialog');
-    expect(within(again).queryByRole('region', { name: 'Your group link' })).not.toBeInTheDocument();
+    expect(
+      within(again).queryByRole('region', { name: 'Your group link' }),
+    ).not.toBeInTheDocument();
     expect(within(again).getByRole('button', { name: 'Create link' })).toBeInTheDocument();
   });
 });
@@ -215,7 +212,9 @@ describe('InviteLinkDialog: errors', () => {
     );
     expect(alert.textContent).not.toMatch(/invite_quota_exceeded|P0403/);
     expect(notifyError).not.toHaveBeenCalled();
-    expect(within(dialog).queryByRole('region', { name: 'Your group link' })).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole('region', { name: 'Your group link' }),
+    ).not.toBeInTheDocument();
   });
 
   it('any other failure is a generic sentence and keeps the choices', async () => {
@@ -223,9 +222,7 @@ describe('InviteLinkDialog: errors', () => {
     const { user, dialog } = await openDialog();
     await user.click(within(dialog).getByRole('radio', { name: '30 days' }));
     await user.click(within(dialog).getByRole('button', { name: 'Create link' }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      /couldn't create the link/i,
-    );
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/couldn't create the link/i);
     expect(document.body).not.toHaveTextContent('sql detail');
     expect(within(dialog).getByRole('radio', { name: '30 days' })).toBeChecked();
   });

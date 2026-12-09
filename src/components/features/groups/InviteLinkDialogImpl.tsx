@@ -186,11 +186,7 @@ export function InviteLinkDialogImpl({
             </p>
             <div className="flex flex-wrap gap-2">
               {canShare && (
-                <Button
-                  type="button"
-                  className="min-h-11"
-                  onClick={() => void share(created.link)}
-                >
+                <Button type="button" className="min-h-11" onClick={() => void share(created.link)}>
                   Share…
                 </Button>
               )}
