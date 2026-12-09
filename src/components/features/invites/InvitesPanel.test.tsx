@@ -70,6 +70,7 @@ const invite = (over: Partial<AppInvite> = {}): AppInvite => ({
   revokedAt: null,
   groupId: null,
   groupName: null,
+  createdBy: null,
   joined: [],
   createdAt: new Date().toISOString(),
   ...over,
