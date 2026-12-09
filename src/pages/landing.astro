@@ -82,12 +82,16 @@ const faqs = landingFaqs();
         <p class="mt-4 text-lg text-muted-foreground">
           {SITE.name} helps friends and family split expenses. Track who owes whom and settle up easily.
         </p>
-        <div class="mt-8 flex flex-wrap gap-3">
+        <p class="mt-3 text-sm text-muted-foreground">
+          {SITE.name} is invite-only for now, friends and family first. Ask someone who uses it for an
+          invitation link.
+        </p>
+        <div class="mt-6 flex flex-wrap gap-3">
           <a
             href={withBase('/auth/signup/')}
             class="inline-flex h-11 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Get started
+            Join with an invitation
           </a>
           <a
             href={withBase('/about')}
@@ -235,7 +239,7 @@ const faqs = landingFaqs();
           href={withBase('/auth/signup/')}
           class="mt-8 inline-flex h-11 items-center justify-center rounded-md bg-background px-8 text-sm font-medium text-foreground transition-colors hover:bg-background/90"
         >
-          Get started for free
+          Join with an invitation
         </a>
       </div>
     </section>

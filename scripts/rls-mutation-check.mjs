@@ -51,6 +51,8 @@ const FILES = {
   app_invites: [`${dir}invites.test.ts`, `${dir}invite-hook.test.ts`],
   invite_hook: [`${dir}invite-hook.test.ts`],
   invite_functions: [`${dir}invite-claim-preview.test.ts`],
+  // F10b: what an inviter sees of their own invitations.
+  invite_views: [`${dir}invite-owner-views.test.ts`],
 };
 
 const psql = (sql) =>
@@ -334,6 +336,17 @@ const inviteBodyMutations = [
     ['unconfirmed address accepted', 'u.email_confirmed_at is not null', 'true'],
     ['redemption never bound to the user', 'set user_id = caller', 'set user_id = null'],
     ['no friendship created', "'accepted', r.created_by::text)", "'rejected', r.created_by::text)"],
+  ]),
+  ...bodyMutations('my_invites()', 'invite_views', [
+    ['other people invitations listed', 'where i.created_by = (select auth.uid())', 'where true'],
+    [
+      'an ex-friend still named (friendship not required)',
+      'and f.users @> array[(select auth.uid())::text, red.user_id::text]',
+      'and true',
+    ],
+  ]),
+  ...bodyMutations('my_invite_quota()', 'invite_views', [
+    ['left can go negative', 'greatest(0,', '(0 +'],
   ]),
   ...bodyMutations('preview_app_invite(text)', 'invite_functions', [
     ['rate limit removed', 'v_recent >= preview_limit', 'false'],

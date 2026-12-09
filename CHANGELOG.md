@@ -6,6 +6,15 @@ plan's milestones.
 
 ## [Unreleased]
 
+### F10 - Invite-only beta (friends and family first)
+
+- **F10b: the invitation UI** (ADR 0032). `/auth/signup/` reads `#invite=CODE`, previews it ("Ana invited you to
+  JustSplit") and shows the account form, or says in one sentence why the invitation does not work, or, with no link,
+  that JustSplit is invite-only for now and takes a code. `/invites` (account menu, Friends) makes single-use
+  invitations (link shown once, Share / Copy link / Copy code, "N of 5 left", Turn off). After joining, the dashboard
+  shows a one-time "You're connected with Ana" card, and `/groups/new?with=` pre-selects her. Landing, About, sign-in
+  and Help say "Join with an invitation".
+
 ### v0.5 - Cutover (plan B18–B22)
 
 - **Production moves to the Astro tree** at `https://split.cybere.co` on Cloudflare Pages (ADR 0016), with an

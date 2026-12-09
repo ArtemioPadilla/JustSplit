@@ -4,8 +4,12 @@ import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
 
-const { completeOAuthSignIn } = vi.hoisted(() => ({ completeOAuthSignIn: vi.fn() }));
+const { completeOAuthSignIn, claimInviteAfterSignIn } = vi.hoisted(() => ({
+  completeOAuthSignIn: vi.fn(),
+  claimInviteAfterSignIn: vi.fn(),
+}));
 vi.mock('@/stores/auth', () => ({ completeOAuthSignIn }));
+vi.mock('@/lib/invite-claim', () => ({ claimInviteAfterSignIn }));
 
 import AuthCallbackIsland from './AuthCallbackIsland';
 
@@ -18,6 +22,7 @@ import AuthCallbackIsland from './AuthCallbackIsland';
 describe('AuthCallbackIsland', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    claimInviteAfterSignIn.mockResolvedValue(undefined);
     Object.defineProperty(window, 'location', {
       configurable: true,
       value: { ...window.location, replace: vi.fn() },
@@ -38,5 +43,30 @@ describe('AuthCallbackIsland', () => {
     completeOAuthSignIn.mockResolvedValue('/auth/signin/');
     render(<AuthCallbackIsland />);
     await waitFor(() => expect(window.location.replace).toHaveBeenCalledWith('/auth/signin/'));
+    expect(claimInviteAfterSignIn).not.toHaveBeenCalled();
+  });
+
+  it('claims the invitation after the session exists and before leaving (F10b)', async () => {
+    const order: string[] = [];
+    completeOAuthSignIn.mockImplementation(async () => {
+      order.push('session');
+      return '/';
+    });
+    claimInviteAfterSignIn.mockImplementation(async () => {
+      order.push('claim');
+    });
+    (window.location.replace as ReturnType<typeof vi.fn>).mockImplementation(() => {
+      order.push('navigate');
+    });
+    render(<AuthCallbackIsland />);
+    await waitFor(() => expect(window.location.replace).toHaveBeenCalledWith('/'));
+    expect(order).toEqual(['session', 'claim', 'navigate']);
+  });
+
+  it('a claim that fails never keeps the person from getting in', async () => {
+    completeOAuthSignIn.mockResolvedValue('/');
+    claimInviteAfterSignIn.mockRejectedValue(new Error('network'));
+    render(<AuthCallbackIsland />);
+    await waitFor(() => expect(window.location.replace).toHaveBeenCalledWith('/'));
   });
 });

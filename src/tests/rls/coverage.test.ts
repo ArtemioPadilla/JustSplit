@@ -74,7 +74,7 @@ describe('RLS coverage guard', () => {
     expect(rows).toEqual(['preview_app_invite']);
   });
 
-  it('SECURITY DEFINER functions pin search_path; only the profile lookups, the B2d membership helpers, the B21a helpers and the F10a invite functions are definer', () => {
+  it('SECURITY DEFINER functions pin search_path; only the profile lookups, the B2d membership helpers, the B21a helpers and the F10a/F10b invite functions are definer', () => {
     const rows =
       sql(`select p.proname || '|' || coalesce(array_to_string(p.proconfig, ';'), '') from pg_proc p
                        where p.pronamespace = 'public'::regnamespace and p.prosecdef order by 1`);
@@ -86,9 +86,13 @@ describe('RLS coverage guard', () => {
       'find_profiles_by_ids',
       'group_has_rows',
       'hook_before_user_created',
+      'invite_live_count',
+      'invite_quota_of',
       'is_event_member',
       'is_group_member',
       'issue_owner_invite',
+      'my_invite_quota',
+      'my_invites',
       'preview_app_invite',
       'shares_context_with',
     ]);

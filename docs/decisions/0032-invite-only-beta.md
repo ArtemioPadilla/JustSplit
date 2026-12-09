@@ -66,8 +66,8 @@ Observed by logging the event into a scratch table (removed) and driving the end
   account, and the admin `inviteUserByEmail` all run it and are rejected without an invitation. **`auth.admin.createUser`
   (service role) does NOT run the hook**: an address the hook would reject was created fine. So the RLS helpers, the
   contract tests and the live-smoke seeding keep creating users as before and need no allowlisting; the one flow that
-  signs up through the real form (B21q) does (it is allowlisted by the smoke, with a `TODO(F10b)` to replace it with the
-  real invitation link). The spec's expectation that admin creates are gated was wrong; the tests pin the observed fact.
+  signs up through the real form (B21q) does: since F10b the smoke follows a real invitation link made through `/invites`,
+  with no allowlist). The spec's expectation that admin creates are gated was wrong; the tests pin the observed fact.
 - **Rejection, as the client sees it.** HTTP **403**, body `{"code":403,"error_code":"unknown","msg":"invite_required"}`.
   supabase-js returns `error = AuthApiError { message: "invite_required", status: 403, code: "unknown" }` and
   `data = { user: null, session: null }`; no `auth.users` row is created. F10b maps `error.message === "invite_required"`
@@ -185,3 +185,25 @@ spec D10 rule that no function creates a friendship (decision 3) and that no fun
   `src/tests/rls/invites.test.ts`; mutation check: `scripts/rls-mutation-check.mjs`.
 - Runbook: `docs/runbooks/cutover.md`, launch gate L5.
 - Supabase Auth Hooks, Before User Created: <https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook>
+
+## F10b notes (what the UI does within these decisions)
+
+- **The code travels in the URL fragment** (`/auth/signup/#invite=CODE`), which no server sees. The page keeps it in
+  `sessionStorage` for the tab, removes it from the address bar with `history.replaceState` and drops it once the
+  account exists. It is sent only as `options.data.invite_code`; the hook is what enforces it. Sign-out clears it.
+- **The inviter sees who joined through `my_invites()`** (migration `20260928000020_invite_owner_views.sql`, a
+  definer function, authenticated only). Redemptions stay closed to every client; the function returns the caller's own
+  `app_invites` rows plus `joined`, a list of `{user_id, name}`. A redeemer is included only when the redemption has
+  `user_id` set (they claimed, so their e-mail is confirmed) AND they are the caller's accepted friend right now. Before
+  that the row is "Used · waiting for them to confirm their email", and a friend who was removed later is no longer
+  named (the row reads "Used" again). The redemption e-mail is never returned.
+- **A locked invitation exposes only `r***@gmail.com`** (the preview). The form therefore cannot pre-fill the address;
+  it asks for it, checks the first letter and domain before the round trip, and the hook compares the full address.
+- **The quota shown is the server's**: `my_invite_quota()` returns `{quota, live, left}` (`left` never below 0).
+  The quota trigger and this function share two helpers (`invite_live_count`, `invite_quota_of`), so what is enforced
+  and what is shown cannot drift, and an owner override is reflected. `invite_quota_exceeded` is still mapped to one
+  plain sentence as the backstop for a race.
+- **The first-join card** is a per-user, per-device note (`localStorage`, ADR 0019), written when `claim_app_invite()`
+  answers and removed by `clearAuthLogTraces()` at sign-out. The claim runs on `/auth/callback/` and once on the
+  dashboard; a local flag keeps it to one call per user per device, and the server's idempotence makes a lost flag
+  harmless.

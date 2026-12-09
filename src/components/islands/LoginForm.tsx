@@ -37,7 +37,7 @@ export interface LoginFormProps {
   heading?: string;
   /** href for "Forgot password?". Defaults to '#'. */
   forgotPasswordHref?: string;
-  /** When provided, renders a "Sign up" link pointing at this href. */
+  /** When provided, renders a "Join with an invitation" link pointing at this href (JustSplit is invite-only, F10b). */
   signUpHref?: string;
 }
 
@@ -203,12 +203,12 @@ function LoginFormInner({
 
         {signUpHref && (
           <p className="text-center text-sm text-muted-foreground">
-            Don&apos;t have an account?{' '}
+            New to JustSplit?{' '}
             <a
               href={signUpHref}
               className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
             >
-              Sign up
+              Join with an invitation
             </a>
           </p>
         )}

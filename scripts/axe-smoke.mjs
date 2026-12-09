@@ -47,6 +47,8 @@ const PAGES = [
   '/',
   '/404',
   '/auth/signin/',
+  // The invite-only state (no code in the URL). The invited state needs a live preview: live-smoke audits it.
+  '/auth/signup/',
   '/showcase',
   '/landing',
   '/about',
@@ -61,6 +63,7 @@ const PAGES = [
   '/profile',
   '/settlements',
   '/insights',
+  '/invites',
 ];
 
 async function main() {

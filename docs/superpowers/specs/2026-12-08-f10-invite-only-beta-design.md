@@ -74,16 +74,16 @@ Invite friends & family                      4 of 5 invitations left
    "Anyone with this link can join until 22 Dec. It works once."
 
 Your invitations
-• Mamá        Joined · you're now friends with Rosa Padilla      3 Dec
+• Mamá        Joined · you're now friends with Rosa Padilla      3 Dec   (links to her page)
 • (no label)  Waiting · expires 22 Dec                 [Turn off]
-• Carlos      Used · waiting for them to confirm their email
+• Carlos      Used · waiting for them to confirm their email   (signed up, not yet confirmed)
 • Tía         Expired                                           [Create a new one]
 ```
 
 - **The link is shown once.** Only a hash is stored, so a lost link means turning that one off and creating another (a turned-off unused invitation returns to your count).
 - **Share…** uses the OS share sheet (the F1b pattern), with **Copy link** and **Copy code** beside it. The message is prefilled: "I'm using JustSplit to split costs. Here's an invitation: <link>".
 - Default: **1 use, expires in 14 days**. Friends-and-family invitations are personal, so there are no multi-use links in this phase.
-- The count is honest: "4 of 5 left". An invitation that was used, or is waiting and unexpired, counts against it. A turned-off or expired unused one doesn't.
+- The count is the server's (`my_invite_quota()`), so an owner override shows: "4 of 5 left". An invitation that was used, or is waiting and unexpired, counts against it. A turned-off or expired unused one doesn't.
 
 ### 3.4 First sign-in after joining
 
@@ -161,6 +161,10 @@ The hook runs **before** the user row exists, so it can't create the friendship.
 ### 4.4 Preview: `public.preview_app_invite(p_code text)` (security definer, **callable by anon**)
 
 Returns `status` (`ok | invalid | expired | used_up | revoked`), the inviter's display name (`profiles.name`, or "A JustSplit member" when issued by the owner or the name is empty), `locked` (bool, plus the masked e-mail `r***@gmail.com` if locked) and `expires_at`. Unknown and wrong codes both return `invalid`. 80-bit codes make guessing hopeless. On top of that, failures are rate-limited by a `invite_preview_attempts(hash_prefix, at)` table (at most 60 invalid previews per minute overall; past that every call returns `invalid` for a minute). The table has no client access.
+
+### 4.4b What an inviter can read: `my_invites()` and `my_invite_quota()` (F10b)
+
+Two `stable`, `security definer`, authenticated-only functions (migration `…020_invite_owner_views.sql`). `my_invites()` returns the caller's own `app_invites` rows plus `joined`: the redeemers whose redemption has `user_id` set (claimed, hence confirmed) **and** who are the caller's accepted friend now, as `{user_id, name}`; never the redemption e-mail. `my_invite_quota()` returns `{quota, live, left}` using the same helpers as the quota trigger.
 
 ### 4.5 Quota and the owner
 

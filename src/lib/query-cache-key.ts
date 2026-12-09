@@ -1,4 +1,6 @@
 import { del, keys } from 'idb-keyval';
+import { INVITE_LOCAL_PREFIX } from './invite-local';
+import { INVITE_STASH_KEY } from './invite-session';
 import { REMINDER_KEY_PREFIX } from './reminder-cooldown';
 
 /**
@@ -77,6 +79,14 @@ export function clearAuthLogTraces(): void {
   removeLocalStorageByPrefix(AUTH_LOG_PREFIX);
   // F1b: "You reminded <name> on <date>" notes name other people; they leave with the session (ADR 0019).
   removeLocalStorageByPrefix(REMINDER_KEY_PREFIX);
+  // F10b: who invited this user, and whether their invitation was claimed, name another person (ADR 0019).
+  removeLocalStorageByPrefix(INVITE_LOCAL_PREFIX);
+  try {
+    // A sign-up code stashed for the confirmation round trip is a credential until it is spent.
+    sessionStorage.removeItem(INVITE_STASH_KEY);
+  } catch {
+    // Storage unavailable: nothing was stashed.
+  }
 }
 
 /** Removes the supabase-js session tokens locally, for a sign-out whose network call failed (offline). */
