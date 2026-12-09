@@ -151,10 +151,13 @@ describe('/showcase', () => {
       expect(island, name).toMatch(new RegExp(`<${name}\\b`));
     }
   });
-  it('shows the group admin pieces (F2c) inside the lazy chunk, never in the page itself', () => {
-    const island = read('src/components/islands/ShowcaseInvitesImpl.tsx');
+  it('shows the group admin pieces (F2c) in a chunk loaded by the lazy one, never in the page itself', () => {
+    expect(read('src/components/islands/ShowcaseInvitesImpl.tsx')).toMatch(
+      /import\(['"]\.\/ShowcaseGroupInvites['"]\)/,
+    );
+    const group = read('src/components/islands/ShowcaseGroupInvites.tsx');
     for (const name of ['InviteLinkDialog', 'GroupLinksList']) {
-      expect(island, name).toMatch(new RegExp(`<${name}\\b`));
+      expect(group, name).toMatch(new RegExp(`<${name}\\b`));
       expect(show, name).not.toMatch(new RegExp(name));
     }
   });
