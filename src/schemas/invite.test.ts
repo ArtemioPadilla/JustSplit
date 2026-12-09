@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  APP_INVITE_COLUMNS,
   AppInviteSchema,
   FirstJoinStateSchema,
   GroupJoinResultSchema,
@@ -76,6 +77,30 @@ describe('AppInviteSchema', () => {
       groupId: 'g1',
       groupName: 'Trip',
     });
+  });
+});
+
+describe('AppInviteSchema createdBy (F2c)', () => {
+  const row = {
+    id: 'i1',
+    label: null,
+    locked_email: null,
+    expires_at: '2026-12-22T12:00:00+00:00',
+    max_uses: 10,
+    uses: 0,
+    revoked_at: null,
+    created_at: '2026-12-08T12:00:00+00:00',
+  };
+
+  it('reads who made a link, and defaults to nobody for rows that do not say', () => {
+    expect(AppInviteSchema.parse({ ...row, created_by: 'u-ana' })).toMatchObject({
+      createdBy: 'u-ana',
+    });
+    expect(AppInviteSchema.parse(row)).toMatchObject({ createdBy: null });
+  });
+
+  it('asks the table for the column, so any admin can name the link maker', () => {
+    expect(APP_INVITE_COLUMNS.split(',')).toContain('created_by');
   });
 });
 
