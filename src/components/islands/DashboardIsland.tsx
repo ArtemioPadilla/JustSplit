@@ -102,6 +102,8 @@ function DashboardContent() {
     <FirstJoinCard
       inviterId={firstJoin.inviterId}
       inviterName={firstJoin.inviterName}
+      groupId={firstJoin.groupId}
+      groupName={firstJoin.groupName}
       onDismiss={dismissFirstJoin}
     />
   ) : null;
