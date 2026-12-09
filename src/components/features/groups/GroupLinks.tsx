@@ -33,9 +33,6 @@ export function GroupLinks({ groupId, uid, names, write: pageWrite }: GroupLinks
   const { write, owned } = useSharedWrite(pageWrite);
   const query = useGroupLinks(groupId, true);
   const revoke = useRevokeInvite();
-  const [now] = React.useState(() => new Date());
-
-  const usable = (query.data ?? []).filter((link) => inviteStatus(link, now) === 'waiting');
 
   async function handleRevoke(id: string) {
     try {
@@ -47,13 +44,60 @@ export function GroupLinks({ groupId, uid, names, write: pageWrite }: GroupLinks
   }
 
   return (
-    <section aria-labelledby={`links-${groupId}`} className="flex flex-col gap-2">
-      <h3 id={`links-${groupId}`} className="text-sm font-medium text-muted-foreground">
+    <>
+      <GroupLinksList
+        headingId={`links-${groupId}`}
+        links={query.data}
+        isError={query.isError}
+        uid={uid}
+        names={names}
+        write={write}
+        onRevoke={handleRevoke}
+        busyId={revoke.isPending ? revoke.variables : undefined}
+      />
+      {owned && <OfflineWriteNotice write={write} />}
+    </>
+  );
+}
+
+export interface GroupLinksListProps {
+  headingId: string;
+  /** `undefined` until the first answer (or when there is none and the query failed). */
+  links: AppInvite[] | undefined;
+  isError: boolean;
+  uid: string;
+  names: Record<string, string>;
+  write: WriteState;
+  onRevoke: (id: string) => Promise<void>;
+  /** A turn-off is in flight for this link. */
+  busyId?: string;
+  /** The clock, for fixtures; the page reads it once on mount. */
+  now?: Date;
+}
+
+/** The list over plain data, so `/showcase` can render it over fixtures with no query client. */
+export function GroupLinksList({
+  headingId,
+  links,
+  isError,
+  uid,
+  names,
+  write,
+  onRevoke,
+  busyId,
+  now: fixedNow,
+}: GroupLinksListProps) {
+  const [mountedAt] = React.useState(() => new Date());
+  const now = fixedNow ?? mountedAt;
+  const usable = (links ?? []).filter((link) => inviteStatus(link, now) === 'waiting');
+
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+      <h3 id={headingId} className="text-sm font-medium text-muted-foreground">
         Invite links
       </h3>
-      {owned && <OfflineWriteNotice write={write} />}
-      {query.data === undefined ? (
-        query.isError ? (
+      {links === undefined ? (
+        isError ? (
           <p className="text-sm text-muted-foreground">
             We couldn&apos;t load the invite links. Please try again in a moment.
           </p>
@@ -76,8 +120,8 @@ export function GroupLinks({ groupId, uid, names, write: pageWrite }: GroupLinks
               now={now}
               creator={link.createdBy === uid ? 'you' : creatorName(link, names)}
               write={write}
-              onRevoke={handleRevoke}
-              busy={revoke.isPending && revoke.variables === link.id}
+              onRevoke={onRevoke}
+              busy={busyId === link.id}
             />
           ))}
         </ul>

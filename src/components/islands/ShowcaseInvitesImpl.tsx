@@ -1,4 +1,7 @@
 import * as React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { GroupLinksList } from '@/components/features/groups/GroupLinks';
+import { InviteLinkDialog } from '@/components/features/groups/InviteLinkDialog';
 import { InviteCard } from '@/components/features/invites/InviteCard';
 import { InviteCodeInput } from '@/components/features/invites/InviteCodeInput';
 import { InviteRow } from '@/components/features/invites/InviteRow';
@@ -32,10 +35,13 @@ const row = (over: Partial<AppInvite>): AppInvite => ({
 /**
  * The three reusable invitation widgets over fixtures, one hydration boundary
  * (the code field holds state). `InviteCard` in its valid and used-up forms, `InviteCodeInput` live, and
- * `InviteRow` in each status.
+ * `InviteRow` in each status, then the group page's admin pieces: the "Invite links" list and the
+ * "Invite with a link" trigger (F2c).
  */
 export default function ShowcaseInvitesImpl() {
   const [code, setCode] = React.useState('');
+  // The dialog's create hook needs a query client; the sample never signs in, so Create link says it failed.
+  const [client] = React.useState(() => new QueryClient());
   return (
     <div className="flex flex-col gap-8">
       <div className="grid gap-4 md:grid-cols-2">
@@ -124,6 +130,59 @@ export default function ShowcaseInvitesImpl() {
           onRevoke={() => {}}
         />
       </ul>
+      <div className="flex flex-col gap-3">
+        <h3 className="text-sm font-medium text-muted-foreground">Group invite links (admins)</h3>
+        <div className="flex flex-col items-start gap-2">
+          <QueryClientProvider client={client}>
+            <InviteLinkDialog groupId="sample-group" groupName="Sample trip" write={ONLINE} />
+          </QueryClientProvider>
+          <p className="text-xs text-muted-foreground">
+            Opens the real dialog. Making a link needs a signed-in group admin, so Create link
+            fails here.
+          </p>
+        </div>
+        <GroupLinksList
+          headingId="showcase-group-links"
+          now={NOW}
+          links={[
+            row({
+              id: 'g1',
+              label: null,
+              maxUses: 10,
+              uses: 3,
+              groupId: 'sample-group',
+              createdBy: 'sample-ana',
+              expiresAt: '2026-12-16T12:00:00Z',
+              createdAt: '2026-12-09T12:00:00Z',
+            }),
+            row({
+              id: 'g2',
+              label: 'Flatmates',
+              maxUses: 50,
+              uses: 0,
+              groupId: 'sample-group',
+              createdBy: 'sample-beto',
+              expiresAt: '2027-01-08T12:00:00Z',
+              createdAt: '2026-12-09T12:00:00Z',
+            }),
+          ]}
+          isError={false}
+          uid="sample-ana"
+          names={{ 'sample-ana': 'Ana', 'sample-beto': 'Beto' }}
+          write={ONLINE}
+          onRevoke={async () => {}}
+        />
+        <GroupLinksList
+          headingId="showcase-group-links-empty"
+          now={NOW}
+          links={[]}
+          isError={false}
+          uid="sample-ana"
+          names={{}}
+          write={ONLINE}
+          onRevoke={async () => {}}
+        />
+      </div>
     </div>
   );
 }
