@@ -392,6 +392,21 @@ if (process.env.PUBLIC_AUTH_GOOGLE !== 'true') {
   );
 }
 
+// #88: the printed share summary must not keep the dialog's Tailwind centring offset. Checked on the
+// BUILT CSS because the minifier rewrites the print rule (it folds `translate: none` into `transform`).
+{
+  const css = readdirSync('dist/_astro')
+    .filter((f) => f.endsWith('.css'))
+    .map((f) => readFileSync(join('dist/_astro', f), 'utf8'))
+    .join('\n');
+  const rule =
+    css.match(/role=["']?dialog["']?\]:has\(\[data-print-summary\]\)\{([^}]*)\}/)?.[1] ?? '';
+  need(
+    /--tw-translate-x:0!important/.test(rule) && /--tw-translate-y:0!important/.test(rule),
+    'built CSS: the print rule for the share-summary dialog does not zero --tw-translate-x/y (#88)',
+  );
+}
+
 if (failures.length) {
   console.error(`check:dist failed:\n  - ${failures.join('\n  - ')}`);
   process.exit(1);
