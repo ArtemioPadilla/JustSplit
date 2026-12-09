@@ -20,8 +20,12 @@ const base = {
   locked: false,
   maskedEmail: null,
   expiresAt: '2026-12-22T12:00:00+00:00',
+  kind: 'app' as const,
+  groupName: null,
+  memberCount: null,
 };
-const preview = (over: Partial<Extract<InvitePreview, { status: 'ok' }>> = {}): InvitePreview => ({
+const group = { kind: 'group' as const, groupName: 'Lisbon trip', memberCount: 4 };
+const preview =(over: Partial<Extract<InvitePreview, { status: 'ok' }>> = {}): InvitePreview => ({
   status: 'ok',
   ...base,
   ...over,
@@ -122,5 +126,63 @@ describe('InviteCard: an invitation that does not work', () => {
     render(<InviteCard preview={sentence('used_up')} code={CODE} />);
     expect(screen.queryByText(/connected with/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/accepted/i)).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * F2b (spec F2 §3.2, §7): a group link names the group and the size, and promises no friendship.
+ */
+describe('InviteCard: a group link', () => {
+  it('reads "<Inviter> invited you to join <Group>" with the member count', () => {
+    render(<InviteCard preview={preview(group)} code={CODE} />);
+    const region = screen.getByRole('region', { name: 'Invitation' });
+    expect(
+      within(region).getByRole('heading', { name: 'Ana invited you to join Lisbon trip' }),
+    ).toBeInTheDocument();
+    expect(region).toHaveTextContent('4 members');
+  });
+
+  it('says what joining shares, and never promises a connection with the inviter', () => {
+    render(<InviteCard preview={preview(group)} code={CODE} />);
+    const region = screen.getByRole('region', { name: 'Invitation' });
+    expect(region).toHaveTextContent(
+      "Members will see your name. You'll see the expenses the group shares with you.",
+    );
+    expect(region.textContent).not.toMatch(/connected with/i);
+    expect(region.textContent).not.toMatch(/friends and family/i);
+  });
+
+  it('an anonymous inviter reads "You\'re invited to join <Group>"', () => {
+    render(
+      <InviteCard preview={preview({ ...group, inviterName: 'A JustSplit member' })} code={CODE} />,
+    );
+    expect(
+      screen.getByRole('heading', { name: "You're invited to join Lisbon trip" }),
+    ).toBeInTheDocument();
+  });
+
+  it('one member is singular', () => {
+    render(<InviteCard preview={preview({ ...group, memberCount: 1 })} code={CODE} />);
+    expect(screen.getByRole('region', { name: 'Invitation' })).toHaveTextContent('1 member');
+    expect(screen.queryByText(/1 members/)).not.toBeInTheDocument();
+  });
+
+  it('keeps the masked code and the validity line', () => {
+    render(<InviteCard preview={preview(group)} code={CODE} />);
+    const region = screen.getByRole('region', { name: 'Invitation' });
+    expect(within(region).getByText('K7QM-…-TW4P')).toBeInTheDocument();
+    expect(region).toHaveTextContent(/valid until 22 Dec/i);
+  });
+
+  it('a group link that cannot be used reads like any other problem sentence', () => {
+    render(
+      <InviteCard
+        preview={{ ...(preview({ ...group }) as object), status: 'expired' } as InvitePreview}
+        code={CODE}
+      />,
+    );
+    expect(screen.getByRole('region', { name: 'Invitation' })).toHaveTextContent(
+      'This invitation has expired. Ask Ana for a new one.',
+    );
   });
 });
