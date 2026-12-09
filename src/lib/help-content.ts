@@ -24,8 +24,12 @@ export function helpCategories(): HelpCategory[] {
       name: 'Getting Started',
       faqs: [
         {
-          question: 'How do I create an account?',
-          answer: `Sign up from the ${SITE.name} sign-up page: register with your email address${isGoogleSignInEnabled() ? ' or Google' : ''}.`,
+          question: 'How do I join?',
+          answer: `${SITE.name} is invite-only for now. Ask someone who already uses it for an invitation link, open it and create your account with your email address. If you were given a code instead of a link, type or paste it on the sign-up page. Already have an account? Sign in with your email${isGoogleSignInEnabled() ? ' or Google' : ''}.`,
+        },
+        {
+          question: `Why is ${SITE.name} invite-only?`,
+          answer: `We are opening ${SITE.name} to friends and family first, and a person joins through someone they know. We do not collect names or emails of people who would like to join: if you know someone who uses it, ask them for an invitation. Sign-up is limited by the database itself, so it does not depend on this page.`,
         },
         {
           question: `Is ${SITE.name} free to use?`,
@@ -34,7 +38,15 @@ export function helpCategories(): HelpCategory[] {
         {
           question: 'How do I add friends?',
           answer:
-            "Go to Friends and add people by their email address. If they don't have an account yet, you can send them an invitation link to sign up.",
+            'Go to Friends and add people by their email address. If they are not on JustSplit yet, invite them with a personal link from Invite friends & family, in your account menu.',
+        },
+        {
+          question: 'How do I invite someone?',
+          answer: `Open Invite friends & family from your account menu or the Friends page, optionally say who it is for, and create an invitation. You see the link once: use Share, Copy link or Copy code. It works once and expires after 14 days. Each person can have a few invitations (5 to start); one you turn off before it is used goes back to your count.`,
+        },
+        {
+          question: 'What happens when someone joins with my invitation?',
+          answer: `They see your name before they sign up. When they have confirmed their email you are connected as friends, so you can add each other to groups and expenses with no request to accept. Nothing else is shared: no group, no expense. You can remove them from Friends at any time.`,
         },
       ],
     },
@@ -68,7 +80,12 @@ export function helpCategories(): HelpCategory[] {
         },
         {
           question: `Can I add someone who doesn't use ${SITE.name}?`,
-          answer: `Everyone in an expense needs a ${SITE.name} account, so the amounts and balances stay accurate for each person. Invite them from Friends. Once they sign up, you can add them.`,
+          answer: `Everyone in an expense needs a ${SITE.name} account, so the amounts and balances stay accurate for each person. Invite them from Invite friends & family. Once they join and confirm their email, you are friends and you can add them.`,
+        },
+        {
+          question: 'How do I remove a friend?',
+          answer:
+            'Open Friends, find the person and choose Remove. This also applies to someone who joined with your invitation. Shared groups and expenses stay as they are; you just stop being friends.',
         },
         {
           question: 'How do I remove someone from a group?',

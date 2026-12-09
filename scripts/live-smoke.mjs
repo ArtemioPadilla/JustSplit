@@ -47,6 +47,7 @@
  *    nothing focused inside aria-hidden).
  *  Neither replaces a manual NVDA / VoiceOver / TalkBack pass (plan B18).
  */
+import { createHash, randomBytes } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { CONFIGS } from './lib/a11y-configs.mjs';
 import { launchChromium } from './lib/browser.mjs';
@@ -68,6 +69,20 @@ import {
   classifyAnnouncements,
   DOUBLE_ANNOUNCEMENT_WINDOW_MS,
 } from './lib/live-announcements.mjs';
+
+// F10b: invitation codes the smoke can write through the service role. A mirror of src/domain/inviteCode.ts
+// (and of the RLS fixtures): the hash must equal public.invite_code_hash, which the UI flows below prove.
+const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const hashInviteCode = (code) =>
+  createHash('sha256')
+    .update(code.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1'))
+    .digest('hex');
+function newInviteCode() {
+  const bits = [...randomBytes(10)].map((b) => b.toString(2).padStart(8, '0')).join('');
+  let out = '';
+  for (let i = 0; i < 80; i += 5) out += CROCKFORD[parseInt(bits.slice(i, i + 5), 2)];
+  return out.replace(/(.{4})(?=.)/g, '$1-');
+}
 
 const BASE = (process.env.ASTRO_BASE || '/').replace(/\/$/, '');
 const TIMEOUT = 15_000;
@@ -872,16 +887,22 @@ async function main() {
       },
     );
 
-    // ── 9. Sign-up with email confirmation on (plan B21q, runbook L0) ─────────
-    // supabase/config.toml requires confirmation, as production does (ADR 0009), so GoTrue must be able to
-    // send the email: `db:start` therefore keeps Mailpit running (without it the sign-up is a 500). The smoke
-    // reads the real confirmation email from Mailpit and follows its link, so the whole chain is exercised:
-    // the notice and no session, the stored name, the resend, Supabase's verify step, the redirect to this
-    // build's /auth/callback/ (the config allows any local port there), the PKCE exchange, and the profile
-    // created at the first session. Signing in BEFORE confirming is left to auth-errors.test.ts: the 400 it
-    // causes is a console error here.
+    // ── 9. Invite-only beta (F10b, spec F10 §3, §6; ADR 0032) ────────────────
+    // The sign-up gate is the database's (the Before User Created hook), so the whole chain is exercised: Ana
+    // creates an invitation through /invites and captures the link it shows once, a fresh browser opens it and
+    // sees the preview card, signs up, and confirms through the real email. supabase/config.toml requires
+    // confirmation, as production does (ADR 0009), so GoTrue must be able to send the email: `db:start` keeps
+    // Mailpit running (without it the sign-up is a 500). The smoke reads the confirmation email from Mailpit
+    // and follows its link: the notice and no session, the stored name, the resend, Supabase's verify step, the
+    // redirect to this build's /auth/callback/, the PKCE exchange, the profile created at the first session,
+    // and, new here, the claim that makes the newcomer Ana's friend. Signing in BEFORE confirming is left to
+    // auth-errors.test.ts, and so is a sign-up the hook rejects through the UI: the 403/400 either causes is a
+    // console error here. The rejected API call is made with a plain fetch below instead.
     const newcomerContext = await newContext('Newcomer');
     const n = await newcomerContext.newPage();
+    const visitorContext = await newContext('Visitor');
+    const v = await visitorContext.newPage();
+    await A.context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const MAIL_URL = process.env.LIVE_SMOKE_MAIL_URL ?? 'http://127.0.0.1:54324';
     /** Mailpit's messages to `address`, newest first, each with the confirmation link from its text body. */
     async function confirmationMails(address) {
@@ -903,78 +924,448 @@ async function main() {
         }),
       );
     }
+
+    // Invitations written through the service role with codes the smoke knows (the app only ever shows the
+    // code once, to its creator). Ana's own rows give /invites a list with every status to scan; the owner's
+    // (created_by null) are outside every quota. Ana's quota is raised so the audit below can create freely.
+    const past = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    const seedInvite = async (over) => {
+      const code = newInviteCode();
+      const id = crypto.randomUUID();
+      const { error } = await admin
+        .from('app_invites')
+        .insert({ id, code_hash: hashInviteCode(code), ...over });
+      assert(!error, `seeding an invitation failed: ${error?.message}`);
+      return { id, code };
+    };
+    await admin.from('invite_quotas').insert({ user_id: ana.id, quota: 20 });
+    // The profile flow renamed Ana: the preview card names the inviter as her profile does now.
+    const anaName = (await admin.from('profiles').select('name').eq('id', ana.id).single()).data
+      .name;
+    const previewable = await seedInvite({ created_by: ana.id, label: 'Preview (smoke)' });
+    const cousin = await seedInvite({ created_by: ana.id, label: 'Cousin (smoke)' });
+    await seedInvite({ created_by: ana.id, label: 'Auntie (smoke)', expires_at: past });
+    await seedInvite({ created_by: ana.id, label: 'Old link (smoke)', revoked_at: past });
+    const spent = {
+      expired: await seedInvite({ created_by: null, expires_at: past }),
+      usedUp: await seedInvite({ created_by: null, uses: 1 }),
+      turnedOff: await seedInvite({ created_by: null, revoked_at: past }),
+    };
+
     await flow(
-      'sign-up: check your email, resend, confirm through the emailed link',
-      n,
+      'invite-only: sign-up without an invitation shows the invite-only state',
+      v,
       async () => {
-        const email = `newcomer-${data.tag}@live-smoke.test`;
-        await n.goto(url('/auth/signup/'), { waitUntil: 'networkidle' });
-        const tSubmit = Date.now();
-        await n.locator('#signup-name').fill('Newcomer Smoke');
-        await n.locator('#signup-email').fill(email);
-        await n.locator('#signup-password').fill(PASSWORD);
-        await n.getByRole('button', { name: /^sign up$/i }).click();
-        const notice = n.getByRole('status').filter({ hasText: /check your email/i });
-        await notice.waitFor();
-        assert((await notice.innerText()).includes(email), 'the notice names the address');
+        await v.goto(url('/auth/signup/'), { waitUntil: 'networkidle' });
+        await waitForText(v, /JustSplit is invite-only for now/);
+        const text = await bodyText(v);
         assert(
-          new URL(n.url()).pathname.startsWith(`${BASE}/auth/signup`),
-          `sign-up navigated away without a session: ${n.url()}`,
+          /opening it to friends and family first/i.test(text),
+          'the friends-and-family sentence',
         );
-        await expectAnnouncedOnce('Newcomer', tSubmit, /check your email/i, 'sign-up notice');
-        const user = await eventually(
-          'the new account',
-          async () =>
-            (await admin.auth.admin.listUsers({ perPage: 1000 })).data.users.find(
-              (u) => u.email === email,
-            ),
-          Boolean,
-        );
-        created.push(user.id);
-        assert(!user.email_confirmed_at, 'the account is confirmed before the link was opened');
+        assert(!/waitlist|waiting list/i.test(text), 'there is no waiting list');
         assert(
-          user.user_metadata?.display_name === 'Newcomer Smoke',
-          `display_name not stored: ${JSON.stringify(user.user_metadata)}`,
+          (await v.locator('#signup-email').count()) === 0,
+          'the account form shows without an invitation',
         );
-        const first = await eventually(
-          'the confirmation email',
-          () => confirmationMails(email),
-          (mails) => mails.length === 1,
+        assert((await v.getByRole('heading', { level: 1 }).count()) === 1, 'exactly one h1');
+        assert(
+          (await v.locator('main').getByRole('link', { name: 'Sign in' }).count()) === 1,
+          'a Sign in link on the page',
         );
-        assert(first[0].link, 'the confirmation email has a verify link');
 
-        // Resend: a second email, announced once, politely, without the notice being read out again.
-        const tResend = Date.now();
-        await n.getByRole('button', { name: /resend the email/i }).click();
-        await expectAnnouncedOnce('Newcomer', tResend, /^Sent again to /, 'resend');
+        const input = v.getByLabel('Invitation code');
         assert(
-          heard('Newcomer', tResend, /check your email/i).length === 0,
-          'the notice was read out again when the resend result appeared',
+          (await input.getAttribute('autocomplete')) === 'one-time-code',
+          'one-time-code autofill',
         );
-        const both = await eventually(
-          'the resent email',
-          () => confirmationMails(email),
-          (mails) => mails.length === 2,
+        assert(
+          (await input.getAttribute('autocapitalize')) === 'characters',
+          'characters keyboard',
         );
-        const link = both[0].link;
-        assert(link && link !== first[0].link, 'the resent email carries a fresh verify link');
+        assert(Boolean(await input.getAttribute('aria-describedby')), 'the format is described');
 
-        // The link: Supabase verifies it and redirects to this build's /auth/callback/, which finishes
-        // the PKCE exchange in the same browser (where the code verifier was stored) and lands signed in.
-        await n.goto(link);
-        await n.waitForURL((u) => !u.pathname.includes('/auth/'), { timeout: 20_000 });
-        await eventually(
-          'the account confirmed',
-          async () => (await admin.auth.admin.getUserById(user.id)).data.user?.email_confirmed_at,
-          Boolean,
+        // A code that does not exist, then each way a real one can fail, then a good one (typed in lower
+        // case with spaces): the same answers the database gives the API.
+        const typed = async (code) => {
+          await input.fill('');
+          await input.fill(code);
+          await v.getByRole('button', { name: 'Continue' }).click();
+        };
+        await typed('zzzz zzzz zzzz zzzz');
+        await waitForText(v, /This invitation isn't valid/);
+        assert(
+          (await v.locator('#signup-password').count()) === 0,
+          'no form after an invalid code',
+        );
+        await typed(spent.expired.code.toLowerCase());
+        await waitForText(v, /This invitation has expired\. Ask whoever sent it for a new one\./);
+        await typed(spent.usedUp.code);
+        await waitForText(v, /This invitation has already been used\./);
+        await typed(spent.turnedOff.code);
+        await waitForText(v, /This invitation was turned off\./);
+        await typed(previewable.code.replaceAll('-', ' ').toLowerCase());
+        await waitForText(v, new RegExp(`${anaName} invited you to JustSplit`));
+        assert(
+          (await v.locator('#signup-email').count()) === 1,
+          'the form shows after a good code',
+        );
+      },
+    );
+
+    await flow(
+      'invite-only: a direct sign-up request without a code is rejected by the database',
+      v,
+      async () => {
+        const email = `nocode-${data.tag}@live-smoke.test`;
+        const res = await fetch(`${stack.url}/auth/v1/signup`, {
+          method: 'POST',
+          headers: { apikey: stack.publicKey, 'content-type': 'application/json' },
+          body: JSON.stringify({ email, password: PASSWORD }),
+        });
+        const body = await res.text();
+        assert(res.status === 403, `expected 403, got ${res.status}: ${body}`);
+        assert(body.includes('invite_required'), `expected invite_required, got ${body}`);
+        const users = (await admin.auth.admin.listUsers({ perPage: 1000 })).data.users;
+        assert(!users.some((u) => u.email === email), 'a user was created without an invitation');
+      },
+    );
+
+    let invitation; // { id, code, link, email, userId }: carried from the sign-up flow to the checks after it
+    await flow('invitations: Ana creates one, the newcomer joins through the link', n, async () => {
+      // Ana: the form, the link shown once, the announcements, and what the database holds.
+      await goto(a, '/invites');
+      // The count is the server's: the owner override (20) shows, not a client-side 5.
+      await waitForText(a, /\d+ of 20 invitations left/);
+      const tCreate = Date.now();
+      await a.getByLabel(/who is it for/i).fill('Newcomer (smoke)');
+      await a.getByRole('button', { name: 'Create invitation' }).click();
+      const region = a.getByRole('region', { name: 'Your invitation link' });
+      await region.waitFor();
+      await expectAnnouncedOnce(ana.name, tCreate, /^Invitation created$/, 'create an invitation');
+      const link = (await region.locator('p', { hasText: '#invite=' }).first().innerText()).trim();
+      assert(
+        /\/auth\/signup\/#invite=[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){3}$/.test(link),
+        `the shown link has the wrong shape: ${link}`,
+      );
+      const code = link.split('#invite=')[1];
+      assert(
+        await a.evaluate(
+          () => document.activeElement?.closest('[aria-label="Your invitation link"]') !== null,
+        ),
+        'focus did not move to the link region',
+      );
+      assert(/It works once\./.test(await region.innerText()), 'the works-once sentence');
+      const stored = await eventually(
+        'the invitation row',
+        async () =>
+          (
+            await admin
+              .from('app_invites')
+              .select('*')
+              .eq('code_hash', hashInviteCode(code))
+              .maybeSingle()
+          ).data,
+        Boolean,
+      );
+      assert(
+        stored.created_by === ana.id && stored.label === 'Newcomer (smoke)' && stored.uses === 0,
+        `the stored row is wrong: ${JSON.stringify(stored)}`,
+      );
+      assert(!JSON.stringify(stored).includes(code.replaceAll('-', '')), 'the code was stored');
+
+      const tCopy = Date.now();
+      await region.getByRole('button', { name: 'Copy link' }).click();
+      await expectAnnouncedOnce(ana.name, tCopy, /^Link copied$/, 'copy the link');
+      assert(
+        (await a.evaluate(() => navigator.clipboard.readText())) === link,
+        'the clipboard link',
+      );
+
+      // The link is gone for good once the page is left.
+      await goto(a, '/invites');
+      assert(
+        !(await bodyText(a)).includes('#invite='),
+        'the link is still on the page after a reload',
+      );
+
+      // The newcomer: the preview card first, the fragment gone from the address bar, the code kept in the tab.
+      const tOpen = Date.now();
+      await n.goto(link, { waitUntil: 'networkidle' });
+      await waitForText(n, new RegExp(`${anaName} invited you to JustSplit`));
+      assert(new URL(n.url()).hash === '', `the fragment is still in the URL: ${n.url()}`);
+      assert(
+        (await n.evaluate(() => sessionStorage.getItem('justsplit:invite-code'))) === code,
+        'the code was not kept in sessionStorage',
+      );
+      const card = n.getByRole('region', { name: 'Invitation' });
+      const cardText = await card.innerText();
+      assert(
+        cardText.includes(`You'll be connected with ${anaName} when you join.`),
+        'the connected sentence',
+      );
+      assert(/valid until \d{1,2} \w+/i.test(cardText), 'the validity date');
+      assert(!cardText.includes(code), 'the full code is printed on the card');
+      await expectAnnouncedOnce('Newcomer', tOpen, /^Invitation accepted\./, 'the preview');
+
+      const email = `newcomer-${data.tag}@live-smoke.test`;
+      const tSubmit = Date.now();
+      await n.locator('#signup-name').fill('Newcomer Smoke');
+      await n.locator('#signup-email').fill(email);
+      await n.locator('#signup-password').fill(PASSWORD);
+      await n.getByRole('button', { name: /^create account$/i }).click();
+      const notice = n.getByRole('status').filter({ hasText: /check your email/i });
+      await notice.waitFor();
+      assert((await notice.innerText()).includes(email), 'the notice names the address');
+      assert(
+        new URL(n.url()).pathname.startsWith(`${BASE}/auth/signup`),
+        `sign-up navigated away without a session: ${n.url()}`,
+      );
+      await expectAnnouncedOnce('Newcomer', tSubmit, /check your email/i, 'sign-up notice');
+      assert(
+        (await n.evaluate(() => sessionStorage.getItem('justsplit:invite-code'))) === null,
+        'the spent code is still stashed',
+      );
+      const user = await eventually(
+        'the new account',
+        async () =>
+          (await admin.auth.admin.listUsers({ perPage: 1000 })).data.users.find(
+            (u) => u.email === email,
+          ),
+        Boolean,
+      );
+      created.push(user.id);
+      assert(!user.email_confirmed_at, 'the account is confirmed before the link was opened');
+      assert(
+        user.user_metadata?.display_name === 'Newcomer Smoke',
+        `display_name not stored: ${JSON.stringify(user.user_metadata)}`,
+      );
+      const redemption = (
+        await admin.from('app_invite_redemptions').select('*').eq('invite_id', stored.id)
+      ).data;
+      assert(
+        redemption.length === 1 && redemption[0].email === email,
+        `the redemption is wrong: ${JSON.stringify(redemption)}`,
+      );
+      assert(
+        (await admin.from('app_invites').select('uses').eq('id', stored.id).single()).data.uses ===
+          1,
+        'the invitation was not consumed',
+      );
+      // Signed up but not confirmed: Ana's list says so, and does not name (or identify) the newcomer.
+      await goto(a, '/invites');
+      await waitForText(
+        a,
+        /Newcomer \(smoke\)[\s\S]*Used · waiting for them to confirm their email/,
+      );
+      assert(
+        !(await bodyText(a)).includes(email),
+        'the unconfirmed newcomer email is on the inviter page',
+      );
+
+      const first = await eventually(
+        'the confirmation email',
+        () => confirmationMails(email),
+        (mails) => mails.length === 1,
+      );
+      assert(first[0].link, 'the confirmation email has a verify link');
+
+      // Resend: a second email, announced once, politely, without the notice being read out again.
+      const tResend = Date.now();
+      await n.getByRole('button', { name: /resend the email/i }).click();
+      await expectAnnouncedOnce('Newcomer', tResend, /^Sent again to /, 'resend');
+      assert(
+        heard('Newcomer', tResend, /check your email/i).length === 0,
+        'the notice was read out again when the resend result appeared',
+      );
+      const both = await eventually(
+        'the resent email',
+        () => confirmationMails(email),
+        (mails) => mails.length === 2,
+      );
+      const verify = both[0].link;
+      assert(verify && verify !== first[0].link, 'the resent email carries a fresh verify link');
+
+      // The link: Supabase verifies it and redirects to this build's /auth/callback/, which finishes the PKCE
+      // exchange in the same browser (where the code verifier was stored), claims the invitation and lands signed in.
+      const tConfirm = Date.now();
+      await n.goto(verify);
+      await n.waitForURL((u) => !u.pathname.includes('/auth/'), { timeout: 20_000 });
+      await eventually(
+        'the account confirmed',
+        async () => (await admin.auth.admin.getUserById(user.id)).data.user?.email_confirmed_at,
+        Boolean,
+      );
+      await eventually(
+        'the profile created at the first session',
+        async () =>
+          (await admin.from('profiles').select('name').eq('id', user.id).maybeSingle()).data?.name,
+        (name) => name === 'Newcomer Smoke',
+      );
+
+      // The database made them friends (spec F10 §4.3): accepted, requested by the inviter, once.
+      const friendships = await eventually(
+        'the friendship with the inviter',
+        async () =>
+          (await admin.from('friendships').select('*').contains('users', [ana.id, user.id])).data,
+        (rows) => rows.length === 1,
+      );
+      assert(
+        friendships[0].status === 'accepted' && friendships[0].requested_by === ana.id,
+        `the friendship is wrong: ${JSON.stringify(friendships[0])}`,
+      );
+      assert(
+        (
+          await admin
+            .from('app_invite_redemptions')
+            .select('user_id')
+            .eq('invite_id', stored.id)
+            .single()
+        ).data.user_id === user.id,
+        'the redemption was not claimed',
+      );
+
+      // The first-join card: on the dashboard, with two real links, not announced, dismissible for good.
+      const welcome = n.getByRole('region', { name: `You're connected with ${anaName}` });
+      await welcome.waitFor();
+      await settle(n);
+      assert(
+        (await welcome
+          .getByRole('link', { name: `Create a group with ${anaName}` })
+          .getAttribute('href')) === `${BASE}/groups/new?with=${ana.id}`,
+        'the group link does not carry the inviter',
+      );
+      assert(
+        (await welcome.getByRole('link', { name: 'Add an expense' }).count()) === 1,
+        'the add-an-expense link',
+      );
+      assert(
+        heard('Newcomer', tConfirm, /connected with/i).length === 0,
+        'the first-join card was announced (it is part of the page, not an event)',
+      );
+      await welcome.getByRole('button', { name: 'Dismiss this message' }).click();
+      await welcome.waitFor({ state: 'detached' });
+      await n.reload({ waitUntil: 'load' });
+      await settle(n);
+      assert(
+        (await n.getByRole('region', { name: `You're connected with ${anaName}` }).count()) === 0,
+        'the dismissed card came back after a reload',
+      );
+
+      // "Create a group with Ana" pre-selects her (the form only offers accepted friends).
+      await n.goto(url(`/groups/new?with=${ana.id}`), { waitUntil: 'load' });
+      await settle(n);
+      await waitForText(n, /Create group/);
+      assert(
+        (await n
+          .getByRole('checkbox', { name: new RegExp(anaName) })
+          .getAttribute('aria-checked')) === 'true',
+        'Ana is not pre-selected in the group form',
+      );
+
+      invitation = { id: stored.id, code, link, email, userId: user.id };
+
+      // Ana now sees it used, and the newcomer in her Friends.
+      await goto(a, '/invites');
+      await waitForText(
+        a,
+        new RegExp(`Newcomer \\(smoke\\)[\\s\\S]*Joined · you're now friends with Newcomer Smoke`),
+      );
+      assert(
+        (await a.getByRole('link', { name: 'Newcomer Smoke' }).first().getAttribute('href')) ===
+          `${BASE}/friends/${user.id}`,
+        'the Joined row does not link to the friend',
+      );
+      await goto(a, '/friends');
+      await waitForText(a, /Newcomer Smoke/);
+    });
+
+    await flow(
+      'invitations: a spent link says so (the same link, a second visitor)',
+      v,
+      async () => {
+        assert(invitation, 'the sign-up flow did not finish');
+        await v.goto(invitation.link, { waitUntil: 'networkidle' });
+        await waitForText(
+          v,
+          new RegExp(`This invitation has already been used\\. Ask ${anaName} for a new one\\.`),
+        );
+        assert(
+          (await v.locator('#signup-email').count()) === 0,
+          'the form shows for a spent invitation',
+        );
+        assert(
+          (await v.getByLabel('Invitation code').count()) === 1,
+          'the invite-only state follows',
+        );
+      },
+    );
+
+    await flow(
+      'invitations: turn one off, announced once, and the database agrees',
+      a,
+      async () => {
+        await goto(a, '/invites');
+        await waitForText(a, /Cousin \(smoke\)/);
+        await a.getByRole('button', { name: 'Turn off the invitation for Cousin (smoke)' }).click();
+        await a.getByText(/stops working right away/).waitFor();
+        const tOff = Date.now();
+        await a
+          .getByRole('button', { name: 'Yes, turn off the invitation for Cousin (smoke)' })
+          .click();
+        await expectAnnouncedOnce(
+          ana.name,
+          tOff,
+          /^Invitation turned off$/,
+          'turn off an invitation',
         );
         await eventually(
-          'the profile created at the first session',
+          'revoked_at',
           async () =>
-            (await admin.from('profiles').select('name').eq('id', user.id).maybeSingle()).data
-              ?.name,
-          (name) => name === 'Newcomer Smoke',
+            (await admin.from('app_invites').select('revoked_at').eq('id', cousin.id).single())
+              .data,
+          (row) => row.revoked_at !== null,
         );
+        await waitForText(a, /Cousin \(smoke\)[\s\S]*Turned off/);
+        // The preview now says so too.
+        const preview = await admin.rpc('preview_app_invite', { p_code: cousin.code });
+        assert(preview.data?.status === 'revoked', `preview said ${JSON.stringify(preview.data)}`);
+      },
+    );
+
+    await flow(
+      'offline: /invites blocks Create and Turn off with the sentence, keeps what was typed, lists from the cache',
+      a,
+      async () => {
+        await goto(a, '/invites');
+        await waitForText(a, /Preview \(smoke\)/);
+        await a.getByLabel(/who is it for/i).fill('Offline friend');
+        const create = a.getByRole('button', { name: 'Create invitation' });
+        await assertWritable(create, 'online Create invitation');
+        try {
+          await goOffline();
+          await assertBlocked(create, 'Create invitation');
+          await assertBlocked(
+            a.getByRole('button', { name: 'Turn off the invitation for Preview (smoke)' }),
+            'Turn off',
+          );
+          await create.click({ force: true });
+          await sleep(500);
+          assert(
+            (await a.getByLabel(/who is it for/i).inputValue()) === 'Offline friend',
+            'the label was lost',
+          );
+          assert(
+            (await a.getByText(/Preview \(smoke\)/).count()) > 0,
+            'the list left the page offline',
+          );
+          const rows = (await admin.from('app_invites').select('id').eq('label', 'Offline friend'))
+            .data;
+          assert(rows.length === 0, 'an invitation was written while offline');
+        } finally {
+          await goOnline();
+        }
+        await assertWritable(create, 'Create invitation after reconnecting');
       },
     );
 
@@ -1057,6 +1448,44 @@ async function main() {
           await page.getByRole('button', { name: 'Share summary' }).click();
           await page.getByRole('dialog').waitFor();
         },
+      },
+      {
+        name: 'sign-up: invite-only',
+        path: '/auth/signup/',
+        ready: /JustSplit is invite-only for now/,
+      },
+      {
+        name: 'sign-up: with an invitation',
+        path: `/auth/signup/#invite=${previewable.code}`,
+        ready: new RegExp(`${anaName} invited you to JustSplit`),
+      },
+      {
+        name: 'sign-up: invitation already used',
+        path: `/auth/signup/#invite=${spent.usedUp.code}`,
+        ready: /This invitation has already been used/,
+      },
+      {
+        name: 'invites',
+        path: '/invites',
+        ready: /invitations left/,
+        after: /Your invitations[\s\S]*Waiting · expires/,
+      },
+      {
+        name: 'invites: link shown once',
+        path: '/invites',
+        ready: /invitations left/,
+        prepare: async (page) => {
+          await page.getByRole('button', { name: 'Create invitation' }).click();
+          await page.getByRole('region', { name: 'Your invitation link' }).waitFor();
+          // The "Invitation created" toast would be read by axe mid-fade (and its close button sits in a
+          // region Base UI marks aria-hidden); the page state under audit is the link region, not the toast.
+          const close = page.locator('button[aria-label="Dismiss notification"]');
+          if ((await close.count()) > 0) {
+            await close.first().dispatchEvent('click');
+            await close.first().waitFor({ state: 'detached' });
+          }
+        },
+        after: /Anyone with this link can join until/,
       },
       { name: 'profile', path: '/profile', ready: /Change password/ },
       { name: 'unknown expense id', path: '/expenses/nope', ready: /Page not found/ },

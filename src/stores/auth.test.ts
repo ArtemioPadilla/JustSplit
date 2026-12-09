@@ -106,6 +106,19 @@ describe('stores/auth actions (plan B4)', () => {
     );
   });
 
+  it('signUp carries an invitation code to the sign-up call, and sends none otherwise (F10b)', async () => {
+    signUpWithEmailRedirect.mockResolvedValue({ needsConfirmation: true, error: null });
+    await signUp('ana@example.com', 'hunter22', 'Ana', 'K7QM-2XRA-9FJD-TW4P');
+    expect(signUpWithEmailRedirect).toHaveBeenLastCalledWith(
+      'ana@example.com',
+      'hunter22',
+      'Ana',
+      'http://localhost:3000/auth/callback/',
+      undefined,
+      'K7QM-2XRA-9FJD-TW4P',
+    );
+  });
+
   it('signUp reports when the address must be confirmed first, and throws the SDK error', async () => {
     signUpWithEmailRedirect.mockResolvedValue({ needsConfirmation: true, error: null });
     await expect(signUp('ana@example.com', 'hunter22', 'Ana')).resolves.toEqual({

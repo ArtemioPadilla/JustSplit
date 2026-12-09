@@ -93,8 +93,8 @@ describe('help.astro Google sign-in copy follows the build flag (plan B20a)', ()
       expect(line, line.trim()).toMatch(/isGoogleSignInEnabled|googleSignIn/);
   });
 
-  it('the account answer still offers email sign-up when the flag is off', () => {
-    expect(src).toMatch(/register with your email address/);
+  it('the join answer still names the email account when the flag is off', () => {
+    expect(src).toMatch(/create your account with your email address/);
   });
 });
 

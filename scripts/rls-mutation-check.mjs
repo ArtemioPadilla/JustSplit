@@ -12,6 +12,11 @@
 // "leaving a group/event" guard (the check itself, and the pg_trigger_depth()
 // cascade exemption). A mutation is killed when ANY of its files goes red.
 //
+// F10a (ADR 0032) adds the invite-only gate: the app_invites policies and
+// triggers (auto-discovered below), the quota trigger, the four closed owner
+// tables, and clause-level mutations of the Before User Created hook body (the
+// gate itself), claim_app_invite and preview_app_invite.
+//
 // Local stack only (DATABASE_URL defaults to `supabase start`). Usage:
 //   npm run test:rls:mutation
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -38,10 +43,16 @@ const FILES = {
   ],
   events: [`${dir}events.test.ts`, `${dir}membership-edit.test.ts`, `${dir}fk-lifecycle.test.ts`],
   friendships: [`${dir}friendships.test.ts`],
-  profiles: [`${dir}profiles.test.ts`],
+  profiles: [`${dir}profiles.test.ts`, `${dir}db-integrity.test.ts`],
   objects: [`${dir}storage.test.ts`, `${dir}visibility.test.ts`],
   profile_lookup_attempts: [`${dir}lookup-rate-limit.test.ts`],
   ungroup: [`${dir}ungroup-guard.test.ts`, `${dir}fk-lifecycle.test.ts`],
+  // F10a: the invite-only gate.
+  app_invites: [`${dir}invites.test.ts`, `${dir}invite-hook.test.ts`],
+  invite_hook: [`${dir}invite-hook.test.ts`],
+  invite_functions: [`${dir}invite-claim-preview.test.ts`],
+  // F10b: what an inviter sees of their own invitations.
+  invite_views: [`${dir}invite-owner-views.test.ts`],
 };
 
 const psql = (sql) =>
@@ -71,15 +82,16 @@ const policies = rows(`
 });
 
 const triggers = rows(`
-  select c.relname as table, t.tgname as name, p.proname as fn
+  select c.relname as table, t.tgname as name, p.proname as fn, pg_get_triggerdef(t.oid) as def
     from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_proc p on p.oid = t.tgfoid
    where c.relnamespace = 'public'::regnamespace and t.tgname like 'guard_%' and not t.tgisinternal
-   order by 1`).map(({ table, name, fn }) => {
+   order by 1`).map(({ table, name, def }) => {
   return {
     label: `trigger ${table}.${name}`,
     table,
     drop: `drop trigger ${q(name)} on public.${q(table)}`,
-    restore: `create trigger ${q(name)} before update on public.${q(table)} for each row execute function public.${q(fn)}()`,
+    // The original definition: guard_profiles fires on insert too, which a hand-written `before update` lost.
+    restore: def,
   };
 });
 
@@ -124,6 +136,23 @@ const fkMutations = rows(`
 
 // B19b (migration 016): the members[].role check. Dropped outright, and with its
 // helper neutered so the constraint is still there but accepts everything.
+// F10a (#93): a 1-use invitation can never admit two people, whatever the hook does.
+const usesConstraint = rows(`
+  select conname as name, pg_get_constraintdef(oid) as def
+    from pg_constraint
+   where conrelid = 'public.app_invites'::regclass and conname = 'app_invites_uses_within_max'`)[0];
+if (!usesConstraint)
+  throw new Error('app_invites_uses_within_max is missing: apply migration 019 first');
+const usesMutations = [
+  {
+    label: `constraint app_invites.${usesConstraint.name} dropped`,
+    table: 'app_invites',
+    files: [`${dir}invite-hook.test.ts`],
+    drop: `alter table public.app_invites drop constraint ${q(usesConstraint.name)}`,
+    restore: `alter table public.app_invites add constraint ${q(usesConstraint.name)} ${usesConstraint.def}`,
+  },
+];
+
 const roleConstraint = rows(`
   select conname as name, pg_get_constraintdef(oid) as def
     from pg_constraint
@@ -198,6 +227,140 @@ const attemptsMutations = [
     drop: 'grant select, insert, delete on table public.profile_lookup_attempts to authenticated',
     restore: 'revoke all on table public.profile_lookup_attempts from authenticated',
   },
+];
+
+// F10a: the four invite owner tables must stay closed to clients, and app_invites to anon.
+const inviteClosed = [
+  'app_invite_redemptions',
+  'signup_allowlist',
+  'invite_quotas',
+  'invite_preview_attempts',
+];
+const inviteTableMutations = [
+  ...inviteClosed.flatMap((table) => [
+    {
+      label: `table ${table} row level security disabled`,
+      table: 'app_invites',
+      drop: `alter table public.${table} disable row level security`,
+      restore: `alter table public.${table} enable row level security`,
+    },
+    {
+      label: `table ${table} granted to authenticated`,
+      table: 'app_invites',
+      drop: `grant select, insert, update, delete on table public.${table} to authenticated`,
+      restore: `revoke all on table public.${table} from authenticated`,
+    },
+  ]),
+  {
+    label: 'table app_invites row level security disabled',
+    table: 'app_invites',
+    drop: 'alter table public.app_invites disable row level security',
+    restore: 'alter table public.app_invites enable row level security',
+  },
+  {
+    label: 'table app_invites granted to anon',
+    table: 'app_invites',
+    drop: 'grant select, insert, update on table public.app_invites to anon',
+    restore: 'revoke all on table public.app_invites from anon',
+  },
+  {
+    label: 'table app_invites: delete granted to authenticated',
+    table: 'app_invites',
+    drop: 'grant delete on table public.app_invites to authenticated',
+    restore: 'revoke delete on table public.app_invites from authenticated',
+  },
+  {
+    label: 'trigger app_invites.app_invites_quota dropped',
+    table: 'app_invites',
+    drop: 'drop trigger app_invites_quota on public.app_invites',
+    restore:
+      'create trigger app_invites_quota before insert on public.app_invites for each row execute function public.app_invites_quota()',
+  },
+  {
+    label: 'hook function executable by authenticated',
+    table: 'invite_hook',
+    drop: 'grant execute on function public.hook_before_user_created(jsonb) to authenticated',
+    restore: 'revoke execute on function public.hook_before_user_created(jsonb) from authenticated',
+  },
+];
+
+// F10a: clause-level mutations of the gate (a function body is stored verbatim,
+// so a snippet of the source is found in pg_get_functiondef). Each snippet must
+// still exist, or the mutation (and so this script) fails loudly.
+function bodyMutations(signature, table, edits) {
+  const original = psql(`select pg_get_functiondef('public.${signature}'::regprocedure)`).trim();
+  return edits.map(([what, snippet, replacement]) => {
+    if (!original.includes(snippet))
+      throw new Error(`${signature} has no \`${snippet}\` to mutate (${what})`);
+    return {
+      label: `function public.${signature}: ${what}`,
+      table,
+      drop: original.replace(snippet, replacement),
+      restore: original,
+    };
+  });
+}
+const inviteBodyMutations = [
+  ...bodyMutations('hook_before_user_created(jsonb)', 'invite_hook', [
+    [
+      'allowlist ignored',
+      'exists (select 1 from public.signup_allowlist a where a.email = v_email)',
+      'false',
+    ],
+    [
+      'everyone allowlisted',
+      'exists (select 1 from public.signup_allowlist a where a.email = v_email)',
+      'true',
+    ],
+    ['revoked codes accepted', 'v_invite.revoked_at is not null', 'false'],
+    ['expired codes accepted', 'now() >= v_invite.expires_at', 'false'],
+    [
+      'locked address ignored',
+      '(v_invite.locked_email is not null and v_invite.locked_email <> v_email)',
+      'false',
+    ],
+    ['spent codes accepted', 'v_invite.uses >= v_invite.max_uses', 'false'],
+    ['code never consumed', 'set uses = uses + 1', 'set uses = uses'],
+    // No "drop the `for update`" mutant: two sign-ups cannot be raced deterministically through
+    // GoTrue, so that mutant survives by chance, and since the app_invites_uses_within_max CHECK
+    // (#93) over-admission is impossible with or without the lock (the loser fails instead of
+    // getting the clean 403). The safety property is the CHECK, mutated below in usesMutations.
+    [
+      'redemption not recorded',
+      'insert into public.app_invite_redemptions (invite_id, email) values (v_invite.id, v_email);',
+      'null;',
+    ],
+    ['unknown code accepted', 'if not found\n', 'if false\n'],
+  ]),
+  ...bodyMutations('claim_app_invite()', 'invite_functions', [
+    ['unconfirmed address accepted', 'u.email_confirmed_at is not null', 'true'],
+    ['redemption never bound to the user', 'set user_id = caller', 'set user_id = null'],
+    ['no friendship created', "'accepted', r.created_by::text)", "'rejected', r.created_by::text)"],
+  ]),
+  ...bodyMutations('my_invites()', 'invite_views', [
+    ['other people invitations listed', 'where i.created_by = (select auth.uid())', 'where true'],
+    [
+      'an ex-friend still named (friendship not required)',
+      'and f.users @> array[(select auth.uid())::text, red.user_id::text]',
+      'and true',
+    ],
+  ]),
+  ...bodyMutations('my_invite_quota()', 'invite_views', [
+    ['left can go negative', 'greatest(0,', '(0 +'],
+  ]),
+  ...bodyMutations('preview_app_invite(text)', 'invite_functions', [
+    ['rate limit removed', 'v_recent >= preview_limit', 'false'],
+    [
+      'failures not recorded',
+      'insert into public.invite_preview_attempts (hash_prefix) values (left(v_hash, 8));',
+      'null;',
+    ],
+    [
+      'revoked reported as ok',
+      "when v_invite.revoked_at is not null then 'revoked'",
+      "when false then 'revoked'",
+    ],
+  ]),
 ];
 
 // B2d review: clause-level mutations (the whole policy/trigger still exists).
@@ -289,7 +452,10 @@ for (const m of [
   ...helperMutations,
   ...fkMutations,
   ...attemptsMutations,
+  ...inviteTableMutations,
+  ...inviteBodyMutations,
   ...roleMutations,
+  ...usesMutations,
   ...labelMutations,
   ...clauseMutations,
 ]) {

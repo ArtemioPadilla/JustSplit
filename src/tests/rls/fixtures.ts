@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createClient, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js';
 import { expect } from 'vitest';
 
@@ -119,6 +119,11 @@ export async function cast() {
 }
 
 export async function cleanup(): Promise<void> {
+  // F10a: owner invitations (created_by null) and allowlist rows do not cascade from a user.
+  const invites = ownerInvites.splice(0);
+  if (invites.length > 0) await admin.from('app_invites').delete().in('id', invites);
+  const mails = allowlisted.splice(0);
+  if (mails.length > 0) await admin.from('signup_allowlist').delete().in('email', mails);
   const ids = created.splice(0);
   if (ids.length === 0) return;
   const overlap = `{${ids.join(',')}}`;
@@ -127,6 +132,99 @@ export async function cleanup(): Promise<void> {
   }
   await admin.from('friendships').delete().filter('users', 'ov', overlap);
   for (const id of ids) await admin.auth.admin.deleteUser(id);
+}
+
+// ── F10a: invite-only beta (spec F10 §4, ADR 0032) ─────────────────────────
+//
+// `auth.admin.createUser` does NOT go through the Before User Created hook
+// (observed, ADR 0032), so `createActor` needs no allowlisting. Everything
+// below drives the hook through the real GoTrue `signUp` endpoint.
+
+const ownerInvites: string[] = [];
+const allowlisted: string[] = [];
+const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+/** Mirrors `public.normalize_invite_code`: upper case, no spaces or dashes, O -> 0, I and L -> 1. */
+export const normalizeInviteCode = (raw: string): string =>
+  raw.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+
+/** What the client stores: sha256 hex of the normalised code. */
+export const hashInviteCode = (raw: string): string =>
+  createHash('sha256').update(normalizeInviteCode(raw)).digest('hex');
+
+/** 80 random bits as 16 Crockford base32 characters, shown as XXXX-XXXX-XXXX-XXXX. */
+export function newInviteCode(): string {
+  const bits = [...randomBytes(10)].map((b) => b.toString(2).padStart(8, '0')).join('');
+  let out = '';
+  for (let i = 0; i < 80; i += 5) out += CROCKFORD[parseInt(bits.slice(i, i + 5), 2)];
+  return out.replace(/(.{4})(?=.)/g, '$1-');
+}
+
+export interface Invite {
+  id: string;
+  code: string;
+}
+
+/**
+ * Creates an invitation. With an actor it goes through that actor's own session
+ * (RLS and the quota trigger apply); with `null` it is an owner invitation
+ * written with the service role (created_by null). `over` is merged into the row.
+ */
+export async function makeInvite(
+  creator: Actor | null,
+  over: Record<string, unknown> = {},
+): Promise<Invite> {
+  const code = newInviteCode();
+  const id = randomUUID();
+  const row = {
+    id,
+    code_hash: hashInviteCode(code),
+    created_by: creator?.id ?? null,
+    ...over,
+  };
+  const { error } = await (creator ? creator.db : admin).from('app_invites').insert(row);
+  if (error) throw error;
+  if (!creator) ownerInvites.push(id);
+  return { id, code };
+}
+
+/** Lets one e-mail through the gate (service role; the owner does this in the SQL editor). */
+export async function allowlist(email: string): Promise<void> {
+  const { error } = await admin.from('signup_allowlist').insert({ email: email.toLowerCase() });
+  if (error) throw error;
+  allowlisted.push(email.toLowerCase());
+}
+
+export const inviteEmail = (label: string) => `${label}-${randomUUID().slice(0, 8)}@rls.test`;
+
+/** The real public sign-up call (anon key, GoTrue, the Before User Created hook). */
+export async function signUpWith(email: string, code?: string) {
+  const res = await anon().auth.signUp({
+    email,
+    password: PASSWORD,
+    options: {
+      data: code === undefined ? { name: 'Newbie' } : { name: 'Newbie', invite_code: code },
+    },
+  });
+  if (res.data.user) created.push(res.data.user.id);
+  return res;
+}
+
+/** Confirms an e-mail (what the Mailpit link does) and returns a signed-in client. */
+export async function confirmAndSignIn(userId: string, email: string): Promise<SupabaseClient> {
+  const { error } = await admin.auth.admin.updateUserById(userId, { email_confirm: true });
+  if (error) throw error;
+  const db = createClient(LOCAL.url, LOCAL.anonKey, noSession);
+  const { error: sErr } = await db.auth.signInWithPassword({ email, password: PASSWORD });
+  if (sErr) throw sErr;
+  return db;
+}
+
+/** How many auth users exist for this e-mail (a rejected sign-up must leave none). */
+export function authUsersWith(email: string): number {
+  return Number(
+    sql(`select count(*) from auth.users where lower(email) = '${email.toLowerCase()}'`)[0],
+  );
 }
 
 /** The SchemaMap tables (spec D10); `profiles` and `schema_migrations` are not in the map. */

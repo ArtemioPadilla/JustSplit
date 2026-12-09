@@ -21,7 +21,11 @@ describe('waitForSession() (plan B4)', () => {
     await Promise.resolve();
     expect(settled).toBe(false);
     release({ data: { session: { user: { id: 'u1' } } }, error: null });
-    await expect(p).resolves.toEqual({ signedIn: true, error: null });
+    await expect(p).resolves.toEqual({
+      signedIn: true,
+      userId: 'u1',
+      error: null,
+    });
   });
 
   it('reports no session and the exchange error', async () => {
@@ -29,7 +33,11 @@ describe('waitForSession() (plan B4)', () => {
     const client = {
       auth: { getSession: vi.fn().mockResolvedValue({ data: { session: null }, error }) },
     } as unknown as SupabaseClient;
-    await expect(waitForSession(client)).resolves.toEqual({ signedIn: false, error });
+    await expect(waitForSession(client)).resolves.toEqual({
+      signedIn: false,
+      userId: null,
+      error,
+    });
   });
 
   it('without a client reports SupabaseDisabledError', async () => {

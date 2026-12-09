@@ -8,6 +8,7 @@ import { RecentExpenses } from '@/components/features/dashboard/RecentExpenses';
 import { RecentSettlements } from '@/components/features/dashboard/RecentSettlements';
 import { UpcomingEvents } from '@/components/features/dashboard/UpcomingEvents';
 import { WelcomeScreen } from '@/components/features/dashboard/WelcomeScreen';
+import { FirstJoinCard } from '@/components/features/invites/FirstJoinCard';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -31,6 +32,7 @@ import { $preferredCurrency, clearRateCache } from '@/stores/preferences';
 import { $profile, $user, updateProfile } from '@/stores/auth';
 import { refuseIfOffline, writeErrorMessage } from '@/lib/offline-write';
 import { useCanWrite } from '@/lib/use-can-write';
+import { useFirstJoin } from '@/lib/use-first-join';
 import { notifyError, notifySuccess } from '@/stores/notifications';
 import AuthGate from './AuthGate';
 import AuthIsland from './AuthIsland';
@@ -94,6 +96,15 @@ function DashboardContent() {
   }, [uid]);
   // Plan B19c (ADR 0015): the preferred currency writes the profile; the header shows the one sentence when it is blocked.
   const write = useCanWrite();
+  // F10b (spec F10 §3.4): claims the invitation once, then says who invited them, once.
+  const { firstJoin, dismiss: dismissFirstJoin } = useFirstJoin(uid);
+  const firstJoinCard = firstJoin ? (
+    <FirstJoinCard
+      inviterId={firstJoin.inviterId}
+      inviterName={firstJoin.inviterName}
+      onDismiss={dismissFirstJoin}
+    />
+  ) : null;
 
   const expensesQuery = useExpenses(uid);
   const eventsQuery = useEvents(uid);
@@ -231,7 +242,13 @@ function DashboardContent() {
   }
 
   if (expenses.length === 0 && events.length === 0) {
-    return <WelcomeScreen />;
+    // Someone who just joined has nothing tracked yet: the card is the first thing they see.
+    return (
+      <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-10">
+        {firstJoinCard}
+        <WelcomeScreen />
+      </div>
+    );
   }
 
   // One ledger read feeds both the tile and the balance chart (plan B14a, ADR 0014).
@@ -250,6 +267,7 @@ function DashboardContent() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-10">
       {isStale && <StaleDataNotice />}
+      {firstJoinCard}
       <DashboardHeader
         expenses={expenses}
         users={csvUsers}

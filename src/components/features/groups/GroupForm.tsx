@@ -58,6 +58,17 @@ export function GroupForm() {
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
   const [formError, setFormError] = React.useState<string | null>(null);
 
+  // F10b (spec F10 §3.4): the first-join card links to `/groups/new?with=<inviter id>`. Pre-select that person once
+  // the friend list has loaded, and only if they really are one of the caller's accepted friends (a candidate).
+  // The URL is a hint, never authorization: the RLS insert check still decides who can be a member.
+  const withApplied = React.useRef(false);
+  React.useEffect(() => {
+    if (withApplied.current || candidates.length === 0) return;
+    withApplied.current = true;
+    const wanted = new URLSearchParams(window.location.search).get('with');
+    if (wanted && candidates.some((c) => c.id === wanted)) setSelectedIds([wanted]);
+  }, [candidates]);
+
   // Plan B19c (ADR 0015): with no connection Create is blocked and explained; what was typed stays put.
   const write = useCanWrite();
   const createGroup = useCreateGroup();

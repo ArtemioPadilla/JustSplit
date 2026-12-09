@@ -63,6 +63,8 @@ const APP_PAGES = {
   'dist/settlements/index.html': '/settlements',
   'dist/insights/index.html': '/insights',
   'dist/activity/index.html': '/activity',
+  // /invites (F10b) is linked from the account menu and Friends, not the primary nav: no section is current.
+  'dist/invites/index.html': null,
   // Profile lives in the account menu; the 404 shell serves the dynamic routes,
   // which a client-side inline script marks (the build cannot know the URL).
   'dist/profile/index.html': null,

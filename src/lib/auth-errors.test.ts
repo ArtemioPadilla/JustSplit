@@ -107,3 +107,30 @@ describe('withAuthTimeout', () => {
     await expect(withAuthTimeout(Promise.resolve(7))).resolves.toBe(7);
   });
 });
+
+describe('invite_required (F10b, spec F10 §3.1, §4.2)', () => {
+  // supabase-js: AuthApiError { message: 'invite_required', status: 403, code: 'unknown' } (observed, F10a).
+  const rejected = authError(403, 'unknown');
+  rejected.message = 'invite_required';
+
+  it('is its own kind, keyed on the message and never on the status alone', () => {
+    expect(classifyAuthError(rejected)).toBe('invite-required');
+    expect(classifyAuthError(authError(403, 'unknown'))).toBe('server');
+  });
+
+  it('is friendly copy that blames nobody and says what to do', () => {
+    const message = signUpErrorMessage(rejected);
+    expect(message).toMatch(/invitation/i);
+    expect(message).toMatch(/ask/i);
+    expect(message).not.toMatch(/invite_required|403|unknown/);
+  });
+
+  it('offline still wins (the network, not the invitation, is the problem)', () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    expect(classifyAuthError(rejected)).toBe('offline');
+  });
+
+  it('sign-in never mentions invitations', () => {
+    expect(signInErrorMessage(rejected)).not.toMatch(/invitation/i);
+  });
+});

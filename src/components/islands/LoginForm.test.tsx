@@ -181,7 +181,7 @@ describe('LoginForm — Google sign-in off (the default, plan B20a)', () => {
     const submit = screen.getByRole('button', { name: /^sign in$/i });
     const next = submit.nextElementSibling;
     expect(next?.tagName).toBe('P');
-    expect(next).toHaveTextContent(/don't have an account/i);
+    expect(next).toHaveTextContent(/new to justsplit/i);
     expect(container.querySelectorAll('form > *:empty')).toHaveLength(0);
   });
 });
@@ -230,11 +230,16 @@ describe('LoginForm — links', () => {
     expect(screen.getByRole('link', { name: /forgot password/i })).toBeInTheDocument();
   });
 
-  it('renders a "Sign up" link only when signUpHref is provided', () => {
+  it('renders a "Join with an invitation" link (JustSplit is invite-only, F10b) only when signUpHref is provided', () => {
     const { rerender } = render(<LoginForm />);
-    expect(screen.queryByRole('link', { name: /sign up/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /join with an invitation/i }),
+    ).not.toBeInTheDocument();
 
     rerender(<LoginForm signUpHref="/auth/signup/" />);
-    expect(screen.getByRole('link', { name: /sign up/i })).toHaveAttribute('href', '/auth/signup/');
+    expect(screen.getByRole('link', { name: /join with an invitation/i })).toHaveAttribute(
+      'href',
+      '/auth/signup/',
+    );
   });
 });

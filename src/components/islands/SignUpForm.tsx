@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -23,8 +24,9 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
+import { maskedEmailMatches } from '@/domain/inviteCode';
 import { RegisterSchema, type RegisterValues } from '@/schemas/register';
-import { signUpErrorMessage, withAuthTimeout } from '@/lib/auth-errors';
+import { classifyAuthError, signUpErrorMessage, withAuthTimeout } from '@/lib/auth-errors';
 import { safeNext, withBase } from '@/lib/href';
 import { resendConfirmation, signUp } from '@/stores/auth';
 import ErrorBoundary from './ErrorBoundary';
@@ -34,8 +36,23 @@ type Status = 'idle' | 'submitting' | 'success' | 'confirm' | 'error';
 export interface SignUpFormProps {
   /** Heading rendered above the fields. */
   heading?: string;
+  /** The heading level; the invitation page owns the h1 itself and passes 2. Default 1. */
+  headingLevel?: 1 | 2;
+  /** The submit button's text. Default "Sign up". */
+  submitLabel?: string;
   /** When provided, renders a "Sign in" link pointing at this href. */
   signInHref?: string;
+  /**
+   * The accepted invitation code (F10b, spec F10 §3.1). It is sent with the sign-up as
+   * `options.data.invite_code`; the database's Before User Created hook enforces it (ADR 0032).
+   */
+  inviteCode?: string;
+  /** `r***@gmail.com` when the invitation is locked to one address: the form requires that address. */
+  lockedMask?: string | null;
+  /** The account exists (called once, before the confirmation notice), so the page can drop the stashed code. */
+  onSignedUp?: () => void;
+  /** The gate said `invite_required` (the code was used up or expired after the preview): the page re-checks it. */
+  onInviteRejected?: () => void;
 }
 
 function currentNext(): string {
@@ -51,7 +68,16 @@ export default function SignUpForm(props: SignUpFormProps) {
   );
 }
 
-function SignUpFormInner({ heading = 'Create your account', signInHref }: SignUpFormProps) {
+function SignUpFormInner({
+  heading = 'Create your account',
+  headingLevel = 1,
+  submitLabel = 'Sign up',
+  signInHref,
+  inviteCode,
+  lockedMask,
+  onSignedUp,
+  onInviteRejected,
+}: SignUpFormProps) {
   const [status, setStatus] = useState<Status>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState('');
@@ -65,11 +91,22 @@ function SignUpFormInner({ heading = 'Create your account', signInHref }: SignUp
 
   async function handleSignUp(values: RegisterValues) {
     setErrorMsg(null);
+    // A locked invitation only works for one address: say so before the round trip (the database checks it too).
+    if (lockedMask && !maskedEmailMatches(values.email, lockedMask)) {
+      form.setError('email', {
+        type: 'validate',
+        message: `This invitation is for ${lockedMask}. Use that address to join.`,
+      });
+      return;
+    }
     setStatus('submitting');
     try {
       const { needsConfirmation } = await withAuthTimeout(
-        signUp(values.email, values.password, values.displayName),
+        inviteCode
+          ? signUp(values.email, values.password, values.displayName, inviteCode)
+          : signUp(values.email, values.password, values.displayName),
       );
+      onSignedUp?.();
       if (needsConfirmation) {
         // No session yet (email confirmation is on, plan B21q): navigating into a
         // guarded page would only bounce to sign-in with no word about the email.
@@ -85,6 +122,7 @@ function SignUpFormInner({ heading = 'Create your account', signInHref }: SignUp
       setStatus('error');
       // Never enumerate whether the address is already registered.
       setErrorMsg(signUpErrorMessage(error));
+      if (classifyAuthError(error) === 'invite-required') onInviteRejected?.();
     }
   }
 
@@ -155,7 +193,11 @@ function SignUpFormInner({ heading = 'Create your account', signInHref }: SignUp
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSignUp)} noValidate className="space-y-4">
-        <h1 className="text-lg font-semibold text-foreground">{heading}</h1>
+        {headingLevel === 1 ? (
+          <h1 className="text-lg font-semibold text-foreground">{heading}</h1>
+        ) : (
+          <h2 className="text-lg font-semibold text-foreground">{heading}</h2>
+        )}
 
         <FormField
           control={form.control}
@@ -186,6 +228,9 @@ function SignUpFormInner({ heading = 'Create your account', signInHref }: SignUp
                   {...field}
                 />
               </FormControl>
+              {lockedMask && (
+                <FormDescription>Only for {lockedMask}. Use that address to join.</FormDescription>
+              )}
               <FormMessage />
             </FormItem>
           )}
@@ -212,7 +257,7 @@ function SignUpFormInner({ heading = 'Create your account', signInHref }: SignUp
         )}
 
         <Button type="submit" className="w-full" disabled={status === 'submitting'}>
-          {status === 'submitting' ? 'Creating account…' : 'Sign up'}
+          {status === 'submitting' ? 'Creating account…' : submitLabel}
         </Button>
 
         {signInHref && (
