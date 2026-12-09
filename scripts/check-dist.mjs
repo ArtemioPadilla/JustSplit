@@ -47,6 +47,7 @@ const SECTIONS = [
   '/friends',
   '/settlements',
   '/insights',
+  '/activity',
 ];
 
 /** Page file -> the section link that must be `aria-current="page"` at build time (null: none). */
@@ -61,6 +62,7 @@ const APP_PAGES = {
   'dist/friends/index.html': '/friends',
   'dist/settlements/index.html': '/settlements',
   'dist/insights/index.html': '/insights',
+  'dist/activity/index.html': '/activity',
   // /invites (F10b) is linked from the account menu and Friends, not the primary nav: no section is current.
   'dist/invites/index.html': null,
   // Profile lives in the account menu; the 404 shell serves the dynamic routes,

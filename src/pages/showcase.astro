@@ -8,6 +8,7 @@ import ShowcaseExportCsvButton from '@/components/islands/ShowcaseExportCsvButto
 import ShowcaseDashboardCharts from '@/components/islands/ShowcaseDashboardCharts';
 import ShowcaseEventTimeline from '@/components/islands/ShowcaseEventTimeline';
 import ShowcaseItemizedSplitEditor from '@/components/islands/ShowcaseItemizedSplitEditor';
+import ShowcaseActivity from '@/components/islands/ShowcaseActivity';
 import ShowcaseInsights from '@/components/islands/ShowcaseInsights';
 import ShowcaseInvites from '@/components/islands/ShowcaseInvites';
 import ShowcaseResetLocalDataButton from '@/components/islands/ShowcaseResetLocalDataButton';
@@ -127,6 +128,21 @@ import { ProgressBar } from '@/components/ui/progress-bar';
       </p>
       <div class="rounded-md border border-border bg-card p-4">
         <ShowcaseDashboardCharts client:visible />
+      </div>
+    </section>
+
+    <section class="mt-10 space-y-3 border-t border-border pt-8">
+      <h2 class="text-xl font-semibold">
+        ActivityEntry <span class="text-sm font-normal text-muted-foreground">(F6a)</span>
+      </h2>
+      <p class="text-sm text-muted-foreground">
+        One line of the activity feed (<code>features/activity/ActivityEntry.tsx</code>): a single
+        sentence and a <code>&lt;time datetime&gt;</code>. A new entry carries a quiet dot plus
+        visually hidden "New"; an edit names nobody; a payment is "recorded", never "paid"; money is
+        shown at the currency's own decimals. Fictional rows.
+      </p>
+      <div class="rounded-md border border-border bg-card p-4">
+        <ShowcaseActivity client:visible />
       </div>
     </section>
 

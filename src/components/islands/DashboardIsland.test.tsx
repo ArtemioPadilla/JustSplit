@@ -105,6 +105,10 @@ vi.mock('idb-keyval', async () => (await import('@/tests/island-env')).createIdb
 // The real chunk pulls in Recharts: it loads on a later tick (after the test may have ended) and, once warm,
 // makes the same text appear twice (tile + chart), so a test's outcome depended on test order and load.
 vi.mock('@/components/features/dashboard/DashboardCharts.lazy', () => ({ default: () => null }));
+// F6a: the activity card owns its own reads (RecentActivity.lazy.test.tsx covers it); here only that it mounts.
+vi.mock('@/components/features/dashboard/RecentActivity.lazy', () => ({
+  default: () => <div data-testid="recent-activity-card" />,
+}));
 
 const { default: DashboardIsland } = await import('./DashboardIsland');
 
@@ -333,6 +337,30 @@ describe('DashboardIsland', () => {
     expect(await screen.findByText('Dinner')).toBeInTheDocument();
     expect(screen.getByText('Team Trip')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export as CSV' })).toBeInTheDocument();
+  });
+
+  it('mounts the lazy "Recent activity" card beside the existing widgets, replacing none (F6a)', async () => {
+    useExpenses.mockReturnValue({
+      data: [
+        makeExpense({
+          id: 'exp1',
+          description: 'Dinner',
+          amount: 50,
+          paidBy: 'u1',
+          date: '2026-05-10',
+        }),
+      ],
+    });
+    useEvents.mockReturnValue({ data: [] });
+    useSettlements.mockReturnValue({ data: [] });
+    useProfiles.mockReturnValue({ data: [{ id: 'u1', name: 'Ana', avatarUrl: null }] });
+
+    render(<DashboardIsland />);
+    emit(USER);
+
+    expect(await screen.findByTestId('recent-activity-card')).toBeInTheDocument();
+    expect(screen.getByText('Recent expenses')).toBeInTheDocument();
+    expect(screen.getByText('Recent settlements')).toBeInTheDocument();
   });
 
   it('personal figures only count rows that name the viewer: a group row visible through membership is not "yours" (ADR 0013)', async () => {

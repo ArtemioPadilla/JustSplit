@@ -867,6 +867,26 @@ async function main() {
       },
     );
 
+    await flow(
+      'activity: the derived feed lists what the viewer shares and narrows to payments',
+      a,
+      async () => {
+        await goto(a, '/activity');
+        // The itemized expense saved above: created by Ana, so it reads "You added ..." at its own decimals.
+        await waitForText(a, /You added Smoke receipt · 60\.01 USD/);
+        // Payments only: the radio is visually hidden, so click its label. The earlier settlement flows
+        // undo or cancel their payments, so by now the scope may hold none: the filter must then show
+        // its empty state, and either way no expense may remain listed.
+        await a.locator('label', { hasText: 'Payments' }).click();
+        await waitForText(a, /recorded a payment|Nothing matches these filters/);
+        await eventually(
+          'the Payments filter to drop the expenses',
+          async () => (await a.locator('main').innerText()).includes('Smoke receipt'),
+          (listed) => listed === false,
+        );
+      },
+    );
+
     // ── 9. Invite-only beta (F10b, spec F10 §3, §6; ADR 0032) ────────────────
     // The sign-up gate is the database's (the Before User Created hook), so the whole chain is exercised: Ana
     // creates an invitation through /invites and captures the link it shows once, a fresh browser opens it and
@@ -1418,6 +1438,7 @@ async function main() {
         ready: /Suggested payments/,
       },
       { name: 'insights', path: '/insights', ready: /My share:/ },
+      { name: 'activity', path: '/activity', ready: /You added Smoke receipt/ },
       {
         name: 'settlements: share dialog open',
         path: '/settlements',

@@ -35,6 +35,7 @@ describe('app nav on pages (plan B6b)', () => {
         .sort(),
     ).toEqual([
       '404.astro',
+      'activity.astro',
       'events/list.astro',
       'events/new.astro',
       'expenses/list.astro',

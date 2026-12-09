@@ -63,6 +63,7 @@ const PAGES = [
   '/profile',
   '/settlements',
   '/insights',
+  '/activity',
   '/invites',
 ];
 
