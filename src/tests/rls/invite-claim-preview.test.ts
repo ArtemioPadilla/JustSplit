@@ -167,15 +167,19 @@ describe('claim_app_invite', () => {
     expect(await claim(n.db)).toMatchObject({ inviter_id: I.id, friended: false });
   });
 
-  it('scrubs the code even when the claim finds nothing (allowlisted sign-up that carried a code)', async () => {
+  it('scrubs the code even when the claim finds nothing (allowlisted sign-up that carried a code), and only the caller', async () => {
     const lone = await createActor('LoneWithCode');
-    sql(
-      `update auth.users set raw_user_meta_data = raw_user_meta_data || '{"invite_code":"ABCD-EFGH-JKMN-PQRS"}' where id = '${lone.id}'`,
-    );
+    const bystander = await createActor('Bystander');
+    const hasCode = (id: string) =>
+      sql(`select raw_user_meta_data ? 'invite_code' from auth.users where id = '${id}'`);
+    for (const id of [lone.id, bystander.id]) {
+      sql(
+        `update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}') || '{"invite_code":"ABCD-EFGH-JKMN-PQRS"}' where id = '${id}'`,
+      );
+    }
     expect(await claim(lone.db)).toBeNull();
-    expect(
-      sql(`select raw_user_meta_data ? 'invite_code' from auth.users where id = '${lone.id}'`),
-    ).toEqual(['f']);
+    expect(hasCode(lone.id)).toEqual(['f']);
+    expect(hasCode(bystander.id)).toEqual(['t']);
   });
 
   it('anon cannot call it', async () => {

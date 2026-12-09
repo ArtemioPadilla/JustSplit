@@ -336,6 +336,9 @@ const inviteBodyMutations = [
     ['unconfirmed address accepted', 'u.email_confirmed_at is not null', 'true'],
     ['redemption never bound to the user', 'set user_id = caller', 'set user_id = null'],
     ['no friendship created', "'accepted', r.created_by::text)", "'rejected', r.created_by::text)"],
+    // B21s: the spent code is removed from the caller's metadata, and nobody else's.
+    ['spent code left in metadata', "u.raw_user_meta_data - 'invite_code'", 'u.raw_user_meta_data'],
+    ['every user scrubbed', 'where u.id = caller\n', 'where true\n'],
   ]),
   ...bodyMutations('my_invites()', 'invite_views', [
     ['other people invitations listed', 'where i.created_by = (select auth.uid())', 'where true'],
