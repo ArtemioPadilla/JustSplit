@@ -98,7 +98,12 @@ function JoinContent() {
   // After the first result, a change of state (Try again, reconnecting) moves focus to the new heading.
   const interacted = React.useRef(false);
 
-  const check = React.useCallback(async (code: string) => {
+  // `null`: this page view has no code at all.
+  const check = React.useCallback(async (code: string | null) => {
+    if (code === null) {
+      setPhase({ kind: 'no-code' });
+      return;
+    }
     if (isOffline()) {
       setPhase({ kind: 'offline', code });
       return;
@@ -114,8 +119,7 @@ function JoinContent() {
 
   React.useEffect(() => {
     const code = takeInviteFromLocation();
-    if (code) void check(code);
-    else setPhase({ kind: 'no-code' });
+    void check(code);
 
     // A link opened in the tab already on this page only changes the fragment: no reload.
     const onHashChange = () => {

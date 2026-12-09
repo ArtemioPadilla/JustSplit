@@ -65,6 +65,9 @@ const PAGES = [
   '/insights',
   '/activity',
   '/invites',
+  // F2b: the group-link page with no code in the URL ("open your link again"). Its invitation states need a live
+  // preview: live-smoke audits them.
+  '/join',
 ];
 
 async function main() {
