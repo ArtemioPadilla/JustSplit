@@ -27,6 +27,8 @@ import { useCanWrite, useSharedWrite, type WriteState } from '@/lib/use-can-writ
 import { notifyError, notifySuccess } from '@/stores/notifications';
 import { cn } from '@/lib/utils';
 import type { ExpenseGroup } from '@/schemas/group';
+import { GroupLinks } from './GroupLinks';
+import { InviteLinkDialog } from './InviteLinkDialog';
 
 export interface MembersSectionProps {
   group: ExpenseGroup;
@@ -62,11 +64,16 @@ export function MembersSection({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 className="text-sm font-medium text-muted-foreground">
           Members ({group.members.length})
         </h2>
-        {isAdmin && <AddMembersDialog group={group} candidates={friendCandidates} write={write} />}
+        {isAdmin && (
+          <div className="flex flex-wrap gap-2">
+            <InviteLinkDialog groupId={group.id} groupName={group.name} write={write} />
+            <AddMembersDialog group={group} candidates={friendCandidates} write={write} />
+          </div>
+        )}
       </div>
       {owned && isAdmin && <OfflineWriteNotice write={write} />}
       <ul className="flex flex-col gap-2">
@@ -104,6 +111,8 @@ export function MembersSection({
           );
         })}
       </ul>
+      {/* F2c: admin-only. RLS shows an admin every link of the group; anyone else would get no rows. */}
+      {isAdmin && <GroupLinks groupId={group.id} uid={uid} names={names} write={write} />}
     </div>
   );
 }
