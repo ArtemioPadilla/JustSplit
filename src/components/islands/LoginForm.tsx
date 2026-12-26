@@ -28,6 +28,7 @@ import { signInErrorMessage, withAuthTimeout } from '@/lib/auth-errors';
 import { safeNext, withBase } from '@/lib/href';
 import { signIn, signInWithGoogle } from '@/stores/auth';
 import ErrorBoundary from './ErrorBoundary';
+import CyberEcoSignIn from '@/components/features/auth/CyberEcoSignIn';
 
 type Status = 'idle' | 'submitting' | 'success' | 'error';
 type GoogleStatus = 'idle' | 'redirecting' | 'error';
@@ -50,7 +51,11 @@ function currentNext(): string {
 export default function LoginForm(props: LoginFormProps) {
   return (
     <ErrorBoundary name="LoginForm">
-      <LoginFormInner {...props} />
+      {import.meta.env.PUBLIC_JUSTSPLIT_BACKEND === 'hub' ? (
+        <CyberEcoSignIn heading={props.heading ?? 'Welcome back'} intent="signin" />
+      ) : (
+        <LoginFormInner {...props} />
+      )}
     </ErrorBoundary>
   );
 }

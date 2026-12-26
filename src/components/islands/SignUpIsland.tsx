@@ -28,6 +28,7 @@ import {
 import { withBase } from '@/lib/href';
 import type { InvitePreview, OkInvitePreview } from '@/schemas/invite';
 import ErrorBoundary from './ErrorBoundary';
+import CyberEcoSignIn from '@/components/features/auth/CyberEcoSignIn';
 import SignUpForm from './SignUpForm';
 
 type OkPreview = OkInvitePreview;
@@ -49,7 +50,11 @@ export interface SignUpIslandProps {
 export default function SignUpIsland(props: SignUpIslandProps) {
   return (
     <ErrorBoundary name="SignUpIsland">
-      <SignUpIslandInner {...props} />
+      {import.meta.env.PUBLIC_JUSTSPLIT_BACKEND === 'hub' ? (
+        <CyberEcoSignIn heading="Create your account" intent="signup" />
+      ) : (
+        <SignUpIslandInner {...props} />
+      )}
     </ErrorBoundary>
   );
 }
