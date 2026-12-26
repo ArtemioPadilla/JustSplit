@@ -6,6 +6,10 @@ plan's milestones.
 
 ## [Unreleased]
 
+### Move to the CyberEco hub, step 2
+
+- **Groups, expenses, settlements and events on CyberEco hub groups** (ADR 0034, behind `PUBLIC_JUSTSPLIT_BACKEND=hub`; the default stays JustSplit's own database). A `StorageAdapter` over `@cyber-eco/sdk/groups`, loaded lazily, so repos and pages are unchanged: who paid and who owes become refs in minor units, deleting writes a voided version, deleting a group leaves it, and JustSplit keeps its own ids. Rows without a group, receipts, itemized expenses, friendships and profile lookups are refused there for now. Creating a group needs the groups notice (`PUBLIC_CYBERECO_GROUPS_NOTICE_VERSION`, `PUBLIC_CYBERECO_GROUPS_NOTICE_SHA256`). The vendored `@cyber-eco/sdk` is repacked from hub `main` (its `list()` returns your member id).
+
 ### Move to the CyberEco hub, step 1
 
 - **Connect your CyberEco account** (ADR 0033, behind `PUBLIC_CYBERECO_CONNECT`). `/profile` gains a "CyberEco account" section that signs in to the hub with `@cyber-eco/sdk` (vendored) and comes back through `/auth/cybereco/`. JustSplit's own sign-in and data are untouched; the CSP allows the hub only when the feature is on, and the SDK loads lazily.

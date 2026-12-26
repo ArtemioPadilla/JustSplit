@@ -4,6 +4,8 @@ import type { AuthProfile } from '@/schemas/profile';
 import { supabase } from './client';
 import { RelationalSupabaseAdapter } from './relational-adapter';
 import { schemaMap } from './schema-map';
+import { resolveDataBackend, resolveGroupsConsent, type DataBackend } from './hub/backend';
+import { LazyHubAdapter } from './hub/lazy-hub-adapter';
 
 /**
  * The single place that constructs data-layer adapters (plan B2a, spec D1/D3).
@@ -19,9 +21,30 @@ import { schemaMap } from './schema-map';
  * boundary test fails if either adapter is ever constructed here without a
  * `schemaMap`.
  */
-export const storageAdapter: StorageAdapter | null = supabase
-  ? new RelationalSupabaseAdapter(() => supabase!, { schemaMap })
-  : null;
+export const dataBackend: DataBackend = resolveDataBackend(
+  import.meta.env.PUBLIC_JUSTSPLIT_BACKEND as string | undefined,
+);
+
+export const storageAdapter: StorageAdapter | null =
+  dataBackend === 'hub'
+    ? new LazyHubAdapter({
+        client: async () => {
+          const [{ getCyberEco }, { groups }] = await Promise.all([
+            import('@/lib/cybereco'),
+            import('@cyber-eco/sdk/groups'),
+          ]);
+          return groups(await getCyberEco());
+        },
+        selfId: () => authAdapter?.getCurrentUser()?.uid ?? null,
+        // Null until the groups notice exists: creating a group then refuses (ADR 0034).
+        consent: resolveGroupsConsent(
+          import.meta.env.PUBLIC_CYBERECO_GROUPS_NOTICE_VERSION as string | undefined,
+          import.meta.env.PUBLIC_CYBERECO_GROUPS_NOTICE_SHA256 as string | undefined,
+        ),
+      })
+    : supabase
+      ? new RelationalSupabaseAdapter(() => supabase!, { schemaMap })
+      : null;
 
 /** Auth for `@cyber-eco/auth`'s `<AuthProvider>` (plan B4). */
 export const authAdapter: SupabaseAuthAdapter | null = supabase
