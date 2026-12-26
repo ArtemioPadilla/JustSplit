@@ -13,7 +13,11 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from 'vite';
-import { buildHeadersFile, collectInlineScriptHashes } from './scripts/lib/pages-headers.mjs';
+import {
+  buildHeadersFile,
+  collectInlineScriptHashes,
+  cyberEcoHubOrigin,
+} from './scripts/lib/pages-headers.mjs';
 
 export function pagesHeaders({ env } = {}) {
   return {
@@ -21,9 +25,17 @@ export function pagesHeaders({ env } = {}) {
     hooks: {
       'astro:build:done': ({ dir }) => {
         const out = fileURLToPath(dir);
-        const supabaseUrl = (env ?? loadEnv('production', process.cwd(), 'PUBLIC_'))
-          .PUBLIC_SUPABASE_URL;
-        const text = buildHeadersFile({ hashes: collectInlineScriptHashes(out), supabaseUrl });
+        const vars = env ?? loadEnv('production', process.cwd(), 'PUBLIC_');
+        const supabaseUrl = vars.PUBLIC_SUPABASE_URL;
+        const cyberEcoHub = cyberEcoHubOrigin(
+          vars.PUBLIC_CYBERECO_CONNECT,
+          vars.PUBLIC_CYBERECO_HUB_URL,
+        );
+        const text = buildHeadersFile({
+          hashes: collectInlineScriptHashes(out),
+          supabaseUrl,
+          cyberEcoHub,
+        });
         writeFileSync(`${out.replace(/\/$/, '')}/_headers`, text);
       },
     },

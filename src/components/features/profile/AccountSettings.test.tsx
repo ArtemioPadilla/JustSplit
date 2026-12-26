@@ -61,6 +61,13 @@ describe('AccountSettings', () => {
     location.restore();
   });
 
+  it('shows no CyberEco section when the build leaves it off (ADR 0033)', () => {
+    vi.stubEnv('PUBLIC_CYBERECO_CONNECT', '');
+    render(<AccountSettings />);
+    expect(screen.queryByText('CyberEco account')).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
   it('updates the password on a valid, matching pair and never asks for the current password', async () => {
     updatePassword.mockResolvedValue(undefined);
     const user = userEvent.setup();

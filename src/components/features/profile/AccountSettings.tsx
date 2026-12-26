@@ -21,7 +21,13 @@ import { withBase } from '@/lib/href';
 import { refuseIfOffline, writeErrorMessage } from '@/lib/offline-write';
 import { useCanWrite } from '@/lib/use-can-write';
 import { signOut, updatePassword } from '@/stores/auth';
+import { isCyberEcoConnectEnabled } from '@/lib/cybereco';
 import { notifyError, notifySuccess } from '@/stores/notifications';
+
+// ADR 0033: the CyberEco section and the SDK behind it load only when the build turns it on.
+const CyberEcoConnect = React.lazy(() =>
+  import('./CyberEcoConnect').then((m) => ({ default: m.CyberEcoConnect })),
+);
 
 /**
  * `/profile`'s "Account" card (plan B15, risk:high): change password, sign
@@ -42,6 +48,14 @@ export function AccountSettings() {
         <Separator />
         <SignOutSection />
         <Separator />
+        {isCyberEcoConnectEnabled() && (
+          <>
+            <React.Suspense fallback={null}>
+              <CyberEcoConnect />
+            </React.Suspense>
+            <Separator />
+          </>
+        )}
         <div className="flex flex-col gap-2">
           <h3 className="text-sm font-medium text-foreground">This device</h3>
           <p className="text-sm text-muted-foreground">

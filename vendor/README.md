@@ -9,6 +9,7 @@ These tarballs are `npm pack` outputs of the CyberEco data layer, committed so
 | `@cyber-eco/types` | 0.2.1 | `cyber-eco/cybereco-hub@08a521f4a994146e69325153d018823ec9147de8` |
 | `@cyber-eco/auth` | 0.2.1 | same commit |
 | `@cyber-eco/supabase` | 0.2.1 | same commit |
+| `@cyber-eco/sdk` | 0.1.0 | `cyber-eco/cybereco-hub@aacfb1f` (ADR 0033; `npm pack` in `packages/sdk`) |
 
 `package.json` points at them with `file:` specifiers and pins the transitive
 `@cyber-eco/types` with an `overrides` entry, so `auth` and `supabase` share
