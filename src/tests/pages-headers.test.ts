@@ -18,8 +18,17 @@ type Lib = {
   inlineScriptHashes: (html: string) => string[];
   collectInlineScriptHashes: (dir: string) => string[];
   supabaseOrigins: (url: string | undefined) => { http: string; ws: string } | null;
-  buildCsp: (options: { hashes: string[]; supabaseUrl?: string }) => string;
-  buildHeadersFile: (options: { hashes: string[]; supabaseUrl?: string }) => string;
+  buildCsp: (options: {
+    hashes: string[];
+    supabaseUrl?: string;
+    cyberEcoHub?: string | null;
+  }) => string;
+  buildHeadersFile: (options: {
+    hashes: string[];
+    supabaseUrl?: string;
+    cyberEcoHub?: string | null;
+  }) => string;
+  cyberEcoHubOrigin: (connect: string | undefined, hubUrl: string | undefined) => string | null;
   parseHeadersFile: (
     text: string,
   ) => { pattern: string; set: [string, string][]; unset: string[] }[];
@@ -183,6 +192,29 @@ describe('buildCsp (plan B20a, ADR 0016)', () => {
     expect(directive(value, 'connect-src')).toBe(
       "connect-src 'self' https://abcd.supabase.co wss://abcd.supabase.co https://open.er-api.com",
     );
+  });
+
+  it('connect-src adds the CyberEco hub only when the build connects CyberEco accounts (ADR 0033)', async () => {
+    const { buildCsp, cyberEcoHubOrigin } = await load();
+    expect(cyberEcoHubOrigin(undefined, undefined)).toBeNull();
+    expect(cyberEcoHubOrigin('false', 'https://cybere.co')).toBeNull();
+    expect(cyberEcoHubOrigin('true', undefined)).toBe('https://cybere.co');
+    expect(cyberEcoHubOrigin('true', 'https://hub.cybere.co/some/path')).toBe(
+      'https://hub.cybere.co',
+    );
+    expect(cyberEcoHubOrigin('true', 'http://localhost:4400')).toBe('http://localhost:4400');
+    expect(() => cyberEcoHubOrigin('true', 'http://cybere.co')).toThrow(/https/);
+    expect(() => cyberEcoHubOrigin('true', 'not a url')).toThrow(/not a URL/);
+    const on = buildCsp({
+      hashes: [],
+      supabaseUrl: 'https://abcd.supabase.co',
+      cyberEcoHub: 'https://cybere.co',
+    });
+    expect(directive(on, 'connect-src')).toBe(
+      "connect-src 'self' https://abcd.supabase.co wss://abcd.supabase.co https://open.er-api.com https://cybere.co",
+    );
+    const off = buildCsp({ hashes: [], supabaseUrl: 'https://abcd.supabase.co' });
+    expect(off).not.toMatch(/cybere\.co/);
   });
 
   it('without a project configured the CSP names no Supabase host (the guarded, disabled build)', async () => {

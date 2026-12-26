@@ -6,6 +6,10 @@ plan's milestones.
 
 ## [Unreleased]
 
+### Move to the CyberEco hub, step 1
+
+- **Connect your CyberEco account** (ADR 0033, behind `PUBLIC_CYBERECO_CONNECT`). `/profile` gains a "CyberEco account" section that signs in to the hub with `@cyber-eco/sdk` (vendored) and comes back through `/auth/cybereco/`. JustSplit's own sign-in and data are untouched; the CSP allows the hub only when the feature is on, and the SDK loads lazily.
+
 ### F10 - Invite-only beta (friends and family first)
 
 - **F10b: the invitation UI** (ADR 0032). `/auth/signup/` reads `#invite=CODE`, previews it ("Ana invited you to

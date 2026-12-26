@@ -172,7 +172,18 @@ measurePageChunks('plan B8b / (DashboardIsland) static-only', join(DIST, 'index.
 // this list: today's `AppRouterIsland` only ever mounts `RouteStub`, a
 // placeholder with no data-layer import; it moves out once a Phase-2 dynamic
 // route (B9+) actually reaches the adapter.
-const PUBLIC_PAGES = ['404.html', 'landing/index.html', 'about/index.html', 'help/index.html'];
+//
+// `auth/cybereco/index.html` (ADR 0033) is here for a different reason: the
+// CyberEco hub sends the person back to it with `?code&state`, and
+// supabase-js (`detectSessionInUrl: true`) would try to read that code as its
+// own if the page loaded it. The page's island only loads @cyber-eco/sdk.
+const PUBLIC_PAGES = [
+  '404.html',
+  'landing/index.html',
+  'about/index.html',
+  'help/index.html',
+  'auth/cybereco/index.html',
+];
 function staticGraph(entryFiles) {
   const seen = new Set();
   const queue = [...entryFiles];
