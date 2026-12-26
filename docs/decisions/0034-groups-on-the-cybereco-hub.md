@@ -29,7 +29,9 @@ The hub differs from JustSplit's own database in five ways that shape this:
 7. **Consent.** A member records which groups notice they accepted. Until that notice exists (`PUBLIC_CYBERECO_GROUPS_NOTICE_VERSION` and `_SHA256`), creating a group refuses; the adapter never sends a made-up one.
 8. **Live data** is polled (every 15 s by default): the hub's API is pull-only.
 
-Next, in their own PRs: group invite links through hub invites, then sign-in with CyberEco only, so the current user id is the CyberEco account's.
+9. **Group links** use hub invites: single-use, valid up to 7 days, carried as `/join/#hub=TOKEN~EXPIRES` because a hub token does not fit JustSplit's `XXXX-XXXX-XXXX-XXXX` codes. The join page reads the expiry from the link (a hub invite cannot be looked at without spending it) and joins under the profile name. The hub does not list a group's invites, so the links list is empty there.
+
+Next, in its own PR: sign-in with CyberEco only, so the current user id is the CyberEco account's.
 
 ## Consequences
 

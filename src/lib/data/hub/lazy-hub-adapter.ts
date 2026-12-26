@@ -68,6 +68,18 @@ export class LazyHubAdapter implements StorageAdapter {
       (e) => callback([], e),
     );
   }
+  async createInvite(
+    groupDocId: string,
+    expiresInDays: number,
+  ): Promise<{ inviteId: string; token: string; expiresAt: string }> {
+    return (await this.get()).createInvite(groupDocId, expiresInDays);
+  }
+  async joinWithToken(
+    token: string,
+    label: string,
+  ): Promise<{ groupId: string; groupName: string } | null> {
+    return (await this.get()).joinWithToken(token, label);
+  }
   serverTimestamp(): unknown {
     return undefined;
   }

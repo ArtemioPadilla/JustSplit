@@ -597,6 +597,42 @@ export class HubStorageAdapter implements StorageAdapter {
     };
   }
 
+  // -- invites (not part of StorageAdapter) ---------------------------------
+
+  /** A single-use hub invite to one group, valid 1 to 7 days (the hub's limits). */
+  async createInvite(
+    groupDocId: string,
+    expiresInDays: number,
+  ): Promise<{ inviteId: string; token: string; expiresAt: string }> {
+    const snap = await this.load(true);
+    const g = this.groupOf(snap, groupDocId);
+    const client = await this.options.client();
+    const days = Math.min(7, Math.max(1, Math.round(expiresInDays)));
+    return client.group(g.membership.id).invite({ expiresInDays: days });
+  }
+
+  /** Joins with an invite token; `null` when the hub says it is unknown, used or expired. */
+  async joinWithToken(
+    token: string,
+    label: string,
+  ): Promise<{ groupId: string; groupName: string } | null> {
+    const client = await this.options.client();
+    let joined: { groupId: string };
+    try {
+      joined = await client.join({
+        token,
+        label: label.trim().slice(0, 80) || 'Miembro',
+        consent: this.consent(),
+      });
+    } catch (e) {
+      if ((e as { code?: string }).code === 'not_found') return null;
+      throw e;
+    }
+    const snap = await this.load(true);
+    const g = snap.groups.find((x) => x.membership.id === joined.groupId);
+    return { groupId: g?.docId ?? joined.groupId, groupName: g?.membership.name ?? '' };
+  }
+
   // -- reads ----------------------------------------------------------------
 
   async getDocument<T>(collection: string, id: string): Promise<T | null> {

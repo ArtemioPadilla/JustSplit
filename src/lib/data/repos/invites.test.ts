@@ -71,8 +71,8 @@ vi.mock('../client', () => ({
   SupabaseDisabledError: class SupabaseDisabledError extends Error {},
 }));
 
-// `require-adapter` (assertOnline, requireUid) imports the adapter module; this repo never uses the adapter.
-vi.mock('@/lib/data/adapter', () => ({ storageAdapter: null }));
+// `require-adapter` (assertOnline, requireUid) imports the adapter module; on the default backend this repo never uses it.
+vi.mock('@/lib/data/adapter', () => ({ storageAdapter: null, dataBackend: 'supabase' }));
 
 import {
   InviteQuotaError,

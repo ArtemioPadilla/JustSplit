@@ -1,3 +1,4 @@
+import { extractHubInviteFromHash, isHubInviteCode, parseHubInviteCode } from '@/domain/hubInvite';
 import { extractInviteFromHash, formatInviteCode } from '@/domain/inviteCode';
 
 /**
@@ -24,6 +25,7 @@ export function stashInviteCode(code: string): void {
 export function readStashedInviteCode(): string | null {
   try {
     const stored = sessionStorage.getItem(INVITE_STASH_KEY);
+    if (stored && isHubInviteCode(stored)) return parseHubInviteCode(stored) ? stored : null;
     return stored ? formatInviteCode(stored) || null : null;
   } catch {
     return null;
@@ -43,7 +45,8 @@ export function clearStashedInviteCode(): void {
  * otherwise whatever an earlier view of this tab stashed, otherwise null.
  */
 export function takeInviteFromLocation(): string | null {
-  const fromHash = extractInviteFromHash(window.location.hash);
+  const fromHash =
+    extractHubInviteFromHash(window.location.hash) ?? extractInviteFromHash(window.location.hash);
   if (fromHash) {
     stashInviteCode(fromHash);
     // replaceState, not a redirect: no new history entry and no request.

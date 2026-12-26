@@ -231,7 +231,7 @@ function fakeClient(hub: FakeHub, account: string): GroupsClient {
     },
     async join({ token, label }) {
       const g = hub.groups.get(token.replace(/^token:/, ''));
-      if (!g || g.ended) throw new Error('not_found');
+      if (!g || g.ended) throw Object.assign(new Error('not_found'), { code: 'not_found' });
       const existing = me(g);
       if (existing) return { groupId: g.id, memberId: existing.memberId };
       const memberId = hub.id('mem');
