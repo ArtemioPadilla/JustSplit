@@ -374,3 +374,46 @@ describe('LazyHubAdapter', () => {
     expect(rows[0]).toBe(1);
   });
 });
+
+describe('hub invites', () => {
+  it('a member invites, the invite lets one person join under their own name, then it is spent', async () => {
+    const hub = new FakeHub();
+    const ana = new HubStorageAdapter({
+      client: async () => hub.client('acct-ana'),
+      selfId: () => 'uid-ana',
+      consent: CONSENT,
+      maxAgeMs: 0,
+    });
+    const cata = new HubStorageAdapter({
+      client: async () => hub.client('acct-cata'),
+      selfId: () => 'uid-cata',
+      consent: CONSENT,
+      maxAgeMs: 0,
+    });
+    await ana.setDocument('expense_groups', 'js-g1', {
+      name: 'Depa',
+      currency: 'MXN',
+      members: [],
+      memberIds: ['uid-ana'],
+      adminIds: [],
+    });
+    const inv = await ana.createInvite('js-g1', 30);
+    expect(inv.token).toMatch(/^token:/);
+    expect(await cata.joinWithToken(inv.token, '  Cata  ')).toEqual({
+      groupId: 'js-g1',
+      groupName: 'Depa',
+    });
+    expect([...hub.groups.values()][0].members.map((m) => m.label)).toEqual(['Yo', 'Cata']);
+    expect(await cata.joinWithToken('token:nope', 'Cata')).toBeNull();
+  });
+  it('joining needs the groups notice too', async () => {
+    const hub = new FakeHub();
+    const noNotice = new HubStorageAdapter({
+      client: async () => hub.client('acct-x'),
+      selfId: () => 'uid-x',
+      consent: null,
+      maxAgeMs: 0,
+    });
+    await expect(noNotice.joinWithToken('token:grp-1', 'X')).rejects.toThrow(/notice/);
+  });
+});

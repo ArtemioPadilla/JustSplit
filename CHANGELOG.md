@@ -6,6 +6,10 @@ plan's milestones.
 
 ## [Unreleased]
 
+### Move to the CyberEco hub, step 3
+
+- **Group links through hub invites** (ADR 0034, on `PUBLIC_JUSTSPLIT_BACKEND=hub` only). "Invite with a link" makes a hub invite: single-use and valid up to 7 days, carried as `/join/#hub=TOKEN~EXPIRES` (a hub token does not fit JustSplit's invite codes). The join page shows the link's expiry without spending it and joins under the person's profile name; the links list stays empty because the hub shows a link only once. The default backend is unchanged.
+
 ### Move to the CyberEco hub, step 2
 
 - **Groups, expenses, settlements and events on CyberEco hub groups** (ADR 0034, behind `PUBLIC_JUSTSPLIT_BACKEND=hub`; the default stays JustSplit's own database). A `StorageAdapter` over `@cyber-eco/sdk/groups`, loaded lazily, so repos and pages are unchanged: who paid and who owes become refs in minor units, deleting writes a voided version, deleting a group leaves it, and JustSplit keeps its own ids. Rows without a group, receipts, itemized expenses, friendships and profile lookups are refused there for now. Creating a group needs the groups notice (`PUBLIC_CYBERECO_GROUPS_NOTICE_VERSION`, `PUBLIC_CYBERECO_GROUPS_NOTICE_SHA256`). The vendored `@cyber-eco/sdk` is repacked from hub `main` (its `list()` returns your member id).

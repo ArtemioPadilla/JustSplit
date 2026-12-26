@@ -1,4 +1,6 @@
+import { hubInviteCode, hubInviteFragment, parseHubInviteCode } from '@/domain/hubInvite';
 import { hashInviteCode, newInviteCode } from '@/domain/inviteCode';
+import { $profile } from '@/stores/auth';
 import { newRowId } from '@/lib/new-id';
 import { withBase } from '@/lib/href';
 import {
@@ -16,6 +18,15 @@ import {
 } from '@/schemas/invite';
 import { requireSupabase } from '../client';
 import { assertOnline, requireUid } from '../require-adapter';
+import { dataBackend, storageAdapter } from '../adapter';
+import type { LazyHubAdapter } from '../hub/lazy-hub-adapter';
+
+/** The hub adapter, when this build keeps groups on the CyberEco hub (ADR 0034). */
+function hub(): LazyHubAdapter | null {
+  return dataBackend === 'hub' ? (storageAdapter as unknown as LazyHubAdapter) : null;
+}
+
+const ANONYMOUS_INVITER = 'A JustSplit member';
 
 /**
  * `invites` repo (F10b, spec F10 §3, §4; ADR 0032). `app_invites` is own-row and NOT a SchemaMap collection
@@ -62,7 +73,8 @@ export function inviteLink(code: string): string {
 
 /** The join-page link for a code (group links, F2): same `#invite=` fragment, so the stash keeps working. */
 export function joinLink(code: string): string {
-  return `${new URL(withBase('/join/'), window.location.origin).href}#invite=${code}`;
+  const base = new URL(withBase('/join/'), window.location.origin).href;
+  return parseHubInviteCode(code) ? `${base}${hubInviteFragment(code)}` : `${base}#invite=${code}`;
 }
 
 /**
@@ -125,6 +137,23 @@ export async function quota(): Promise<InviteQuota> {
  * not check.
  */
 export async function preview(code: string): Promise<InvitePreview> {
+  const hubCode = parseHubInviteCode(code);
+  if (hubCode) {
+    // A hub invite cannot be looked at without using it: the page shows what the link itself says.
+    const expiresAt = hubCode.expiresAt ?? new Date().toISOString();
+    const details = {
+      inviterName: ANONYMOUS_INVITER,
+      locked: false,
+      maskedEmail: null,
+      expiresAt,
+      kind: 'group' as const,
+      groupName: null,
+      memberCount: null,
+    };
+    return Date.parse(expiresAt) <= Date.now()
+      ? { status: 'expired', ...details }
+      : { status: 'ok', ...details };
+  }
   const { data, error } = await requireSupabase().rpc('preview_app_invite', { p_code: code });
   if (error) throw error;
   return InvitePreviewSchema.parse(data);
@@ -161,8 +190,29 @@ export async function createGroupLink(
 ): Promise<CreatedInvite> {
   assertOnline(); // ADR 0015: writes require a connection
   const uid = requireUid();
-  const code = newInviteCode();
   const label = input.label?.trim();
+  const onHub = hub();
+  if (onHub) {
+    // The hub's invites are single-use and last 7 days at most (ADR 0034).
+    const created = await onHub.createInvite(groupId, input.expiresInDays);
+    const code = hubInviteCode(created.token, created.expiresAt);
+    const invite: AppInvite = {
+      id: created.inviteId,
+      label: label ?? null,
+      lockedEmail: null,
+      expiresAt: created.expiresAt,
+      maxUses: 1,
+      uses: 0,
+      revokedAt: null,
+      createdAt: new Date().toISOString(),
+      groupId,
+      groupName: null,
+      createdBy: uid,
+      joined: [],
+    };
+    return { invite, code, link: joinLink(code) };
+  }
+  const code = newInviteCode();
   const row = {
     id: newRowId(),
     code_hash: await hashInviteCode(code),
@@ -188,6 +238,15 @@ export async function createGroupLink(
  */
 export async function joinGroup(code: string): Promise<GroupJoinResult> {
   assertOnline(); // ADR 0015: it adds a member
+  const hubCode = parseHubInviteCode(code);
+  if (hubCode) {
+    const onHub = hub();
+    if (!onHub) return { status: 'invalid' };
+    const joined = await onHub.joinWithToken(hubCode.token, $profile.get()?.name ?? '');
+    return joined
+      ? { status: 'joined', groupId: joined.groupId, groupName: joined.groupName }
+      : { status: 'invalid' };
+  }
   const { data, error } = await requireSupabase().rpc('join_group_with_invite', { p_code: code });
   if (error) throw error;
   return GroupJoinResultSchema.parse(data);
@@ -195,6 +254,8 @@ export async function joinGroup(code: string): Promise<GroupJoinResult> {
 
 /** The group links of one group, newest first (RLS: only the group's admins see any). For the admin dialog (F2c). */
 export async function listGroupLinks(groupId: string): Promise<AppInvite[]> {
+  // The hub does not list a group's invites; a hub link is shown once, when it is made.
+  if (hub()) return [];
   const { data, error } = await requireSupabase()
     .from('app_invites')
     .select(APP_INVITE_COLUMNS)
