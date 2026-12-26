@@ -2,6 +2,7 @@ import type { AuthUser } from '@cyber-eco/types';
 import type { AuthProfile, JustSplitProfile } from '@/schemas/profile';
 import type { GuardUser } from '@/lib/route-guard';
 import { authAdapter, profileStore } from '@/lib/data/adapter';
+import { CyberEcoAuthAdapter } from '@/lib/data/hub/cybereco-auth';
 import {
   SupabaseDisabledError,
   signInWithOAuthRedirect,
@@ -189,6 +190,17 @@ export async function signInWithGoogle(next?: string): Promise<void> {
   const redirectTo = new URL(withBase('/auth/callback/'), location.origin).href;
   const { error } = await signInWithOAuthRedirect('google', redirectTo);
   if (error) throw error;
+}
+
+/**
+ * Sign-in with CyberEco (ADR 0034 §10), on the hub backend: goes to the hub and comes back through
+ * `/auth/cybereco/` to `next` (validated through `safeNext`). The page unloads on a real redirect.
+ */
+export async function signInWithCyberEco(next?: string): Promise<void> {
+  const adapter = requireAuthAdapter();
+  if (!(adapter instanceof CyberEcoAuthAdapter))
+    throw new Error('This build signs in with JustSplit, not CyberEco.');
+  await adapter.signInWithCyberEco(safeNext(next ?? '/'));
 }
 
 /** Reads and clears the stashed `next` target, validated through `safeNext`. */

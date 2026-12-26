@@ -1,11 +1,12 @@
 import { SupabaseAuthAdapter, SupabaseProfileStore } from '@cyber-eco/supabase';
-import type { StorageAdapter } from '@cyber-eco/types';
+import type { AuthAdapter, ProfileStore, StorageAdapter } from '@cyber-eco/types';
 import type { AuthProfile } from '@/schemas/profile';
 import { supabase } from './client';
 import { RelationalSupabaseAdapter } from './relational-adapter';
 import { schemaMap } from './schema-map';
 import { resolveDataBackend, resolveGroupsConsent, type DataBackend } from './hub/backend';
 import { LazyHubAdapter } from './hub/lazy-hub-adapter';
+import { CyberEcoAuthAdapter, LocalProfileStore } from './hub/cybereco-auth';
 
 /**
  * The single place that constructs data-layer adapters (plan B2a, spec D1/D3).
@@ -46,10 +47,16 @@ export const storageAdapter: StorageAdapter | null =
       ? new RelationalSupabaseAdapter(() => supabase!, { schemaMap })
       : null;
 
-/** Auth for `@cyber-eco/auth`'s `<AuthProvider>` (plan B4). */
-export const authAdapter: SupabaseAuthAdapter | null = supabase
-  ? new SupabaseAuthAdapter(supabase)
-  : null;
+/**
+ * Auth for `@cyber-eco/auth`'s `<AuthProvider>` (plan B4). On the hub backend it is CyberEco's (ADR 0034
+ * §10): sign-in goes to the hub and the current user is the CyberEco account.
+ */
+export const authAdapter: AuthAdapter | null =
+  dataBackend === 'hub'
+    ? new CyberEcoAuthAdapter(async () => (await import('@/lib/cybereco')).getCyberEco())
+    : supabase
+      ? new SupabaseAuthAdapter(supabase)
+      : null;
 
 /**
  * Public profile rows (`public.profiles`, plan B2); never a source of
@@ -59,6 +66,9 @@ export const authAdapter: SupabaseAuthAdapter | null = supabase
  * reads or writes went through `createJustSplitProfile`, which always stamps
  * a `name`.
  */
-export const profileStore: SupabaseProfileStore<AuthProfile> | null = supabase
-  ? new SupabaseProfileStore<AuthProfile>(supabase, 'profiles')
-  : null;
+export const profileStore: ProfileStore<AuthProfile> | null =
+  dataBackend === 'hub'
+    ? new LocalProfileStore<AuthProfile>()
+    : supabase
+      ? new SupabaseProfileStore<AuthProfile>(supabase, 'profiles')
+      : null;

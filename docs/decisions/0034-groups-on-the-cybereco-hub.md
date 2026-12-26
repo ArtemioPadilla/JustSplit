@@ -31,7 +31,9 @@ The hub differs from JustSplit's own database in five ways that shape this:
 
 9. **Group links** use hub invites: single-use, valid up to 7 days, carried as `/join/#hub=TOKEN~EXPIRES` because a hub token does not fit JustSplit's `XXXX-XXXX-XXXX-XXXX` codes. The join page reads the expiry from the link (a hub invite cannot be looked at without spending it) and joins under the profile name. The hub does not list a group's invites, so the links list is empty there.
 
-Next, in its own PR: sign-in with CyberEco only, so the current user id is the CyberEco account's.
+10. **Sign-in with CyberEco only.** On the hub backend `authAdapter` is `CyberEcoAuthAdapter`: sign-in and sign-up go to the hub (one button on `/auth/signin/` and `/auth/signup/`), the session is the SDK's, and the current user's id is the CyberEco account's `sub`. Password, name and picture are changed at CyberEco. JustSplit's own profile (preferences) is kept on the device (`LocalProfileStore`) until it moves to the hub's App Data `preferences` collection.
+
+To turn it on, a build sets `PUBLIC_JUSTSPLIT_BACKEND=hub`, `PUBLIC_CYBERECO_CONNECT=true` (so the CSP lets the hub in) and the groups notice, once it exists, after the hub's production project answers again.
 
 ## Consequences
 

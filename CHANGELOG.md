@@ -6,6 +6,10 @@ plan's milestones.
 
 ## [Unreleased]
 
+### Move to the CyberEco hub, step 4
+
+- **Sign in with CyberEco only, on the hub backend** (ADR 0034 §10). With `PUBLIC_JUSTSPLIT_BACKEND=hub`, `/auth/signin/` and `/auth/signup/` show one "Continue with CyberEco" button: the account lives at CyberEco, comes back through `/auth/cybereco/`, and the current user's id is the CyberEco account's. Password and profile changes are CyberEco's; JustSplit's own profile preferences stay on the device for now. The default backend is unchanged.
+
 ### Move to the CyberEco hub, step 3
 
 - **Group links through hub invites** (ADR 0034, on `PUBLIC_JUSTSPLIT_BACKEND=hub` only). "Invite with a link" makes a hub invite: single-use and valid up to 7 days, carried as `/join/#hub=TOKEN~EXPIRES` (a hub token does not fit JustSplit's invite codes). The join page shows the link's expiry without spending it and joins under the person's profile name; the links list stays empty because the hub shows a link only once. The default backend is unchanged.
