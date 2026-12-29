@@ -35,6 +35,8 @@ The hub differs from JustSplit's own database in five ways that shape this:
 
 To turn it on, a build sets `PUBLIC_JUSTSPLIT_BACKEND=hub`, `PUBLIC_CYBERECO_CONNECT=true` (so the CSP lets the hub in) and the groups notice, once it exists, after the hub's production project answers again.
 
+Sign-in reuses an open CyberEco session: on the hub backend, `/auth/signin/` goes to CyberEco without a click, and the hub sends a person already signed in at cybere.co straight back (first-party app: no code, no consent screen). It waits for the button right after a sign-out here and for a minute after an automatic try, so neither an open session nor a failure can loop.
+
 ## Consequences
 
 **Positive** — the hub becomes JustSplit's only shared store with no migration; the app's code above the data layer is untouched; a group's history is kept.

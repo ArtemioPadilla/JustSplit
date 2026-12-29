@@ -1,4 +1,5 @@
 import type { AuthUser } from '@cyber-eco/types';
+import { markSignedOut } from '@/lib/cybereco-auto-signin';
 import type { AuthProfile, JustSplitProfile } from '@/schemas/profile';
 import type { GuardUser } from '@/lib/route-guard';
 import { authAdapter, profileStore } from '@/lib/data/adapter';
@@ -110,6 +111,8 @@ export async function signOut(): Promise<void> {
     if (error instanceof SupabaseDisabledError) throw error;
     clearSupabaseSessionTokens();
   } finally {
+    // An open cybere.co session must not sign the person straight back in (hub backend).
+    markSignedOut();
     clearAuthLogTraces();
     // The wipe comes from the tiny key module (idb-keyval only), never the Query
     // client chunk: that chunk is lazy on /auth/* and could fail to load AFTER the

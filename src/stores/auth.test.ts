@@ -166,6 +166,15 @@ describe('stores/auth actions (plan B4)', () => {
     expect(localStorage.getItem('cybereco-auth-logs')).toBeNull();
   });
 
+  it('signOut keeps an open CyberEco session from signing the person straight back in', async () => {
+    sessionStorage.clear();
+    const { shouldAutoSignIn } = await import('@/lib/cybereco-auto-signin');
+    expect(shouldAutoSignIn()).toBe(true);
+    await signOut();
+    expect(shouldAutoSignIn()).toBe(false);
+    sessionStorage.clear();
+  });
+
   it("signOut removes the auth library's persisted logs (email, name, user id)", async () => {
     localStorage.setItem('cybereco-auth-logs', '[{"userId":"u1"}]');
     localStorage.setItem('cybereco-auth-metrics', '{}');
