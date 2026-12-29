@@ -6,6 +6,10 @@ plan's milestones.
 
 ## [Unreleased]
 
+### Move to the CyberEco hub, step 5
+
+- **No sign-in step when CyberEco is already open** (ADR 0034 §10, on `PUBLIC_JUSTSPLIT_BACKEND=hub` only). `/auth/signin/` goes to CyberEco by itself instead of waiting for "Continue with CyberEco". A person already signed in at cybere.co comes straight back signed in: JustSplit is a first-party app, so the hub asks for no code and no consent. Anyone else signs in at CyberEco as before. Right after signing out here, or if an automatic try ran in the last minute, the page waits for the button, so an open cybere.co session never signs the person back in and a failure never loops. Sign-up still waits for the button. The default backend is unchanged.
+
 ### Move to the CyberEco hub, step 4
 
 - **Sign in with CyberEco only, on the hub backend** (ADR 0034 §10). With `PUBLIC_JUSTSPLIT_BACKEND=hub`, `/auth/signin/` and `/auth/signup/` show one "Continue with CyberEco" button: the account lives at CyberEco, comes back through `/auth/cybereco/`, and the current user's id is the CyberEco account's. Password and profile changes are CyberEco's; JustSplit's own profile preferences stay on the device for now. The default backend is unchanged.
