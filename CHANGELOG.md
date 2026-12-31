@@ -6,6 +6,10 @@ plan's milestones.
 
 ## [Unreleased]
 
+### Move to the CyberEco hub, step 6
+
+- **The deploy can build the hub backend** (ADR 0034). `deploy.yml` passes `PUBLIC_JUSTSPLIT_BACKEND`, `PUBLIC_CYBERECO_CONNECT`, `PUBLIC_CYBERECO_HUB_URL` and the groups notice's version and sha256 from repository variables. With `PUBLIC_JUSTSPLIT_BACKEND=hub` it needs no Supabase pair, fails fast unless `PUBLIC_CYBERECO_CONNECT=true`, and warns while the groups notice is not set; the cutover preflight checks the same. SETUP.md lists the variables. The default backend and its checks are unchanged.
+
 ### Move to the CyberEco hub, step 5
 
 - **No sign-in step when CyberEco is already open** (ADR 0034 §10, on `PUBLIC_JUSTSPLIT_BACKEND=hub` only). `/auth/signin/` goes to CyberEco by itself instead of waiting for "Continue with CyberEco". A person already signed in at cybere.co comes straight back signed in: JustSplit is a first-party app, so the hub asks for no code and no consent. Anyone else signs in at CyberEco as before. Right after signing out here, or if an automatic try ran in the last minute, the page waits for the button, so an open cybere.co session never signs the person back in and a failure never loops. Sign-up still waits for the button. The default backend is unchanged.

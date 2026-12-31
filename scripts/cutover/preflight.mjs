@@ -184,6 +184,29 @@ export function evaluateSecrets(names) {
  */
 export function evaluateVariables(vars) {
   const byName = new Map(vars.map((v) => [v.name, v.value ?? '']));
+  // ADR 0034: on the hub backend deploy.yml needs no Supabase pair, only the CyberEco client on.
+  if (byName.get('PUBLIC_JUSTSPLIT_BACKEND')?.trim() === 'hub') {
+    return [
+      pass('github.variable.PUBLIC_JUSTSPLIT_BACKEND', 'hub', { step: 'P2' }),
+      byName.get('PUBLIC_CYBERECO_CONNECT') === 'true'
+        ? pass('github.variable.PUBLIC_CYBERECO_CONNECT', 'true', { step: 'P2' })
+        : fail(
+            'github.variable.PUBLIC_CYBERECO_CONNECT',
+            'must be true on the hub backend (deploy.yml refuses to build without it)',
+            { step: 'P2' },
+          ),
+      ...['PUBLIC_CYBERECO_GROUPS_NOTICE_VERSION', 'PUBLIC_CYBERECO_GROUPS_NOTICE_SHA256'].map(
+        (name) =>
+          byName.get(name)
+            ? pass(`github.variable.${name}`, 'present', { step: 'P2' })
+            : fail(
+                `github.variable.${name}`,
+                'missing: creating or joining a group is refused until the groups notice is published',
+                { step: 'P2' },
+              ),
+      ),
+    ];
+  }
   const out = REQUIRED_VARIABLES.map((name) =>
     byName.has(name) && byName.get(name) !== ''
       ? pass(`github.variable.${name}`, 'present', { step: 'P2' })

@@ -88,6 +88,24 @@ variables → Actions → Variables):
 | `PUBLIC_AUTH_GOOGLE`  | `deploy.yml` (B20a) | **Leave unset**: Google sign-in is off (owner decision 2026-10-03). `true` shows the Google button and the help sentence; see "Enable Google later" in §4                                           | optional, off                     |
 | ~~`ASTRO_BASE`~~      | nothing any more    | Production is served from the root of `split.cybere.co` (ADR 0016), so the base defaults to `/`. **Delete the variable if it was created.** (Still honoured locally: `ASTRO_BASE=/x npm run build`) | ☐ owner: delete                   |
 
+**On the CyberEco hub backend (ADR 0034)** the deploy needs no Supabase project: groups, expenses,
+settlements, events and sign-in live on the hub, and JustSplit has no users, so nothing moves. Set
+these repository variables instead of the Supabase pair; `deploy.yml` then skips the Supabase check
+(and steps 6 and 7 of B20a below):
+
+| Variable                                | Value                                                                                                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_JUSTSPLIT_BACKEND`              | `hub`                                                                                                                                                               |
+| `PUBLIC_CYBERECO_CONNECT`               | `true` (the CyberEco client, and the CSP's `connect-src` for the hub; the deploy fails fast without it on the hub backend)                                          |
+| `PUBLIC_CYBERECO_HUB_URL`               | leave unset (`https://cybere.co`)                                                                                                                                   |
+| `PUBLIC_CYBERECO_GROUPS_NOTICE_VERSION` | the published groups notice's version (hub `docs/legal/groups-notice.md`, still a draft). Until it is set, sign-in works and creating or joining a group is refused |
+| `PUBLIC_CYBERECO_GROUPS_NOTICE_SHA256`  | the sha256 of that published notice's text, 64 lowercase hex characters                                                                                             |
+
+The hub registers only `https://split.cybere.co/auth/cybereco/` as JustSplit's sign-in return
+address (hub `platform/apps/justsplit.json`), so on this backend previews at `*.justsplit.pages.dev`
+build and load but cannot sign in. Features ADR 0034 §6 lists (receipts, itemized expenses,
+friendships, rows without a group) are refused on this backend.
+
 `ci.yml` deliberately builds **without** the Supabase variables, so every PR
 exercises the guarded `supabaseEnabled === false` path.
 

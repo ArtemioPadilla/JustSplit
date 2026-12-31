@@ -166,6 +166,33 @@ describe('one Cloudflare Pages deploy (plan B20a, ADR 0016)', () => {
     expect(guard!.run).not.toMatch(/echo[^\n]*\$\{?PUBLIC_SUPABASE_(URL|KEY)/);
   });
 
+  it('passes the backend and CyberEco settings as repository VARIABLES (ADR 0034)', () => {
+    const build = steps(deploy).find((s) => /\bnpm run build\b/.test(s.run ?? ''))!;
+    for (const name of [
+      'PUBLIC_JUSTSPLIT_BACKEND',
+      'PUBLIC_CYBERECO_CONNECT',
+      'PUBLIC_CYBERECO_HUB_URL',
+      'PUBLIC_CYBERECO_GROUPS_NOTICE_VERSION',
+      'PUBLIC_CYBERECO_GROUPS_NOTICE_SHA256',
+    ]) {
+      expect(build.env?.[name], name).toBe(`\${{ vars.${name} }}`);
+    }
+    expect(text('deploy.yml')).not.toMatch(/secrets\.PUBLIC_(JUSTSPLIT|CYBERECO)/);
+  });
+
+  it('on the hub backend needs no Supabase pair, but needs the CyberEco client on', () => {
+    const guard = steps(deploy).find((s) => /PUBLIC_SUPABASE_URL/.test(s.run ?? ''))!;
+    const run = guard.run!;
+    // the hub branch exits before the Supabase check, and only after CONNECT is checked
+    const hub = run.indexOf('"${PUBLIC_JUSTSPLIT_BACKEND}" = "hub"');
+    expect(hub).toBeGreaterThanOrEqual(0);
+    expect(run.indexOf('PUBLIC_CYBERECO_CONNECT')).toBeGreaterThan(hub);
+    expect(run.indexOf('exit 0')).toBeLessThan(run.indexOf('for name in PUBLIC_SUPABASE_URL'));
+    expect(run).not.toMatch(/echo[^\n]*\$\{?PUBLIC_(CYBERECO|JUSTSPLIT)_[A-Z_]*\}?[^\n]*$/m);
+    expect(guard.env?.PUBLIC_JUSTSPLIT_BACKEND).toBe('${{ vars.PUBLIC_JUSTSPLIT_BACKEND }}');
+    expect(guard.env?.PUBLIC_CYBERECO_CONNECT).toBe('${{ vars.PUBLIC_CYBERECO_CONNECT }}');
+  });
+
   it('maps main to the production branch and every other branch to a preview, through a sanitising script', () => {
     const target = steps(deploy).find((s) => (s.run ?? '').includes('scripts/pages-target.mjs'));
     expect(target, 'a step that runs scripts/pages-target.mjs').toBeTruthy();
