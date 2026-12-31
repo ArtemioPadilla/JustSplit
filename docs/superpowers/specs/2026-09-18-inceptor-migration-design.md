@@ -137,7 +137,9 @@ JustSplit moves to **Supabase, consumed through the CyberEco data layer**:
 Firebase — Auth, Firestore, Hosting, project `justsplit-eef51` — is retired
 at cutover (plan B20). **No existing data is worth migrating**: JustSplit
 starts from a clean schema (D10); the Firestore documents, the stale rules
-and the base64 images of §2 are not ported.
+and the base64 images of §2 are not ported. (Should a future issue ever import any of it: an
+expense's legacy `settledAt` and the `Settlement` rows that covered it are carried either/or, never
+both — ADR 0014.)
 
 Rationale:
 
@@ -226,6 +228,8 @@ access cannot be granted: vendor the packages (§5, ADR 0011). Plus
 `@supabase/supabase-js` (peer dependency of the adapters).
 
 ### D2. Astro `output: 'static'` on GitHub Pages; client-only dynamic routes through the `404.astro` shell.
+> **Hosting superseded (2026-10-03, plan B20a):** production is **Cloudflare Pages at `https://split.cybere.co`**, no base path, branch previews instead of the staging workflow, `_headers` for HSTS/CSP — [ADR 0016](../../decisions/0016-cloudflare-pages-at-split-cybere-co.md). The static output, the `404.astro` shell, `withBase()` and the other paragraphs below stand; GitHub Pages remains the documented fallback.
+
 No SSR adapter: the app is 100 % authenticated client-side data, so there is
 nothing to render on the server. Hosting is **GitHub Pages** through
 Inceptor's own `deploy.yml` (kept from the `create-inceptor-app` output — it
@@ -470,6 +474,10 @@ after cutover" (plan B20, ADR 0009); the old build stays as-deployed for the
 whole 14-day window — a "we moved" page, if any, replaces it only when the
 window closes. Data needs no rollback because nothing is migrated; the
 Supabase project is production from its first migration.
+**Superseded 2026-11-29 by [ADR 0009](../../decisions/0009-cutover-and-firebase-retirement.md)** (owner
+decisions of 2026-10-03, ADR 0016): Firebase is deleted before the cutover with no window, export or stub;
+the cutover PR is merged with a merge commit after tagging `next-final`; rollback is fixing forward or a
+Cloudflare deployment rollback; the procedure is `docs/runbooks/cutover.md`.
 Staging and production share the one Supabase project `justsplit` (there are
 no production users before cutover; a second project is created only if a
 post-cutover need appears); smoke tests on staging run as a dedicated test
@@ -513,6 +521,8 @@ tests. Every Jest suite has an owning task (plan Phase 2 table). Target: **no re
 line-for-line parity.
 
 ### D8. Node 22, SHA-pinned actions, five workflows: `ci.yml`, `deploy.yml`, `deploy-staging.yml`, `db-migrate.yml`, `claude.yml`.
+> **Deploy workflows superseded (2026-10-03, plan B20a):** `deploy-staging.yml` is deleted and `deploy.yml` is the Cloudflare Pages deploy, called from `ci.yml` after the required jobs pass — [ADR 0016](../../decisions/0016-cloudflare-pages-at-split-cybere-co.md). Four workflows remain.
+
 `ci.yml` is copied from Inceptor keeping only the `build` and `actionlint`
 jobs (`server-node`/`server-flask` deleted), with `inceptor` added to its
 branch globs; it installs `@cyber-eco/*` from GitHub Packages with
@@ -731,7 +741,8 @@ period close) is scoped to two items that ride on the same object:
 - **Period close is not built:** "Cerrar mes" / "Liquidar viaje" is the
   existing settle-up island (B14) pre-filtered by date range or
   `?group=`/`?event=`, writing ordinary `Settlement` rows; a period is closed
-  when its expenses carry `settledAt`. No `closedAt`, no lock, no
+  when its expenses carry `settledAt` *(superseded by ADR 0014: a period is settled
+  up when its scope's balances net to zero — derived, not flagged)*. No `closedAt`, no lock, no
   reopen flow — a lock the policies cannot enforce would be a UI fiction. A
   period "closed" by `settledAt` is a member-asserted state, not a verified
   one (D10 Splits).
@@ -741,7 +752,7 @@ overflow or in a column that exists since plan B2; the policies and guard
 triggers read only `member_ids` / `admin_ids` / `created_by` / `paid_by` /
 `from_user_id` / `to_user_id` / `users` / `requested_by` / `status` (D10).
 Track D reuses the B11b/B12 queries (`groupId == id`, `eventId == id`), both
-on indexed, RLS-filtered columns (`group_id`, `extra->>'eventId'`); it adds no
+on indexed, RLS-filtered columns (`group_id`, `event_id` since B2d, ADR 0013); it adds no
 new query shape — Postgres has no composite-index constraint on combining
 them with `array-contains`. Guards,
 all tests rather than schema changes (plan B2b/B3/B5a): (1) ADR 0002 records
@@ -797,8 +808,8 @@ policy list agree.
 | Collection | Table | Row type | Notes |
 |---|---|---|---|
 | `expense_groups` | `public.expense_groups` | universal `ExpenseGroup` (`@cyber-eco/types`, `packages/types/src/expense.ts`) | `type` = the universal enum; `members[]` entries are the universal `ExpenseGroupMember` (`userId`, `displayName`, `role: AppRole`, `joinedAt`, `invitedBy?`) and `adminIds` is derived from `role` with `hasMinimumRole`; the JustSplit-only `kind`, extended `settings` and `concepts[]` are top-level fields with no column (overflow keys, stored in `extra`, D9) |
-| `expenses` | `public.expenses` | universal `Expense` | `split_type` + `splits jsonb`; **`group_id` nullable** in JustSplit (event and friend-to-friend expenses exist; the universal type says `groupId: string`, so JustSplit's row type is `Omit<Expense, 'groupId'> & { groupId: string \| null; memberIds: string[] }` — making `groupId` optional and `memberIds` required upstream is a tiny PR gated on C1, like the `type` widening); `eventId`, `conceptId`, `settledAt` are JustSplit-only top-level fields with no column (overflow keys, stored in `extra`) |
-| `settlements` | `public.settlements` | universal `Settlement` | `group_id` nullable as above; `expenseIds`, `eventId` are overflow keys; `createdAt`/`updatedAt` come from `metadata.strategy: 'server'` and are omitted from the write literal |
+| `expenses` | `public.expenses` | universal `Expense` | `split_type` + `splits jsonb`; **`group_id` nullable** in JustSplit (event and friend-to-friend expenses exist; the universal type says `groupId: string`, so JustSplit's row type is `Omit<Expense, 'groupId'> & { groupId: string \| null; memberIds: string[] }` — making `groupId` optional and `memberIds` required upstream is a tiny PR gated on C1, like the `type` widening); `conceptId`, `settledAt` are JustSplit-only top-level fields with no column (overflow keys, stored in `extra`); **`eventId` is the `event_id` column with a foreign key since B2d ([ADR 0013](../../decisions/0013-membership-lifecycle.md))** |
+| `settlements` | `public.settlements` | universal `Settlement` | `group_id` nullable as above; `expenseIds` is an overflow key and `eventId` is the `event_id` column since B2d ([ADR 0013](../../decisions/0013-membership-lifecycle.md)); `createdAt`/`updatedAt` come from `metadata.strategy: 'server'` and are omitted from the write literal |
 | `events` | `public.events` | JustSplit-local (`src/schemas/event.ts`; the hub's legacy `JustSplit.Event` namespace in `packages/types/src/justsplit/types.ts` is a reference, not a dependency) | `group_id?`, `member_ids`, `date`, `start_date`, `end_date`, `location`, `preferred_currency`, `kind` (`trip` \| `event`); `settings` (budget) is an overflow key |
 | `friendships` | `public.friendships` | universal `Friendship` (`packages/types/src/friendship.ts`) | `users text[]` (exactly 2), `status`, `requested_by` |
 | `profiles` | `public.profiles` | the hub's `profiles` (`packages/supabase/db/migrations/20260715000001_profiles.sql`, copied verbatim) | **not a `SchemaMap` collection**: its columns are quoted camelCase `text` (`"avatarUrl"`, `"createdAt"`, …) written flat by `SupabaseProfileStore`, it has no `extra` column and the default camelCase → snake_case rule would address non-existent columns. Own-row RLS (never widened); `preferences` jsonb holds `preferredCurrency` and `phoneNumber`; reached only through `SupabaseProfileStore` (own row), `find_profile_by_email` and `find_profiles_by_ids` (below). `profiles.email` is display-only, never a lookup key |
@@ -994,15 +1005,17 @@ construction (D9). Old JustSplit concepts map as: `participants` =
 `splits.map(s => s.userId)`; `paidBy` unchanged (must be ∈ `member_ids`, not
 necessarily ∈ `splits`); `settled` → `settledAt: string | null` (an overflow
 key), written by settle-up in the same `batchWrite` as the `Settlement`
-insert (the universal `Expense` has no settled flag; deriving it from
+insert **(superseded by [ADR 0014](../../decisions/0014-settlements-ledger.md), plan B14a: settle-up
+writes no `settledAt`, it is legacy and read-only; balances are a ledger of splits minus
+settlements)** (the universal `Expense` has no settled flag; deriving it from
 settlements would cost a join on every list, and a stored `settledAt` is one
 indexed jsonb key that mirrors today's UI). Trust statement: every overflow
 key is writable by any member of the row and is never protected by RLS;
 `settledAt` and `settlements` rows are attestations by `created_by`, not
 verified payments — the UI says "marcado como pagado por <name>" (names via
 `find_profiles_by_ids`), never "paid". `expenseIds` on a settlement →
-`expenseIds` (overflow); `eventId` → `eventId` (overflow) on expenses and
-settlements, `group_id` on `events`.
+`expenseIds` (overflow); `eventId` → `event_id` (a column since B2d, ADR 0013)
+on expenses and settlements, `group_id` on `events`.
 
 ## 4. Target architecture
 
@@ -1048,14 +1061,14 @@ supabase/config.toml          local CLI only ([db.migrations] and [db.seed] disa
 | Redirect-only OAuth (`signInWithOAuth`) in a PWA/standalone window, and the `?code=` return URL under a subpath base; one Supabase Site URL for staging + production | The return URL is `withBase('/auth/callback/')` on the **originating origin**, passed per call as `options.redirectTo` (the adapter's `signInWithProvider` omits it and would land on the single Site URL, D3) and registered as an additional redirect URL in the Supabase project and in Google Cloud; `?next=` goes through `safeNext()` and travels in `sessionStorage`, not through the provider round-trip; supabase-js completes the PKCE exchange on load; standalone display-mode is tested manually on the staging site; email + password never needs the redirect |
 | Auth flash: `client:only` islands render nothing until JS runs and the session resolves | Each route island is mounted as `<XIsland client:only="react"><div slot="fallback"><RouteSkeleton /></div></XIsland>` (Astro renders the fallback slot statically); inside the island, `$authReady === false` renders the same `Skeleton`. `useClientPreference` is only needed in the SSR'd islands (`UserMenuIsland`, `ToasterIsland`) |
 | Existing deep links (`/expenses/abc123`) break | The `404.astro` shell (D2) mounts the matching route island; a Vitest asserts every dynamic route family is routed by `AppRouterIsland`, that `dist/404.html` exists and contains the shell, and that the redirect pages for `/expenses`, `/events`, `/groups` exist; the PWA `navigateFallback` serves the same shell offline (plan B19) — with `ignoreURLParametersMatching: [/.*/]`, because Workbox otherwise misses the precache for any URL with a query string and would serve the shell for `/auth/callback/?code=…`, `/settlements/?event=…` and table URL state (asserted by the B19 test) |
-| Subpath deploy (`ASTRO_BASE`) breaks hard-coded links or the staging site (always a subpath) | `withBase()` on every internal `href`/asset (D2); a Vitest greps `src/` for `href="/` outside `withBase(`; the staging site is a permanent subpath deployment, so a regression shows before cutover |
+| Subpath deploy (`ASTRO_BASE`) breaks hard-coded links or the staging site (always a subpath) | `withBase()` on every internal `href`/asset (D2); a Vitest greps `src/` for `href="/` outside `withBase(`; the staging site was a permanent subpath deployment, so a regression showed before cutover; **since B20a (ADR 0016) production and previews are root-hosted** and the subpath is covered by unit tests and `OFFLINE_SMOKE_BASE=/JustSplit npm run check:offline` |
 | Offline behaviour regresses (Firestore had a persistent cache + write queue; Supabase has neither) | TanStack Query idb persister for reads (D3); mutations disabled while offline with an explicit `OfflineBanner`; accepted and stated in ADR 0004 (no offline writes in v1) |
 | `@cyber-eco/auth` breaks in a static bundle (`process.env` reads); its single client entry + `jose` + a second `zod` push `/auth/signin/` over budget | `vite.define` for `process.env.NODE_ENV` and `process.env.NEXT_PUBLIC_HUB_URL` in `astro.config.mjs` (`examples/static-app/README.md`); a build test greps `dist/_astro/*.js` for the two unguarded reads only (`process\.env\.(NEXT_PUBLIC_HUB_URL\|NODE_ENV)`) and asserts zero hits — the guarded `typeof process !== 'undefined' && process.env…` reads in `useHubAuth.ts`/`logger.ts` are expected — plus a jsdom smoke test that mounts `<AuthProvider>` with `globalThis.process` deleted; the auth chunk is measured in plan B4 and ADR 0003 records the fallback (drive the Supabase adapters from `src/stores/auth.ts` without `<AuthProvider>`) |
 | Identity federation with the Hub arrives later and wants JustSplit's `auth.users` to be the Hub's | Out of scope (D1); JustSplit's `profiles` is the hub's schema verbatim, and every row keys on `auth.uid()`, so a later ADR-009 mapping has one column to remap. No JustSplit code assumes a Hub account |
 | Feature parity silently drops something (e.g. CSV export, exchange ticker) | Feature-parity checklist (§6) is the cutover gate; each row maps to an issue |
 | Full-page navigations re-fetch collections | Query cache persisted to IndexedDB (D3); plan B18 measures time-to-data on a warm navigation ≤ 300 ms on the staging site |
 | Track D fields (`kind`, `settings`, `concepts`, `conceptId`) are read by builds that predate them (staging and production share one Supabase project) | B3 declares them as opaque optional `z.string()` / `z.record` / `z.array(z.unknown())` top-level fields (never enums, no `.default()`), every read schema is `.passthrough()`, `repos.*.update` is a partial `updateDocument` whose overflow keys merge into `extra`, and a write-input overflow key-set test pins the migration's unmapped keys (D9) |
-| Firebase is retired before the new site is proven | The Firebase project stays alive for 14 days after cutover (D5, plan B20); rollback = re-point the domain; `main` is never redeployed to Firebase |
+| Firebase is retired before the new site is proven | ~~The Firebase project stays alive for 14 days after cutover~~ Superseded by ADR 0009: nobody used the Firebase app and it holds no data, so it is deleted with no window; the new site is proven on the `inceptor` preview (B18) before the cutover, and `scripts/cutover/preflight.mjs` gates the merge |
 
 ## 6. Feature-parity checklist (cutover gate)
 
@@ -1066,15 +1079,15 @@ supabase/config.toml          local CLI only ([db.migrations] and [db.seed] disa
 - [ ] Events: list (sort by date/name/total, date filter, per-event timeline, per-event total in the display currency), create, detail (inline-editable name, timeline, Settlement Progress bar, total/unsettled stats, per-member balances in the display currency, expense list with settled badges, "View Settlements", "Add expense", CSV export), edit; delete event: not built (no page calls `deleteEvent` today)
 - [ ] Groups: list, create (creator `role: 'owner'`, members from accepted friends), detail (members with names from `find_profiles_by_ids`, events, expenses via `group_id`, display-currency selector), attach an existing event or expense to the group (only expenses whose participants ⊆ the group's members), admin member management, delete group (admin; rows survive ungrouped)
 - [ ] Friends: list with Friend Requests / Friends / Sent Requests (Cancel) sections, request by exact email (kept — today's `/friends` form, now through `find_profile_by_email` on `auth.users`), accept/reject/remove (`friendships` table, universal `Friendship`), detail with names from `find_profiles_by_ids`, "Add shared expense" → `/expenses/new?friend=`, unregistered email → mailto/copy-link invitation (new); **dropped**: the browsable name/email directory search (own-row `profiles`), the local-only add-by-name form, the legacy `User.friends*` arrays
-- [ ] Settlements: who-owes-whom, minimal-transaction algorithm, mark as paid **persisted (new — today it is local-only and lost on the next snapshot)** as a `Settlement` row + `settledAt` on the expenses in one `batchWrite` (shown as "marcado como pagado por <name>", an attestation), display-currency selector + exchange-rates table, multi-currency conversion, `?event=` deep link, history with both parties' names
+- [ ] Settlements: who-owes-whom, minimal-transaction algorithm, mark as paid **persisted (new — today it is local-only and lost on the next snapshot)** as a `Settlement` row + `settledAt` on the expenses in one `batchWrite` *(superseded by ADR 0014 / plan B14a: a single `Settlement` insert, no expense is marked)* (shown as "marcado como pagado por <name>", an attestation), display-currency selector + exchange-rates table, multi-currency conversion, `?event=` deep link, history with both parties' names
 - [ ] Currency: preferred currency (`profiles.preferences` is the source of truth), live exchange ticker with fallback table, rate cache; a display-currency selector with live conversion of every listed amount on the expenses list, expense detail, events list/detail (default: the event's `preferredCurrency`), settlements and group detail; conversion is always on (the `isConvertingCurrencies` toggle is dropped)
 - [ ] CSV export from the dashboard, the filtered expense list, the expense detail and the event detail page (one `ExportCsvButton`, names via `find_profiles_by_ids`)
 - [ ] Notifications/toasts (topology per plan B17b ADR)
-- [ ] Offline: last data readable from the Query persister, mutations disabled with `OfflineBanner`; "Restablecer datos locales" clears the persister (plan B17b)
+- [ ] Offline: last data readable from the Query persister, mutations disabled with `OfflineBanner`; "Restablecer datos locales" clears the persister (plan B17b) — *implemented by plan B19c, [ADR 0015](../../decisions/0015-writes-require-a-connection.md): every write control is `aria-disabled` with one shared sentence, the data layer refuses the write, nothing is queued*
 - [ ] Existing URLs resolve via the `404.astro` shell; `/expenses`, `/events`, `/groups` redirect to `/…/list`; dead links fixed; every link goes through `withBase()`
 - [ ] Every table in `public` has RLS (coverage guard), every `SchemaMap` table has a policy per command + guard trigger + Realtime publication, `public.documents` does not exist; the B2b RLS suite is green in CI against `supabase start` and `npm run db:audit` shows no diff against the `justsplit` project
 - [ ] `npm run check`, `npm run test`, Lighthouse budgets (split by route family) green; axe smoke clean
-- [ ] Staging Pages site (`https://artemiopadilla.github.io/JustSplit/`) manually smoke-tested (dedicated test account, publishable key only) on desktop + mobile viewport; Google sign-in verified to return to `/JustSplit/auth/callback/` on staging and to the production domain's callback after cutover
+- [ ] Staging site (the `inceptor` Cloudflare Pages preview `https://inceptor.justsplit.pages.dev`, ADR 0016, superseding the GitHub Pages URL) manually smoke-tested (dedicated test account, publishable key only) on desktop + mobile viewport; Google sign-in verified to return to `/JustSplit/auth/callback/` on staging and to the production domain's callback after cutover
 
 ## 7. Out of scope
 
@@ -1089,7 +1102,7 @@ Migrating any Firestore data, document or base64 image (nothing is ported;
 the Firebase retirement steps are outside the app's scope but listed in plan
 B20); shared identity with the CyberEco Hub (ADR-009, Story 3.1 in the hub);
 the `DataLayerService` orchestrator, webhooks, permissions service; offline
-writes; payment integrations; E2E encryption (README claim, never built);
+writes (writes are disabled while offline and never queued, [ADR 0015](../../decisions/0015-writes-require-a-connection.md), plan B19c); payment integrations; E2E encryption (README claim, never built);
 Tauri desktop/mobile packaging (available later via Inceptor's
 `add-tauri*.mjs`); redesign beyond what the shadcn mapping implies; Astro
 View Transitions / `ClientRouter`. For Track D (D9): per-group custom

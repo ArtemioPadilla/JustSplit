@@ -1,0 +1,28 @@
+---
+import { SITE } from '@/lib/site-meta';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CyberEcoCallbackIsland from '../../components/islands/CyberEcoCallbackIsland';
+---
+
+<BaseLayout
+  title={`Connecting CyberEco · ${SITE.name}`}
+  description="Connecting your CyberEco account."
+  noindex
+>
+  <main
+    id="main-content"
+    class="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-4 py-12"
+  >
+    <div class="w-full">
+      <CyberEcoCallbackIsland client:only="react">
+        <div slot="fallback" class="h-24 w-full animate-pulse rounded-md bg-muted" aria-busy="true">
+          <noscript>
+            <p class="p-4 text-sm text-muted-foreground">
+              JustSplit needs JavaScript to connect your CyberEco account.
+            </p>
+          </noscript>
+        </div>
+      </CyberEcoCallbackIsland>
+    </div>
+  </main>
+</BaseLayout>

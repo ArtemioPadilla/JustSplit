@@ -25,10 +25,11 @@ Required items for the tier (canonical source: .claude/checklists/ethics.json).
 N/A is fine for non-required items with a one-line reason.
 -->
 
-**1. Intent declared** *(required at every non-zero tier)*
+**1. Intent declared** _(required at every non-zero tier)_
+
 > What behavior change does this PR push the user toward, and whose benefit?
 
-**2. No deception, no coercion** *(required at tier 2)*
+**2. No deception, no coercion** _(required at tier 2)_
 
 **3. Asymmetric persistence justified**
 
@@ -36,13 +37,13 @@ N/A is fine for non-required items with a one-line reason.
 
 **5. Emotional cues reciprocal**
 
-**6. Surveillance overt and supportive** *(required at tier 2)*
+**6. Surveillance overt and supportive** _(required at tier 2)_
 
-**7. Vulnerable-group impact considered** *(required at every non-zero tier)*
+**7. Vulnerable-group impact considered** _(required at every non-zero tier)_
 
-**8. Unintended-but-predictable outcomes named** *(required at every non-zero tier)*
+**8. Unintended-but-predictable outcomes named** _(required at every non-zero tier)_
 
 ## Mechanical checks
 
 - [ ] `npm run check` passes
-- [ ] Every new table or policy has a case in the RLS suite *(from B2b)*
+- [ ] Every new table or policy has a case in the RLS suite _(from B2b)_

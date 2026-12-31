@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>F3 · Recurring expenses: due to add · JustSplit design sketch</title>
+<style>
+/* Tokens copied verbatim from src/styles/global.css (:root, light-dark() pairs). Keep in sync by
+   re-copying that block; nothing below introduces a new colour. */
+  :root {
+    --background: light-dark(oklch(1 0 0), oklch(0.182 0 0));
+    --foreground: light-dark(oklch(0.321 0 0), oklch(0.907 0 0));
+    --card: light-dark(oklch(0.975 0.005 258), oklch(0.235 0 0));
+    --card-foreground: light-dark(oklch(0.321 0 0), oklch(0.907 0 0));
+    --popover: light-dark(oklch(0.975 0.005 258), oklch(0.235 0 0));
+    --popover-foreground: light-dark(oklch(0.321 0 0), oklch(0.907 0 0));
+    --primary: light-dark(oklch(0.40 0.11 254), oklch(0.78 0.13 254));
+    --primary-foreground: light-dark(oklch(0.99 0 0), oklch(0.18 0.03 254));
+    --secondary: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
+    --secondary-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
+    --muted: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
+    --muted-foreground: light-dark(oklch(0.52 0 0), oklch(0.741 0 0));
+    --accent: light-dark(oklch(0.96 0.02 254), oklch(0.28 0.04 254));
+    --accent-foreground: light-dark(oklch(0.3 0.06 254), oklch(0.92 0.05 254));
+    --destructive: light-dark(oklch(0.577 0.245 27.325), oklch(0.704 0.191 22.216));
+    --destructive-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0.02 25));
+    --border: light-dark(oklch(0.907 0 0), oklch(1 0 0 / 12%));
+    --input: light-dark(oklch(0.907 0 0), oklch(1 0 0 / 15%));
+    --ring: light-dark(oklch(0.55 0.12 254), oklch(0.78 0.13 254));
+    /* Full-saturation brand hues — see the mapping comment above. */
+    --chart-1: light-dark(oklch(0.45 0.12 254), oklch(0.75 0.13 254));
+    --chart-2: light-dark(oklch(0.60 0.15 144), oklch(0.78 0.16 144));
+    --chart-3: light-dark(oklch(0.65 0.14 230), oklch(0.78 0.13 230));
+    --chart-4: light-dark(oklch(0.75 0.17 64), oklch(0.82 0.17 64));
+    --chart-5: light-dark(oklch(0.60 0.22 29), oklch(0.75 0.18 29));
+    --radius: 0.625rem;
+  }
+
+:root, .light { color-scheme: light; }
+.dark { color-scheme: dark; }
+@media (prefers-color-scheme: dark) { html:not(.light):not(.dark) { color-scheme: dark; } }
+:root {
+  --font-sans: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+  --r-sm: calc(var(--radius) - 4px); --r-md: calc(var(--radius) - 2px); --r-lg: var(--radius); --r-xl: calc(var(--radius) + 4px);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--background); color: var(--foreground); }
+body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; margin: 0; }
+p { margin: 0; }
+a { color: var(--primary); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* Page chrome of the sketch itself */
+.sk-top { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between;
+  padding: .75rem 1rem; background: color-mix(in oklch, var(--background) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+.sk-top h1 { font-size: 1.05rem; }
+.sk-top .meta { color: var(--muted-foreground); font-size: .8rem; }
+.sk-wrap { max-width: 1240px; margin: 0 auto; padding: 1rem; display: grid; gap: 2.5rem; }
+.sk-intro { color: var(--muted-foreground); max-width: 70ch; }
+.dir { display: grid; gap: 1rem; }
+.dir > header { display: grid; gap: .25rem; }
+.dir > header h2 { font-size: 1.4rem; }
+.dir > header .tag { font-family: var(--font-mono); font-size: .75rem; color: var(--primary); letter-spacing: .04em; text-transform: uppercase; }
+.dir > header p { color: var(--muted-foreground); max-width: 75ch; }
+.proscons { display: grid; gap: .5rem; grid-template-columns: 1fr; font-size: .85rem; color: var(--muted-foreground); }
+@media (min-width: 720px) { .proscons { grid-template-columns: 1fr 1fr; } }
+.proscons b { color: var(--foreground); }
+
+/* App-like primitives (shadcn-ish, token-only) */
+.stage { position: relative; border: 1px solid var(--border); border-radius: var(--r-xl); overflow: hidden; background: var(--background); }
+.app-bar { display: flex; align-items: center; gap: .5rem; padding: .65rem 1rem; border-bottom: 1px solid var(--border); font-weight: 600; }
+.app-bar .logo { font-family: var(--font-display); color: var(--primary); }
+.app-bar .sp { flex: 1; }
+.page { padding: 1rem; display: grid; gap: 1rem; }
+.card { background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 1rem; display: grid; gap: .75rem; }
+.card h3 { font-size: 1.05rem; }
+.muted { color: var(--muted-foreground); }
+.small { font-size: .82rem; }
+.mono { font-family: var(--font-mono); }
+.row { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.row.between { justify-content: space-between; }
+.grow { flex: 1 1 auto; min-width: 0; }
+.stack { display: grid; gap: .5rem; }
+.divider { height: 1px; background: var(--border); border: 0; margin: 0; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; padding: .5rem 1rem; border-radius: var(--r-md);
+  border: 1px solid transparent; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.btn-primary { background: var(--primary); color: var(--primary-foreground); }
+.btn-outline { background: var(--background); border-color: var(--border); color: var(--foreground); }
+.btn-ghost { background: transparent; color: var(--foreground); }
+.btn-sm { min-height: 36px; padding: .25rem .75rem; font-size: .85rem; }
+.btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.chip { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .6rem; border-radius: 999px; border: 1px solid var(--border); font-size: .8rem; background: var(--background); }
+.chip[aria-pressed="true"], .chip.on { background: var(--accent); color: var(--accent-foreground); border-color: color-mix(in oklch, var(--primary) 40%, var(--border)); }
+.badge { display: inline-flex; padding: .1rem .5rem; border-radius: 999px; font-size: .72rem; font-weight: 600; background: var(--secondary); color: var(--secondary-foreground); }
+.avatar { width: 32px; height: 32px; border-radius: 999px; display: inline-grid; place-items: center; font-size: .78rem; font-weight: 700; color: var(--primary-foreground); flex: none; }
+.av-a { background: var(--chart-1); } .av-b { background: var(--chart-2); color: var(--background); } .av-c { background: var(--chart-3); color: var(--background); } .av-d { background: var(--chart-4); color: var(--background); }
+.amount { font-variant-numeric: tabular-nums; font-weight: 700; }
+.pos { color: var(--chart-2); } .neg { color: var(--foreground); }
+.list { list-style: none; margin: 0; padding: 0; display: grid; }
+.list > li { display: flex; align-items: center; gap: .75rem; padding: .7rem 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.list > li:last-child { border-bottom: 0; }
+.switch { background: none; border: 0; padding: .25rem 0; min-height: 44px; text-align: left; display: inline-flex; align-items: center; gap: .6rem; cursor: pointer; }
+.switch .track { width: 38px; height: 22px; border-radius: 999px; background: var(--input); position: relative; flex: none; }
+.switch .track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 999px; background: var(--background); box-shadow: 0 1px 2px oklch(0 0 0 / 25%); }
+.switch.on .track { background: var(--primary); } .switch.on .track::after { left: 19px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--r-md); padding: 2px; background: var(--muted); }
+.seg button { border: 0; background: transparent; padding: .35rem .8rem; border-radius: var(--r-sm); min-height: 36px; cursor: pointer; font-size: .85rem; }
+.seg button[aria-pressed="true"] { background: var(--background); box-shadow: 0 1px 2px oklch(0 0 0 / 12%); font-weight: 600; }
+.input { width: 100%; min-height: 44px; padding: .5rem .75rem; border: 1px solid var(--input); border-radius: var(--r-md); background: var(--background); color: var(--foreground); font: inherit; }
+.preview { white-space: pre-wrap; font-family: var(--font-sans); font-size: .9rem; background: var(--muted); border: 1px solid var(--border); border-radius: var(--r-md); padding: .85rem; margin: 0; overflow-wrap: anywhere; }
+.callout { border: 1px solid color-mix(in oklch, var(--primary) 30%, var(--border)); background: var(--accent); color: var(--accent-foreground); border-radius: var(--r-md); padding: .75rem; font-size: .88rem; }
+@media (max-width: 640px) { .indent { padding-left: 0 !important; } }
+.note { font-size: .8rem; color: var(--muted-foreground); }
+
+/* Overlay pattern: centred dialog at desktop width, bottom sheet at phone width */
+.overlay { display: grid; grid-template-rows: auto 1fr; min-height: 520px; }
+.overlay > .app-bar { grid-area: 1 / 1 / 2 / 2; }
+.overlay > .page { grid-area: 2 / 1 / 3 / 2; }
+.overlay > .scrim { grid-area: 1 / 1 / 3 / 2; background: oklch(0 0 0 / 45%); }
+.overlay > .dialog { grid-area: 1 / 1 / 3 / 2; align-self: center; justify-self: center; position: relative; margin: 2.5rem 1rem; width: min(30rem, calc(100% - 2rem));
+  background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: var(--r-xl); padding: 1.1rem; display: grid; gap: .85rem; box-shadow: 0 20px 60px oklch(0 0 0 / 30%); }
+.overlay .dialog h3 { font-size: 1.15rem; }
+@media (max-width: 640px) {
+  .overlay > .dialog { align-self: end; margin: 3.5rem 0 0; width: 100%; border-radius: var(--r-xl) var(--r-xl) 0 0; }
+}
+.actions { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 640px) { .actions .btn { flex: 1 1 auto; } }
+.split2 { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .split2 { grid-template-columns: 1fr 1fr; } }
+.split3 { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 1000px) { .split3 { grid-template-columns: 1.3fr 1fr; } }
+.hide-sm { } @media (max-width: 640px) { .hide-sm { display: none !important; } }
+.only-sm { display: none; } @media (max-width: 640px) { .only-sm { display: initial; } }
+</style>
+</head>
+<body>
+<div class="sk-top">
+  <div><h1>F3 · Recurring expenses: due to add</h1><div class="meta">Spec: docs/superpowers/specs/2026-11-29-f3-recurring-expenses-design.md · sketch, not production code</div></div>
+  <div class="seg" role="group" aria-label="Theme">
+  <button type="button" data-theme="light">Light</button>
+  <button type="button" data-theme="dark">Dark</button>
+  <button type="button" data-theme="system" aria-pressed="true">System</button>
+</div>
+</div>
+<main class="sk-wrap">
+<p class="sk-intro">Three directions for the "due to add" list. Nothing is ever created automatically. Each recurring bill becomes a to-do that a member confirms. There are no "overdue" labels, no red, and no push notifications. Example: the household "Home", Sam and Alex, December.</p>
+
+<!-- ───────────────────────── Direction A ───────────────────────── -->
+<section class="dir" aria-labelledby="a-h">
+  <header>
+    <span class="tag">Direction A · recommended</span>
+    <h2 id="a-h">Checklist card on the dashboard</h2>
+    <p>A card above Recent expenses, shown only when something is due. Fixed amounts get a one-tap <b>Add</b> with a 10-second Undo. A varying amount opens the pre-filled form. A batch <b>Add selected</b> asks for confirmation first, and <b>Skip this month</b> is one tap.</p>
+  </header>
+  <div class="stage">
+    <div class="app-bar"><span class="logo">JustSplit</span><span class="sp"></span><span class="small muted">Dashboard</span></div>
+    <div class="page split3">
+      <section class="card" aria-labelledby="a-due">
+        <div class="row between"><h3 id="a-due">Due to add · Home</h3><span class="badge">3</span></div>
+        <ul class="list">
+          <li><input type="checkbox" checked aria-label="Rent, 1,200.00 euros, due 1 December, you pay, split equally"><span class="grow"><b>Rent</b><br><span class="small muted">due 1 Dec · you pay · 50/50</span></span><span class="amount">1,200.00 EUR</span><button class="btn btn-outline btn-sm" type="button" aria-label="Add Rent for December">Add</button></li>
+          <li><input type="checkbox" checked aria-label="Internet, 39.90 euros, due 3 December, Sam pays, split equally"><span class="grow"><b>Internet</b><br><span class="small muted">due 3 Dec · Sam pays · 50/50</span></span><span class="amount">39.90 EUR</span><button class="btn btn-outline btn-sm" type="button" aria-label="Add Internet for December">Add</button></li>
+          <li><input type="checkbox" aria-label="Electricity, amount varies, due 5 December"><span class="grow"><b>Electricity</b><br><span class="small muted">due 5 Dec · amount varies</span></span><button class="btn btn-outline btn-sm" type="button">Enter amount</button></li>
+        </ul>
+        <div class="actions"><button class="btn btn-ghost btn-sm" type="button">Skip this month ▾</button><button class="btn btn-primary btn-sm" type="button">Add selected (2)</button></div>
+      </section>
+      <div class="card" aria-label="Undo toast example" style="align-self:start">
+        <p class="small"><b>Rent added</b> for December · 1,200.00 EUR</p>
+        <div class="row between"><span class="note">Undo available for 10 s</span><button class="btn btn-outline btn-sm" type="button">Undo</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="proscons"><p><b>For:</b> the most direct path. It lives where people already look, and disappears when done.</p><p><b>Against:</b> one more card on the dashboard. Many groups with bills could make it long (grouped per group, collapsible).</p></div>
+</section>
+
+<!-- ───────────────────────── Direction B ───────────────────────── -->
+<section class="dir" aria-labelledby="b-h">
+  <header>
+    <span class="tag">Direction B</span>
+    <h2 id="b-h">Month strip in the group's Recurring tab</h2>
+    <p>The group's Recurring tab shows a scrollable strip of the month, with dots on due days, above the template list. Tapping a day filters to its bills. Good for households who plan the month, and it doubles as the template editor's preview ("Next 3: 1 Jan, 1 Feb, 1 Mar").</p>
+  </header>
+  <div class="stage">
+    <div class="app-bar"><span class="logo">JustSplit</span><span class="sp"></span><span class="small muted">Home · Recurring</span></div>
+    <div class="page">
+      <div class="card">
+        <div class="row between"><h3>December</h3><span class="row"><button class="btn btn-ghost btn-sm" aria-label="Previous month">‹</button><button class="btn btn-ghost btn-sm" aria-label="Next month">›</button></span></div>
+        <div role="list" aria-label="December days with bills" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:.35rem">
+          <div role="listitem" class="chip on" style="justify-content:center;flex-direction:column;padding:.35rem 0"><b>1</b><span aria-label="1 bill due">•</span></div>
+          <div role="listitem" class="chip" style="justify-content:center;flex-direction:column;padding:.35rem 0"><b>2</b><span>&nbsp;</span></div>
+          <div role="listitem" class="chip" style="justify-content:center;flex-direction:column;padding:.35rem 0"><b>3</b><span aria-label="1 bill due">•</span></div>
+          <div role="listitem" class="chip" style="justify-content:center;flex-direction:column;padding:.35rem 0"><b>4</b><span>&nbsp;</span></div>
+          <div role="listitem" class="chip" style="justify-content:center;flex-direction:column;padding:.35rem 0"><b>5</b><span aria-label="1 bill due">•</span></div>
+          <div role="listitem" class="chip hide-sm" style="justify-content:center;flex-direction:column;padding:.35rem 0"><b>6</b><span>&nbsp;</span></div>
+          <div role="listitem" class="chip hide-sm" style="justify-content:center;flex-direction:column;padding:.35rem 0"><b>7</b><span>&nbsp;</span></div>
+          <div role="listitem" class="chip hide-sm" style="justify-content:center;flex-direction:column;padding:.35rem 0"><b>15</b><span aria-label="1 bill due">•</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>1 December</h3>
+        <ul class="list"><li><span class="grow"><b>Rent</b> · 1,200.00 EUR<br><span class="small muted">Every month on the 1st · until 31 Aug 2027 · set up by Sam</span></span><button class="btn btn-primary btn-sm" type="button">Add for Dec</button><button class="btn btn-ghost btn-sm" type="button">Edit</button></li></ul>
+      </div>
+      <div class="row"><button class="btn btn-outline btn-sm" type="button">+ New recurring bill</button><button class="btn btn-ghost btn-sm" type="button">Add to calendar (.ics)</button></div>
+    </div>
+  </div>
+  <div class="proscons"><p><b>For:</b> it shows the shape of the month. Natural home for editing, pausing and calendar export.</p><p><b>Against:</b> it needs a visit to the group. On its own it does not surface due items on the dashboard (pair it with A's card).</p></div>
+</section>
+
+<!-- ───────────────────────── Direction C ───────────────────────── -->
+<section class="dir" aria-labelledby="c-h">
+  <header>
+    <span class="tag">Direction C</span>
+    <h2 id="c-h">Ghost rows in the expense list</h2>
+    <p>Due bills appear <b>inside</b> the group's expense list, at their date, as dashed "ghost" rows with an Add button. They are clearly not expenses: no amount in balances, a "Due to add" label, and a dashed border. Adding one turns the ghost into a real row in place.</p>
+  </header>
+  <div class="stage">
+    <div class="app-bar"><span class="logo">JustSplit</span><span class="sp"></span><span class="small muted">Home · Expenses</span></div>
+    <div class="page">
+      <div class="card">
+        <h3>December</h3>
+        <ul class="list">
+          <li style="border:1px dashed color-mix(in oklch,var(--primary) 45%,var(--border));border-radius:var(--r-md);padding:.6rem;margin:.35rem 0">
+            <span class="badge">Due to add</span><span class="grow"><b>Internet</b> · 3 Dec<br><span class="small muted">Sam pays · 50/50 · not in balances yet</span></span><span class="amount muted">39.90 EUR</span><button class="btn btn-outline btn-sm" type="button" aria-label="Add Internet for December">Add</button></li>
+          <li><span class="avatar av-a">S</span><span class="grow"><b>Rent</b> · 1 Dec<br><span class="small muted">Sam paid · split equally · from recurring</span></span><span class="amount">1,200.00 EUR</span></li>
+          <li><span class="avatar av-c">A</span><span class="grow"><b>Groceries</b> · 1 Dec<br><span class="small muted">Alex paid · split equally</span></span><span class="amount">64.20 EUR</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="proscons"><p><b>For:</b> due bills sit where the money is recorded, in chronological context. The add happens in place.</p><p><b>Against:</b> mixing to-dos into a ledger risks confusion (CSV and totals must exclude them). The hardest to make unambiguous for screen readers.</p></div>
+</section>
+
+</main>
+<script>
+// Theme toggle only: sets .light / .dark on <html> (the app's own mechanism, BaseLayout.astro).
+// ?theme=dark|light in the URL is honoured too, for screenshots.
+(function () {
+  var root = document.documentElement;
+  function set(t) {
+    root.classList.remove('light', 'dark');
+    if (t === 'light' || t === 'dark') root.classList.add(t);
+    document.querySelectorAll('[data-theme]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.theme === t)); });
+  }
+  document.querySelectorAll('[data-theme]').forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.theme); }); });
+  var q = new URLSearchParams(location.search).get('theme'); if (q) set(q);
+  // Sketch-only interactivity: toggles and segmented controls flip their pressed state.
+  document.querySelectorAll('.switch').forEach(function (s) { s.addEventListener('click', function () { var on = s.classList.toggle('on'); s.setAttribute('aria-checked', String(on)); }); });
+  document.querySelectorAll('.seg:not([aria-label="Theme"])').forEach(function (g) { g.querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { g.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); }); }); });
+  document.querySelectorAll('.chip[aria-pressed]').forEach(function (c) { c.addEventListener('click', function () { c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true')); }); });
+})();
+</script>
+</body>
+</html>

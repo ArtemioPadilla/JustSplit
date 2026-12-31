@@ -21,7 +21,7 @@ JustSplit follows [Semantic Versioning](https://semver.org/) (SemVer) for its ve
 ## Release Process
 
 1. **Feature Freeze**: A feature freeze period will be established before a release, during which no new features will be added. Only critical bug fixes will be allowed.
-   
+
 2. **Testing**: Comprehensive testing will be conducted, including unit tests, integration tests, and user acceptance testing (UAT).
 
 3. **Release Candidate**: A release candidate (RC) will be created for final testing. This version should be feature-complete and stable.
@@ -43,18 +43,22 @@ When preparing release notes, use the following template:
 ### Release X.Y.Z - Date
 
 #### New Features
+
 - Feature 1 description
 - Feature 2 description
 
 #### Bug Fixes
+
 - Bug 1 description
 - Bug 2 description
 
 #### Known Issues
+
 - Issue 1 description
 - Issue 2 description
 
 #### Upgrade Instructions
+
 - Instructions for upgrading from previous versions.
 
 ## Conclusion

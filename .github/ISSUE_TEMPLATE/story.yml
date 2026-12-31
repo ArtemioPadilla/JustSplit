@@ -1,12 +1,12 @@
 name: User story (guía de implementación)
 description: Una historia de usuario rota en criterios + tareas pequeñas que el loop prometeo → forja → centinela puede ejecutar
-labels: ["enhancement"]
+labels: ['enhancement']
 body:
   - type: input
     id: story
     attributes:
       label: Historia de usuario
-      description: "Como <rol>, quiero <objetivo> para <beneficio>."
+      description: 'Como <rol>, quiero <objetivo> para <beneficio>.'
       placeholder: Como usuario, quiero … para …
     validations:
       required: true
@@ -31,7 +31,7 @@ body:
     id: files
     attributes:
       label: Archivos a crear / modificar
-      placeholder: "src/…, server/…, etc."
+      placeholder: 'src/…, server/…, etc.'
     validations:
       required: false
   - type: textarea
@@ -60,8 +60,8 @@ body:
     attributes:
       label: TDD tier
       options:
-        - "tdd-tier:strict (default para feat/fix con comportamiento)"
-        - "tdd-tier:smoke (variantes de una línea, CSS)"
-        - "tdd-tier:exempt (docs, copy, dep bumps)"
+        - 'tdd-tier:strict (default para feat/fix con comportamiento)'
+        - 'tdd-tier:smoke (variantes de una línea, CSS)'
+        - 'tdd-tier:exempt (docs, copy, dep bumps)'
     validations:
       required: false

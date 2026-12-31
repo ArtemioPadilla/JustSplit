@@ -16,12 +16,14 @@
   - User stories and requirements documented
 
 ## Styling Progress
+
 - ✅ Fixed styling issues on the new expense and event pages by using CSS modules
 - ✅ Applied proper component-based styling approach
 
 ## Next Steps
 
 ### Short-term Goals (Next 1-2 Weeks)
+
 1. **Connect Frontend Forms to Logic**:
    - ✅ Add state management for expenses and events (AppContext implemented)
    - ✅ Connect New Expense form submission to the state/expense calculator
@@ -38,6 +40,7 @@
    - Display who owes whom
 
 ### Mid-term Goals (Next Month)
+
 1. **User Management**:
    - Implement profile page
    - Add user settings
@@ -53,6 +56,7 @@
    - Set up end-to-end testing
 
 ### Long-term Goals
+
 1. **Advanced Features**:
    - Multi-currency support
    - Custom splitting ratios
@@ -67,11 +71,13 @@
    - Implement lazy loading for historical data
 
 ## Known Issues
+
 - No data persistence implemented yet (uses localStorage for now)
 - Navigation between pages needs improvement
 - Settlement calculation and UI are not implemented
 
 ## Contributors Needed For
+
 - UI/UX improvements
 - Test coverage expansion
 - API implementation

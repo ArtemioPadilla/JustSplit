@@ -1,11 +1,12 @@
-![Just](./public/images/logo.png)
+![JustSplit](./design/brand/logo.png)
+
 > **Fair expense splitting, made simple.** Track, divide, and settle shared expenses effortlessly — for trips, events, or daily life.
 
 ## About JustSplit
 
-JustSplit is an open-source, lightweight platform designed to make managing shared expenses easy, transparent, and fair. Whether you're planning a vacation with friends, organizing a group dinner, or sharing household bills, JustSplit ensures that everyone pays their fair share — without the headaches.
+JustSplit is a lightweight platform designed to make managing shared expenses easy, transparent, and fair. Whether you're planning a vacation with friends, organizing a group dinner, or sharing household bills, JustSplit ensures that everyone pays their fair share — without the headaches.
 
-Designed for quick deployments on static hosting platforms like GitHub Pages, JustSplit runs fully on the client side for maximum flexibility and privacy.
+Designed for quick deployments on static hosting platforms (production runs on Cloudflare Pages at split.cybere.co; GitHub Pages works as a fallback), JustSplit runs fully on the client side for maximum flexibility and privacy.
 
 ## Key Features
 
@@ -16,23 +17,22 @@ Designed for quick deployments on static hosting platforms like GitHub Pages, Ju
 - **Real-Time Collaboration**: Instantly see new expenses and payments from group members.
 - **Smart Settlements**: Automatically calculate who owes whom, minimizing the number of transactions needed.
 - **Partial Payments Support**: Track partial reimbursements over time.
-- **Data Privacy First**: End-to-end encryption ensures your financial data stays private.
+- **Data Privacy First**: every row is protected by database row-level security, so you only see what your account may see.
 - **Cross-Platform and Offline-Friendly**: Use JustSplit on any device, even with limited internet connectivity.
-- **Open-Source Freedom**: Self-host it anywhere, or deploy free on GitHub Pages in minutes.
 
 ## Example Use Case
 
-> 🎒 **Trip to Paris**:  
-> - Alice pays $500 for the hotel.  
-> - Bob covers $200 for dinners.  
-> - Charlie books a $100 tour.  
-> 
+> 🎒 **Trip to Paris**:
+>
+> - Alice pays $500 for the hotel.
+> - Bob covers $200 for dinners.
+> - Charlie books a $100 tour.
+>
 > JustSplit calculates the balance automatically: Bob and Charlie owe Alice, with minimal payments needed.
 
 ## Get Involved
 
-JustSplit is community-driven! Contributions, ideas, and feedback are welcome.  
-[Learn how to contribute](#) or open an issue to start a discussion.
+JustSplit is closed source (see `LICENSE`: all rights reserved). Ideas and feedback are welcome: open an issue to start a discussion.
 
 ## Detailes on Features and Roadmap
 
@@ -42,9 +42,10 @@ To get a deepdive on features and our roadmap check the [JustSplit Consolidated 
 
 JustSplit is built with **Issue-Driven Development** on the [Inceptor](https://github.com/ArtemioPadilla/inceptor)
 scaffold: every change is a GitHub issue → Claude triages → a PR through the
-prometeo → forja → centinela loop → merge → deploy. The repo is currently
-migrating from Next.js + Firebase to Astro + the CyberEco data layer (Supabase);
-see [`CLAUDE.md`](./CLAUDE.md) for the two trees and the rules, [`SETUP.md`](./SETUP.md)
+prometeo → forja → centinela loop → merge → deploy. The app is Astro +
+React islands over the CyberEco data layer (Supabase), served at
+`https://split.cybere.co` from the B20 cutover on (the old Next.js + Firebase
+tree is the `next-final` tag); see [`CLAUDE.md`](./CLAUDE.md) for the stack and the rules, [`SETUP.md`](./SETUP.md)
 for a working checkout, and [`docs/INDEX.md`](./docs/INDEX.md) for everything else.
 
 ```bash

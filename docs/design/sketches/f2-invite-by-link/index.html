@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>F2 · Invite to a group by link · JustSplit design sketch</title>
+<style>
+/* Tokens copied verbatim from src/styles/global.css (:root, light-dark() pairs). Keep in sync by
+   re-copying that block; nothing below introduces a new colour. */
+  :root {
+    --background: light-dark(oklch(1 0 0), oklch(0.182 0 0));
+    --foreground: light-dark(oklch(0.321 0 0), oklch(0.907 0 0));
+    --card: light-dark(oklch(0.975 0.005 258), oklch(0.235 0 0));
+    --card-foreground: light-dark(oklch(0.321 0 0), oklch(0.907 0 0));
+    --popover: light-dark(oklch(0.975 0.005 258), oklch(0.235 0 0));
+    --popover-foreground: light-dark(oklch(0.321 0 0), oklch(0.907 0 0));
+    --primary: light-dark(oklch(0.40 0.11 254), oklch(0.78 0.13 254));
+    --primary-foreground: light-dark(oklch(0.99 0 0), oklch(0.18 0.03 254));
+    --secondary: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
+    --secondary-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
+    --muted: light-dark(oklch(0.97 0 0), oklch(0.269 0 0));
+    --muted-foreground: light-dark(oklch(0.52 0 0), oklch(0.741 0 0));
+    --accent: light-dark(oklch(0.96 0.02 254), oklch(0.28 0.04 254));
+    --accent-foreground: light-dark(oklch(0.3 0.06 254), oklch(0.92 0.05 254));
+    --destructive: light-dark(oklch(0.577 0.245 27.325), oklch(0.704 0.191 22.216));
+    --destructive-foreground: light-dark(oklch(0.985 0 0), oklch(0.145 0.02 25));
+    --border: light-dark(oklch(0.907 0 0), oklch(1 0 0 / 12%));
+    --input: light-dark(oklch(0.907 0 0), oklch(1 0 0 / 15%));
+    --ring: light-dark(oklch(0.55 0.12 254), oklch(0.78 0.13 254));
+    /* Full-saturation brand hues — see the mapping comment above. */
+    --chart-1: light-dark(oklch(0.45 0.12 254), oklch(0.75 0.13 254));
+    --chart-2: light-dark(oklch(0.60 0.15 144), oklch(0.78 0.16 144));
+    --chart-3: light-dark(oklch(0.65 0.14 230), oklch(0.78 0.13 230));
+    --chart-4: light-dark(oklch(0.75 0.17 64), oklch(0.82 0.17 64));
+    --chart-5: light-dark(oklch(0.60 0.22 29), oklch(0.75 0.18 29));
+    --radius: 0.625rem;
+  }
+
+:root, .light { color-scheme: light; }
+.dark { color-scheme: dark; }
+@media (prefers-color-scheme: dark) { html:not(.light):not(.dark) { color-scheme: dark; } }
+:root {
+  --font-sans: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+  --r-sm: calc(var(--radius) - 4px); --r-md: calc(var(--radius) - 2px); --r-lg: var(--radius); --r-xl: calc(var(--radius) + 4px);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--background); color: var(--foreground); }
+body { margin: 0; font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; margin: 0; }
+p { margin: 0; }
+a { color: var(--primary); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* Page chrome of the sketch itself */
+.sk-top { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between;
+  padding: .75rem 1rem; background: color-mix(in oklch, var(--background) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+.sk-top h1 { font-size: 1.05rem; }
+.sk-top .meta { color: var(--muted-foreground); font-size: .8rem; }
+.sk-wrap { max-width: 1240px; margin: 0 auto; padding: 1rem; display: grid; gap: 2.5rem; }
+.sk-intro { color: var(--muted-foreground); max-width: 70ch; }
+.dir { display: grid; gap: 1rem; }
+.dir > header { display: grid; gap: .25rem; }
+.dir > header h2 { font-size: 1.4rem; }
+.dir > header .tag { font-family: var(--font-mono); font-size: .75rem; color: var(--primary); letter-spacing: .04em; text-transform: uppercase; }
+.dir > header p { color: var(--muted-foreground); max-width: 75ch; }
+.proscons { display: grid; gap: .5rem; grid-template-columns: 1fr; font-size: .85rem; color: var(--muted-foreground); }
+@media (min-width: 720px) { .proscons { grid-template-columns: 1fr 1fr; } }
+.proscons b { color: var(--foreground); }
+
+/* App-like primitives (shadcn-ish, token-only) */
+.stage { position: relative; border: 1px solid var(--border); border-radius: var(--r-xl); overflow: hidden; background: var(--background); }
+.app-bar { display: flex; align-items: center; gap: .5rem; padding: .65rem 1rem; border-bottom: 1px solid var(--border); font-weight: 600; }
+.app-bar .logo { font-family: var(--font-display); color: var(--primary); }
+.app-bar .sp { flex: 1; }
+.page { padding: 1rem; display: grid; gap: 1rem; }
+.card { background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 1rem; display: grid; gap: .75rem; }
+.card h3 { font-size: 1.05rem; }
+.muted { color: var(--muted-foreground); }
+.small { font-size: .82rem; }
+.mono { font-family: var(--font-mono); }
+.row { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.row.between { justify-content: space-between; }
+.grow { flex: 1 1 auto; min-width: 0; }
+.stack { display: grid; gap: .5rem; }
+.divider { height: 1px; background: var(--border); border: 0; margin: 0; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; padding: .5rem 1rem; border-radius: var(--r-md);
+  border: 1px solid transparent; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.btn-primary { background: var(--primary); color: var(--primary-foreground); }
+.btn-outline { background: var(--background); border-color: var(--border); color: var(--foreground); }
+.btn-ghost { background: transparent; color: var(--foreground); }
+.btn-sm { min-height: 36px; padding: .25rem .75rem; font-size: .85rem; }
+.btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.chip { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .6rem; border-radius: 999px; border: 1px solid var(--border); font-size: .8rem; background: var(--background); }
+.chip[aria-pressed="true"], .chip.on { background: var(--accent); color: var(--accent-foreground); border-color: color-mix(in oklch, var(--primary) 40%, var(--border)); }
+.badge { display: inline-flex; padding: .1rem .5rem; border-radius: 999px; font-size: .72rem; font-weight: 600; background: var(--secondary); color: var(--secondary-foreground); }
+.avatar { width: 32px; height: 32px; border-radius: 999px; display: inline-grid; place-items: center; font-size: .78rem; font-weight: 700; color: var(--primary-foreground); flex: none; }
+.av-a { background: var(--chart-1); } .av-b { background: var(--chart-2); color: var(--background); } .av-c { background: var(--chart-3); color: var(--background); } .av-d { background: var(--chart-4); color: var(--background); }
+.amount { font-variant-numeric: tabular-nums; font-weight: 700; }
+.pos { color: var(--chart-2); } .neg { color: var(--foreground); }
+.list { list-style: none; margin: 0; padding: 0; display: grid; }
+.list > li { display: flex; align-items: center; gap: .75rem; padding: .7rem 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.list > li:last-child { border-bottom: 0; }
+.switch { background: none; border: 0; padding: .25rem 0; min-height: 44px; text-align: left; display: inline-flex; align-items: center; gap: .6rem; cursor: pointer; }
+.switch .track { width: 38px; height: 22px; border-radius: 999px; background: var(--input); position: relative; flex: none; }
+.switch .track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 999px; background: var(--background); box-shadow: 0 1px 2px oklch(0 0 0 / 25%); }
+.switch.on .track { background: var(--primary); } .switch.on .track::after { left: 19px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--r-md); padding: 2px; background: var(--muted); }
+.seg button { border: 0; background: transparent; padding: .35rem .8rem; border-radius: var(--r-sm); min-height: 36px; cursor: pointer; font-size: .85rem; }
+.seg button[aria-pressed="true"] { background: var(--background); box-shadow: 0 1px 2px oklch(0 0 0 / 12%); font-weight: 600; }
+.input { width: 100%; min-height: 44px; padding: .5rem .75rem; border: 1px solid var(--input); border-radius: var(--r-md); background: var(--background); color: var(--foreground); font: inherit; }
+.preview { white-space: pre-wrap; font-family: var(--font-sans); font-size: .9rem; background: var(--muted); border: 1px solid var(--border); border-radius: var(--r-md); padding: .85rem; margin: 0; overflow-wrap: anywhere; }
+.callout { border: 1px solid color-mix(in oklch, var(--primary) 30%, var(--border)); background: var(--accent); color: var(--accent-foreground); border-radius: var(--r-md); padding: .75rem; font-size: .88rem; }
+@media (max-width: 640px) { .indent { padding-left: 0 !important; } }
+.note { font-size: .8rem; color: var(--muted-foreground); }
+
+/* Overlay pattern: centred dialog at desktop width, bottom sheet at phone width */
+.overlay { display: grid; grid-template-rows: auto 1fr; min-height: 520px; }
+.overlay > .app-bar { grid-area: 1 / 1 / 2 / 2; }
+.overlay > .page { grid-area: 2 / 1 / 3 / 2; }
+.overlay > .scrim { grid-area: 1 / 1 / 3 / 2; background: oklch(0 0 0 / 45%); }
+.overlay > .dialog { grid-area: 1 / 1 / 3 / 2; align-self: center; justify-self: center; position: relative; margin: 2.5rem 1rem; width: min(30rem, calc(100% - 2rem));
+  background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: var(--r-xl); padding: 1.1rem; display: grid; gap: .85rem; box-shadow: 0 20px 60px oklch(0 0 0 / 30%); }
+.overlay .dialog h3 { font-size: 1.15rem; }
+@media (max-width: 640px) {
+  .overlay > .dialog { align-self: end; margin: 3.5rem 0 0; width: 100%; border-radius: var(--r-xl) var(--r-xl) 0 0; }
+}
+.actions { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 640px) { .actions .btn { flex: 1 1 auto; } }
+.split2 { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .split2 { grid-template-columns: 1fr 1fr; } }
+.split3 { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 1000px) { .split3 { grid-template-columns: 1.3fr 1fr; } }
+.hide-sm { } @media (max-width: 640px) { .hide-sm { display: none !important; } }
+.only-sm { display: none; } @media (max-width: 640px) { .only-sm { display: initial; } }
+</style>
+</head>
+<body>
+<div class="sk-top">
+  <div><h1>F2 · Invite to a group by link</h1><div class="meta">Spec: docs/superpowers/specs/2026-11-29-f2-invite-by-link-design.md · sketch, not production code</div></div>
+  <div class="seg" role="group" aria-label="Theme">
+  <button type="button" data-theme="light">Light</button>
+  <button type="button" data-theme="dark">Dark</button>
+  <button type="button" data-theme="system" aria-pressed="true">System</button>
+</div>
+</div>
+<main class="sk-wrap">
+<p class="sk-intro">Three directions for invite links. Each one shows the <b>admin</b> side (create and manage a link) and the <b>invitee</b> side (preview, then join). The invitee never sees member names or amounts before joining, and the token lives in the URL fragment. Example: Ana invites people to "Lisbon trip".</p>
+
+<!-- ───────────────────────── Direction A ───────────────────────── -->
+<section class="dir" aria-labelledby="a-h">
+  <header>
+    <span class="tag">Direction A · recommended</span>
+    <h2 id="a-h">Dialog + calm preview card</h2>
+    <p>The admin opens "Invite with a link" from Members. Three settings as segmented controls with safe defaults, then the link is shown once with Share / Copy / QR. The invitee gets a single centred card with an honest "what joining shares" sentence and two equal-weight buttons.</p>
+  </header>
+  <div class="split2">
+    <div class="stage overlay">
+      <div class="app-bar"><span class="logo">JustSplit</span><span class="sp"></span><span class="small muted">Lisbon trip · Members</span></div>
+      <div class="page" aria-hidden="true"><div class="card"><h3>Members (4)</h3><p class="muted small">Ana (admin) · Beto · Carla · Dani</p></div></div>
+      <div class="scrim"></div>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="a-d">
+        <div class="row between"><h3 id="a-d">Invite with a link</h3><button class="btn btn-ghost btn-sm" aria-label="Close">✕</button></div>
+        <div class="stack">
+          <span class="small muted">Expires in</span>
+          <div class="seg" role="group" aria-label="Expires in"><button type="button" aria-pressed="false">1 day</button><button type="button" aria-pressed="true">7 days</button><button type="button" aria-pressed="false">30 days</button></div>
+          <span class="small muted">Can be used</span>
+          <div class="seg" role="group" aria-label="Can be used"><button type="button" aria-pressed="false">Once</button><button type="button" aria-pressed="true">10 times</button><button type="button" aria-pressed="false">50 times</button></div>
+          <span class="small muted">When someone opens it</span>
+          <div class="seg" role="group" aria-label="Join mode"><button type="button" aria-pressed="true">Join directly</button><button type="button" aria-pressed="false">Ask me to approve</button></div>
+        </div>
+        <div class="row" style="align-items:flex-start">
+          <div class="hide-sm"><svg role="img" aria-label="QR code for the invite link (placeholder in this sketch)" viewBox="-2 -2 29 29" width="148" height="148" style="color:var(--foreground);background:var(--background);border-radius:8px" shape-rendering="crispEdges"><g fill="currentColor"><rect x="8" y="0" width="1" height="1"/><rect x="9" y="0" width="1" height="1"/><rect x="11" y="0" width="1" height="1"/><rect x="13" y="0" width="1" height="1"/><rect x="14" y="0" width="1" height="1"/><rect x="16" y="0" width="1" height="1"/><rect x="8" y="1" width="1" height="1"/><rect x="9" y="1" width="1" height="1"/><rect x="10" y="1" width="1" height="1"/><rect x="11" y="1" width="1" height="1"/><rect x="13" y="1" width="1" height="1"/><rect x="14" y="1" width="1" height="1"/><rect x="9" y="2" width="1" height="1"/><rect x="11" y="2" width="1" height="1"/><rect x="13" y="2" width="1" height="1"/><rect x="14" y="2" width="1" height="1"/><rect x="15" y="2" width="1" height="1"/><rect x="16" y="2" width="1" height="1"/><rect x="9" y="3" width="1" height="1"/><rect x="12" y="3" width="1" height="1"/><rect x="14" y="3" width="1" height="1"/><rect x="15" y="3" width="1" height="1"/><rect x="16" y="3" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="13" y="4" width="1" height="1"/><rect x="16" y="4" width="1" height="1"/><rect x="12" y="5" width="1" height="1"/><rect x="14" y="5" width="1" height="1"/><rect x="15" y="5" width="1" height="1"/><rect x="8" y="6" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="15" y="6" width="1" height="1"/><rect x="15" y="7" width="1" height="1"/><rect x="3" y="8" width="1" height="1"/><rect x="4" y="8" width="1" height="1"/><rect x="6" y="8" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/><rect x="9" y="8" width="1" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="12" y="8" width="1" height="1"/><rect x="13" y="8" width="1" height="1"/><rect x="14" y="8" width="1" height="1"/><rect x="16" y="8" width="1" height="1"/><rect x="17" y="8" width="1" height="1"/><rect x="22" y="8" width="1" height="1"/><rect x="23" y="8" width="1" height="1"/><rect x="24" y="8" width="1" height="1"/><rect x="2" y="9" width="1" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="4" y="9" width="1" height="1"/><rect x="5" y="9" width="1" height="1"/><rect x="8" y="9" width="1" height="1"/><rect x="9" y="9" width="1" height="1"/><rect x="10" y="9" width="1" height="1"/><rect x="11" y="9" width="1" height="1"/><rect x="18" y="9" width="1" height="1"/><rect x="23" y="9" width="1" height="1"/><rect x="24" y="9" width="1" height="1"/><rect x="0" y="10" width="1" height="1"/><rect x="2" y="10" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="4" y="10" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="10" width="1" height="1"/><rect x="7" y="10" width="1" height="1"/><rect x="8" y="10" width="1" height="1"/><rect x="9" y="10" width="1" height="1"/><rect x="10" y="10" width="1" height="1"/><rect x="11" y="10" width="1" height="1"/><rect x="12" y="10" width="1" height="1"/><rect x="15" y="10" width="1" height="1"/><rect x="16" y="10" width="1" height="1"/><rect x="17" y="10" width="1" height="1"/><rect x="18" y="10" width="1" height="1"/><rect x="19" y="10" width="1" height="1"/><rect x="24" y="10" width="1" height="1"/><rect x="0" y="11" width="1" height="1"/><rect x="1" y="11" width="1" height="1"/><rect x="2" y="11" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="8" y="11" width="1" height="1"/><rect x="10" y="11" width="1" height="1"/><rect x="15" y="11" width="1" height="1"/><rect x="16" y="11" width="1" height="1"/><rect x="17" y="11" width="1" height="1"/><rect x="21" y="11" width="1" height="1"/><rect x="22" y="11" width="1" height="1"/><rect x="4" y="12" width="1" height="1"/><rect x="6" y="12" width="1" height="1"/><rect x="7" y="12" width="1" height="1"/><rect x="8" y="12" width="1" height="1"/><rect x="9" y="12" width="1" height="1"/><rect x="10" y="12" width="1" height="1"/><rect x="13" y="12" width="1" height="1"/><rect x="17" y="12" width="1" height="1"/><rect x="18" y="12" width="1" height="1"/><rect x="19" y="12" width="1" height="1"/><rect x="20" y="12" width="1" height="1"/><rect x="21" y="12" width="1" height="1"/><rect x="3" y="13" width="1" height="1"/><rect x="9" y="13" width="1" height="1"/><rect x="11" y="13" width="1" height="1"/><rect x="14" y="13" width="1" height="1"/><rect x="15" y="13" width="1" height="1"/><rect x="18" y="13" width="1" height="1"/><rect x="19" y="13" width="1" height="1"/><rect x="20" y="13" width="1" height="1"/><rect x="23" y="13" width="1" height="1"/><rect x="2" y="14" width="1" height="1"/><rect x="4" y="14" width="1" height="1"/><rect x="5" y="14" width="1" height="1"/><rect x="10" y="14" width="1" height="1"/><rect x="13" y="14" width="1" height="1"/><rect x="14" y="14" width="1" height="1"/><rect x="15" y="14" width="1" height="1"/><rect x="16" y="14" width="1" height="1"/><rect x="18" y="14" width="1" height="1"/><rect x="19" y="14" width="1" height="1"/><rect x="20" y="14" width="1" height="1"/><rect x="22" y="14" width="1" height="1"/><rect x="1" y="15" width="1" height="1"/><rect x="6" y="15" width="1" height="1"/><rect x="7" y="15" width="1" height="1"/><rect x="8" y="15" width="1" height="1"/><rect x="9" y="15" width="1" height="1"/><rect x="11" y="15" width="1" height="1"/><rect x="15" y="15" width="1" height="1"/><rect x="19" y="15" width="1" height="1"/><rect x="21" y="15" width="1" height="1"/><rect x="22" y="15" width="1" height="1"/><rect x="3" y="16" width="1" height="1"/><rect x="15" y="16" width="1" height="1"/><rect x="19" y="16" width="1" height="1"/><rect x="20" y="16" width="1" height="1"/><rect x="21" y="16" width="1" height="1"/><rect x="22" y="16" width="1" height="1"/><rect x="23" y="16" width="1" height="1"/><rect x="24" y="16" width="1" height="1"/><rect x="11" y="17" width="1" height="1"/><rect x="14" y="17" width="1" height="1"/><rect x="17" y="17" width="1" height="1"/><rect x="19" y="17" width="1" height="1"/><rect x="23" y="17" width="1" height="1"/><rect x="24" y="17" width="1" height="1"/><rect x="9" y="18" width="1" height="1"/><rect x="10" y="18" width="1" height="1"/><rect x="11" y="18" width="1" height="1"/><rect x="13" y="18" width="1" height="1"/><rect x="15" y="18" width="1" height="1"/><rect x="16" y="18" width="1" height="1"/><rect x="17" y="18" width="1" height="1"/><rect x="20" y="18" width="1" height="1"/><rect x="24" y="18" width="1" height="1"/><rect x="8" y="19" width="1" height="1"/><rect x="9" y="19" width="1" height="1"/><rect x="11" y="19" width="1" height="1"/><rect x="12" y="19" width="1" height="1"/><rect x="13" y="19" width="1" height="1"/><rect x="16" y="19" width="1" height="1"/><rect x="17" y="19" width="1" height="1"/><rect x="21" y="19" width="1" height="1"/><rect x="22" y="19" width="1" height="1"/><rect x="24" y="19" width="1" height="1"/><rect x="8" y="20" width="1" height="1"/><rect x="12" y="20" width="1" height="1"/><rect x="14" y="20" width="1" height="1"/><rect x="17" y="20" width="1" height="1"/><rect x="20" y="20" width="1" height="1"/><rect x="21" y="20" width="1" height="1"/><rect x="23" y="20" width="1" height="1"/><rect x="24" y="20" width="1" height="1"/><rect x="8" y="21" width="1" height="1"/><rect x="9" y="21" width="1" height="1"/><rect x="10" y="21" width="1" height="1"/><rect x="11" y="21" width="1" height="1"/><rect x="12" y="21" width="1" height="1"/><rect x="14" y="21" width="1" height="1"/><rect x="16" y="21" width="1" height="1"/><rect x="17" y="21" width="1" height="1"/><rect x="18" y="21" width="1" height="1"/><rect x="19" y="21" width="1" height="1"/><rect x="20" y="21" width="1" height="1"/><rect x="23" y="21" width="1" height="1"/><rect x="9" y="22" width="1" height="1"/><rect x="11" y="22" width="1" height="1"/><rect x="14" y="22" width="1" height="1"/><rect x="18" y="22" width="1" height="1"/><rect x="22" y="22" width="1" height="1"/><rect x="23" y="22" width="1" height="1"/><rect x="24" y="22" width="1" height="1"/><rect x="8" y="23" width="1" height="1"/><rect x="9" y="23" width="1" height="1"/><rect x="11" y="23" width="1" height="1"/><rect x="12" y="23" width="1" height="1"/><rect x="13" y="23" width="1" height="1"/><rect x="17" y="23" width="1" height="1"/><rect x="18" y="23" width="1" height="1"/><rect x="19" y="23" width="1" height="1"/><rect x="21" y="23" width="1" height="1"/><rect x="22" y="23" width="1" height="1"/><rect x="23" y="23" width="1" height="1"/><rect x="10" y="24" width="1" height="1"/><rect x="12" y="24" width="1" height="1"/><rect x="13" y="24" width="1" height="1"/><rect x="14" y="24" width="1" height="1"/><rect x="15" y="24" width="1" height="1"/><rect x="18" y="24" width="1" height="1"/><rect x="20" y="24" width="1" height="1"/><rect x="21" y="24" width="1" height="1"/><rect x="22" y="24" width="1" height="1"/><rect x="23" y="24" width="1" height="1"/><rect x="24" y="24" width="1" height="1"/></g><rect x="0" y="0" width="7" height="7" fill="currentColor"/><rect x="1" y="1" width="5" height="5" fill="var(--background)"/><rect x="2" y="2" width="3" height="3" fill="currentColor"/><rect x="18" y="0" width="7" height="7" fill="currentColor"/><rect x="19" y="1" width="5" height="5" fill="var(--background)"/><rect x="20" y="2" width="3" height="3" fill="currentColor"/><rect x="0" y="18" width="7" height="7" fill="currentColor"/><rect x="1" y="19" width="5" height="5" fill="var(--background)"/><rect x="2" y="20" width="3" height="3" fill="currentColor"/></svg></div>
+          <div class="stack grow">
+            <input class="input mono small" readonly value="split.cybere.co/join/#g7k2…" aria-label="Invite link">
+            <p class="note">Anyone with this link can join <b>Lisbon trip</b> until 6 Dec. You can turn it off any time. This link is shown only now.</p>
+          </div>
+        </div>
+        <div class="actions"><button class="btn btn-outline" type="button">Copy</button><button class="btn btn-outline only-sm" type="button">QR code</button><button class="btn btn-primary" type="button">Share…</button></div>
+      </div>
+    </div>
+    <div class="stage" style="display:grid;align-content:start">
+      <div class="app-bar"><span class="logo">JustSplit</span><span class="sp"></span><span class="small muted">Invitation</span></div>
+      <div class="page" style="justify-items:center;padding:2rem 1rem">
+        <div class="card" style="max-width:28rem;width:100%;text-align:center;justify-items:center">
+          <span class="avatar av-a" style="width:56px;height:56px;font-size:1.2rem">A</span>
+          <p class="small muted">Ana invited you to</p>
+          <h3 style="font-size:1.6rem">Lisbon trip</h3>
+          <p class="small muted">4 members · link expires 6 Dec</p>
+          <div class="callout" style="text-align:left">Members will see your name and photo. You'll see the expenses the group shares with you. Joining doesn't add anyone as a friend.</div>
+          <div class="actions" style="justify-content:center;width:100%"><button class="btn btn-outline" type="button">Not now</button><button class="btn btn-primary" type="button">Join Lisbon trip</button></div>
+          <p class="note">Signed in as Dani. <a href="#">Not you?</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="proscons"><p><b>For:</b> safe defaults are visible. The admin sees exactly what the link allows. The invitee card is calm and honest.</p><p><b>Against:</b> three choices before the link appears. Could become "create first, adjust later".</p></div>
+</section>
+
+<!-- ───────────────────────── Direction B ───────────────────────── -->
+<section class="dir" aria-labelledby="b-h">
+  <header>
+    <span class="tag">Direction B</span>
+    <h2 id="b-h">Members tab as the control room</h2>
+    <p>No dialog: the Members tab has an "Invite" panel (create with defaults in one tap, adjust inline), the list of <b>active links</b> with "3 of 10 used" and <b>Turn off</b>, and <b>join requests</b> to approve. The invitee sees a full-width page with the group's name as the hero.</p>
+  </header>
+  <div class="split3">
+    <div class="stage">
+      <div class="app-bar"><span class="logo">JustSplit</span><span class="sp"></span><span class="small muted">Lisbon trip</span></div>
+      <div class="page">
+        <div class="card">
+          <div class="row between"><h3>Invite people</h3><button class="btn btn-primary btn-sm" type="button">Create link</button></div>
+          <p class="small muted">Default: 7 days, 10 uses, join directly. <a href="#">Change</a></p>
+        </div>
+        <div class="card">
+          <h3>Active links</h3>
+          <ul class="list">
+            <li><span class="grow"><b>Created by Ana</b><br><span class="small muted">Expires 6 Dec · 3 of 10 used · join directly</span></span><button class="btn btn-outline btn-sm" type="button">Turn off</button></li>
+            <li><span class="grow"><b>Created by Ana</b><br><span class="small muted">Expires 1 Dec · 0 of 1 used · ask me first</span></span><button class="btn btn-outline btn-sm" type="button">Turn off</button></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Join requests (1)</h3>
+          <ul class="list"><li><span class="avatar av-d">E</span><span class="grow">Elena wants to join<br><span class="small muted">via a link from Ana · 10 min ago</span></span><span class="row"><button class="btn btn-outline btn-sm" type="button">Decline</button><button class="btn btn-primary btn-sm" type="button">Approve</button></span></li></ul>
+        </div>
+      </div>
+    </div>
+    <div class="stage">
+      <div style="background:var(--primary);color:var(--primary-foreground);padding:2rem 1rem;display:grid;gap:.4rem">
+        <span class="small" style="opacity:.85">You're invited to</span>
+        <h3 style="font-size:2rem">Lisbon trip</h3>
+        <span class="small" style="opacity:.85">from Ana · 4 members</span>
+      </div>
+      <div class="page">
+        <p>Create a free account to join. It takes a minute.</p>
+        <button class="btn btn-primary" type="button">Create account to join</button>
+        <button class="btn btn-outline" type="button">I have an account</button>
+        <p class="note">Open the confirmation e-mail on this device, or open the invite link again after confirming.</p>
+      </div>
+    </div>
+  </div>
+  <div class="proscons"><p><b>For:</b> link management, revocation and approvals are always visible. The best fit for "approve" mode in households.</p><p><b>Against:</b> it takes space on the Members tab for groups that never use links. The bold hero can read as marketing.</p></div>
+</section>
+
+<!-- ───────────────────────── Direction C ───────────────────────── -->
+<section class="dir" aria-labelledby="c-h">
+  <header>
+    <span class="tag">Direction C</span>
+    <h2 id="c-h">Invite "ticket"</h2>
+    <p>The invite is a ticket-shaped card with a big QR, made for showing a phone across the table on a trip. The invitee sees the same ticket shape, which builds recognition between both sides.</p>
+  </header>
+  <div class="split2">
+    <div class="stage">
+      <div class="app-bar"><span class="logo">JustSplit</span><span class="sp"></span><span class="small muted">Invite</span></div>
+      <div class="page" style="justify-items:center">
+        <div class="card" style="max-width:22rem;width:100%;justify-items:center;text-align:center;border-style:dashed">
+          <span class="badge">Lisbon trip</span>
+          <svg role="img" aria-label="QR code for the invite link (placeholder in this sketch)" viewBox="-2 -2 29 29" width="148" height="148" style="color:var(--foreground);background:var(--background);border-radius:8px" shape-rendering="crispEdges"><g fill="currentColor"><rect x="8" y="0" width="1" height="1"/><rect x="9" y="0" width="1" height="1"/><rect x="11" y="0" width="1" height="1"/><rect x="13" y="0" width="1" height="1"/><rect x="14" y="0" width="1" height="1"/><rect x="16" y="0" width="1" height="1"/><rect x="8" y="1" width="1" height="1"/><rect x="9" y="1" width="1" height="1"/><rect x="10" y="1" width="1" height="1"/><rect x="11" y="1" width="1" height="1"/><rect x="13" y="1" width="1" height="1"/><rect x="14" y="1" width="1" height="1"/><rect x="9" y="2" width="1" height="1"/><rect x="11" y="2" width="1" height="1"/><rect x="13" y="2" width="1" height="1"/><rect x="14" y="2" width="1" height="1"/><rect x="15" y="2" width="1" height="1"/><rect x="16" y="2" width="1" height="1"/><rect x="9" y="3" width="1" height="1"/><rect x="12" y="3" width="1" height="1"/><rect x="14" y="3" width="1" height="1"/><rect x="15" y="3" width="1" height="1"/><rect x="16" y="3" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="13" y="4" width="1" height="1"/><rect x="16" y="4" width="1" height="1"/><rect x="12" y="5" width="1" height="1"/><rect x="14" y="5" width="1" height="1"/><rect x="15" y="5" width="1" height="1"/><rect x="8" y="6" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="15" y="6" width="1" height="1"/><rect x="15" y="7" width="1" height="1"/><rect x="3" y="8" width="1" height="1"/><rect x="4" y="8" width="1" height="1"/><rect x="6" y="8" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/><rect x="9" y="8" width="1" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="12" y="8" width="1" height="1"/><rect x="13" y="8" width="1" height="1"/><rect x="14" y="8" width="1" height="1"/><rect x="16" y="8" width="1" height="1"/><rect x="17" y="8" width="1" height="1"/><rect x="22" y="8" width="1" height="1"/><rect x="23" y="8" width="1" height="1"/><rect x="24" y="8" width="1" height="1"/><rect x="2" y="9" width="1" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="4" y="9" width="1" height="1"/><rect x="5" y="9" width="1" height="1"/><rect x="8" y="9" width="1" height="1"/><rect x="9" y="9" width="1" height="1"/><rect x="10" y="9" width="1" height="1"/><rect x="11" y="9" width="1" height="1"/><rect x="18" y="9" width="1" height="1"/><rect x="23" y="9" width="1" height="1"/><rect x="24" y="9" width="1" height="1"/><rect x="0" y="10" width="1" height="1"/><rect x="2" y="10" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="4" y="10" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="10" width="1" height="1"/><rect x="7" y="10" width="1" height="1"/><rect x="8" y="10" width="1" height="1"/><rect x="9" y="10" width="1" height="1"/><rect x="10" y="10" width="1" height="1"/><rect x="11" y="10" width="1" height="1"/><rect x="12" y="10" width="1" height="1"/><rect x="15" y="10" width="1" height="1"/><rect x="16" y="10" width="1" height="1"/><rect x="17" y="10" width="1" height="1"/><rect x="18" y="10" width="1" height="1"/><rect x="19" y="10" width="1" height="1"/><rect x="24" y="10" width="1" height="1"/><rect x="0" y="11" width="1" height="1"/><rect x="1" y="11" width="1" height="1"/><rect x="2" y="11" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="5" y="11" width="1" height="1"/><rect x="8" y="11" width="1" height="1"/><rect x="10" y="11" width="1" height="1"/><rect x="15" y="11" width="1" height="1"/><rect x="16" y="11" width="1" height="1"/><rect x="17" y="11" width="1" height="1"/><rect x="21" y="11" width="1" height="1"/><rect x="22" y="11" width="1" height="1"/><rect x="4" y="12" width="1" height="1"/><rect x="6" y="12" width="1" height="1"/><rect x="7" y="12" width="1" height="1"/><rect x="8" y="12" width="1" height="1"/><rect x="9" y="12" width="1" height="1"/><rect x="10" y="12" width="1" height="1"/><rect x="13" y="12" width="1" height="1"/><rect x="17" y="12" width="1" height="1"/><rect x="18" y="12" width="1" height="1"/><rect x="19" y="12" width="1" height="1"/><rect x="20" y="12" width="1" height="1"/><rect x="21" y="12" width="1" height="1"/><rect x="3" y="13" width="1" height="1"/><rect x="9" y="13" width="1" height="1"/><rect x="11" y="13" width="1" height="1"/><rect x="14" y="13" width="1" height="1"/><rect x="15" y="13" width="1" height="1"/><rect x="18" y="13" width="1" height="1"/><rect x="19" y="13" width="1" height="1"/><rect x="20" y="13" width="1" height="1"/><rect x="23" y="13" width="1" height="1"/><rect x="2" y="14" width="1" height="1"/><rect x="4" y="14" width="1" height="1"/><rect x="5" y="14" width="1" height="1"/><rect x="10" y="14" width="1" height="1"/><rect x="13" y="14" width="1" height="1"/><rect x="14" y="14" width="1" height="1"/><rect x="15" y="14" width="1" height="1"/><rect x="16" y="14" width="1" height="1"/><rect x="18" y="14" width="1" height="1"/><rect x="19" y="14" width="1" height="1"/><rect x="20" y="14" width="1" height="1"/><rect x="22" y="14" width="1" height="1"/><rect x="1" y="15" width="1" height="1"/><rect x="6" y="15" width="1" height="1"/><rect x="7" y="15" width="1" height="1"/><rect x="8" y="15" width="1" height="1"/><rect x="9" y="15" width="1" height="1"/><rect x="11" y="15" width="1" height="1"/><rect x="15" y="15" width="1" height="1"/><rect x="19" y="15" width="1" height="1"/><rect x="21" y="15" width="1" height="1"/><rect x="22" y="15" width="1" height="1"/><rect x="3" y="16" width="1" height="1"/><rect x="15" y="16" width="1" height="1"/><rect x="19" y="16" width="1" height="1"/><rect x="20" y="16" width="1" height="1"/><rect x="21" y="16" width="1" height="1"/><rect x="22" y="16" width="1" height="1"/><rect x="23" y="16" width="1" height="1"/><rect x="24" y="16" width="1" height="1"/><rect x="11" y="17" width="1" height="1"/><rect x="14" y="17" width="1" height="1"/><rect x="17" y="17" width="1" height="1"/><rect x="19" y="17" width="1" height="1"/><rect x="23" y="17" width="1" height="1"/><rect x="24" y="17" width="1" height="1"/><rect x="9" y="18" width="1" height="1"/><rect x="10" y="18" width="1" height="1"/><rect x="11" y="18" width="1" height="1"/><rect x="13" y="18" width="1" height="1"/><rect x="15" y="18" width="1" height="1"/><rect x="16" y="18" width="1" height="1"/><rect x="17" y="18" width="1" height="1"/><rect x="20" y="18" width="1" height="1"/><rect x="24" y="18" width="1" height="1"/><rect x="8" y="19" width="1" height="1"/><rect x="9" y="19" width="1" height="1"/><rect x="11" y="19" width="1" height="1"/><rect x="12" y="19" width="1" height="1"/><rect x="13" y="19" width="1" height="1"/><rect x="16" y="19" width="1" height="1"/><rect x="17" y="19" width="1" height="1"/><rect x="21" y="19" width="1" height="1"/><rect x="22" y="19" width="1" height="1"/><rect x="24" y="19" width="1" height="1"/><rect x="8" y="20" width="1" height="1"/><rect x="12" y="20" width="1" height="1"/><rect x="14" y="20" width="1" height="1"/><rect x="17" y="20" width="1" height="1"/><rect x="20" y="20" width="1" height="1"/><rect x="21" y="20" width="1" height="1"/><rect x="23" y="20" width="1" height="1"/><rect x="24" y="20" width="1" height="1"/><rect x="8" y="21" width="1" height="1"/><rect x="9" y="21" width="1" height="1"/><rect x="10" y="21" width="1" height="1"/><rect x="11" y="21" width="1" height="1"/><rect x="12" y="21" width="1" height="1"/><rect x="14" y="21" width="1" height="1"/><rect x="16" y="21" width="1" height="1"/><rect x="17" y="21" width="1" height="1"/><rect x="18" y="21" width="1" height="1"/><rect x="19" y="21" width="1" height="1"/><rect x="20" y="21" width="1" height="1"/><rect x="23" y="21" width="1" height="1"/><rect x="9" y="22" width="1" height="1"/><rect x="11" y="22" width="1" height="1"/><rect x="14" y="22" width="1" height="1"/><rect x="18" y="22" width="1" height="1"/><rect x="22" y="22" width="1" height="1"/><rect x="23" y="22" width="1" height="1"/><rect x="24" y="22" width="1" height="1"/><rect x="8" y="23" width="1" height="1"/><rect x="9" y="23" width="1" height="1"/><rect x="11" y="23" width="1" height="1"/><rect x="12" y="23" width="1" height="1"/><rect x="13" y="23" width="1" height="1"/><rect x="17" y="23" width="1" height="1"/><rect x="18" y="23" width="1" height="1"/><rect x="19" y="23" width="1" height="1"/><rect x="21" y="23" width="1" height="1"/><rect x="22" y="23" width="1" height="1"/><rect x="23" y="23" width="1" height="1"/><rect x="10" y="24" width="1" height="1"/><rect x="12" y="24" width="1" height="1"/><rect x="13" y="24" width="1" height="1"/><rect x="14" y="24" width="1" height="1"/><rect x="15" y="24" width="1" height="1"/><rect x="18" y="24" width="1" height="1"/><rect x="20" y="24" width="1" height="1"/><rect x="21" y="24" width="1" height="1"/><rect x="22" y="24" width="1" height="1"/><rect x="23" y="24" width="1" height="1"/><rect x="24" y="24" width="1" height="1"/></g><rect x="0" y="0" width="7" height="7" fill="currentColor"/><rect x="1" y="1" width="5" height="5" fill="var(--background)"/><rect x="2" y="2" width="3" height="3" fill="currentColor"/><rect x="18" y="0" width="7" height="7" fill="currentColor"/><rect x="19" y="1" width="5" height="5" fill="var(--background)"/><rect x="20" y="2" width="3" height="3" fill="currentColor"/><rect x="0" y="18" width="7" height="7" fill="currentColor"/><rect x="1" y="19" width="5" height="5" fill="var(--background)"/><rect x="2" y="20" width="3" height="3" fill="currentColor"/></svg>
+          <p class="small muted">Scan to join · 7 days · 10 uses</p>
+          <hr class="divider" style="width:100%">
+          <div class="actions" style="justify-content:center"><button class="btn btn-outline btn-sm" type="button">Copy link</button><button class="btn btn-primary btn-sm" type="button">Share…</button></div>
+          <button class="btn btn-ghost btn-sm" type="button">Settings</button>
+        </div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="app-bar"><span class="logo">JustSplit</span><span class="sp"></span><span class="small muted">Invitation</span></div>
+      <div class="page" style="justify-items:center">
+        <div class="card" style="max-width:22rem;width:100%;text-align:center;justify-items:center;border-style:dashed">
+          <span class="badge">Invitation</span>
+          <h3 style="font-size:1.5rem">Lisbon trip</h3>
+          <p class="small muted">from Ana · 4 members · until 6 Dec</p>
+          <hr class="divider" style="width:100%">
+          <p class="small">Members will see your name and photo.</p>
+          <div class="actions" style="justify-content:center"><button class="btn btn-outline" type="button">Not now</button><button class="btn btn-primary" type="button">Join</button></div>
+        </div>
+        <div class="card" style="max-width:22rem;width:100%">
+          <p class="small"><b>This link has been turned off.</b> Ask Ana for a new one.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="proscons"><p><b>For:</b> works great in person, and it is memorable. The error state (link turned off) reuses the same shape.</p><p><b>Against:</b> settings are hidden behind a button. A QR-first design favours phones and is less useful at 1280px.</p></div>
+</section>
+
+</main>
+<script>
+// Theme toggle only: sets .light / .dark on <html> (the app's own mechanism, BaseLayout.astro).
+// ?theme=dark|light in the URL is honoured too, for screenshots.
+(function () {
+  var root = document.documentElement;
+  function set(t) {
+    root.classList.remove('light', 'dark');
+    if (t === 'light' || t === 'dark') root.classList.add(t);
+    document.querySelectorAll('[data-theme]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.theme === t)); });
+  }
+  document.querySelectorAll('[data-theme]').forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.theme); }); });
+  var q = new URLSearchParams(location.search).get('theme'); if (q) set(q);
+  // Sketch-only interactivity: toggles and segmented controls flip their pressed state.
+  document.querySelectorAll('.switch').forEach(function (s) { s.addEventListener('click', function () { var on = s.classList.toggle('on'); s.setAttribute('aria-checked', String(on)); }); });
+  document.querySelectorAll('.seg:not([aria-label="Theme"])').forEach(function (g) { g.querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { g.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); }); }); });
+  document.querySelectorAll('.chip[aria-pressed]').forEach(function (c) { c.addEventListener('click', function () { c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true')); }); });
+})();
+</script>
+</body>
+</html>

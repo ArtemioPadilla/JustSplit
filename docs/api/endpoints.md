@@ -19,7 +19,7 @@ https://api.justsplit.example.com/v1
   ```json
   {
     "description": "Dinner at restaurant",
-    "amount": 100.00,
+    "amount": 100.0,
     "currency": "USD",
     "participants": ["Alice", "Bob", "Charlie"],
     "date": "2023-10-01"
@@ -32,7 +32,7 @@ https://api.justsplit.example.com/v1
   {
     "id": "expense_id",
     "description": "Dinner at restaurant",
-    "amount": 100.00,
+    "amount": 100.0,
     "currency": "USD",
     "participants": ["Alice", "Bob", "Charlie"],
     "date": "2023-10-01"
@@ -70,7 +70,7 @@ https://api.justsplit.example.com/v1
   ```json
   {
     "description": "Updated Dinner at restaurant",
-    "amount": 120.00,
+    "amount": 120.0,
     "currency": "USD"
   }
   ```
@@ -81,7 +81,7 @@ https://api.justsplit.example.com/v1
   {
     "id": "expense_id",
     "description": "Updated Dinner at restaurant",
-    "amount": 120.00,
+    "amount": 120.0,
     "currency": "USD"
   }
   ```
@@ -103,7 +103,7 @@ https://api.justsplit.example.com/v1
   ```json
   {
     "participants": ["Alice", "Bob"],
-    "amount": 50.00
+    "amount": 50.0
   }
   ```
 - **Response**:
@@ -116,7 +116,7 @@ https://api.justsplit.example.com/v1
       {
         "from": "Bob",
         "to": "Alice",
-        "amount": 50.00
+        "amount": 50.0
       }
     ]
   }

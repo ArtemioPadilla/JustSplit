@@ -3,6 +3,7 @@
 ## User Stories
 
 ### As a user, I want to:
+
 1. **Create a new expense** so that I can track shared costs with my friends or family.
 2. **View all expenses** in a clear and organized manner to understand how much I owe or am owed.
 3. **Split expenses equally** among group members to ensure fairness in shared costs.
@@ -17,6 +18,7 @@
 12. **Ensure my financial data is secure** through end-to-end encryption, giving me peace of mind about my privacy.
 
 ### As an admin, I want to:
+
 1. **Manage user accounts** to ensure that only authorized users can access and modify expense data.
 2. **Monitor application performance** to identify and resolve any issues that may affect user experience.
 3. **Gather user feedback** to continuously improve the application based on user needs and suggestions.

@@ -5,16 +5,19 @@ This document outlines the technical architecture and design decisions for the J
 ## Technology Stack
 
 ### Frontend
+
 - **Framework**: Next.js with App Router
 - **Language**: TypeScript
 - **Styling**: CSS Modules for component-scoped styling
 - **State Management**: React Context API for global state management
 
 ### Data Management
+
 - **Storage**: Local Storage for persisting user data
 - **Data Structure**: JSON-based models for users, expenses, events, and settlements
 
 ### APIs
+
 - **External Services**: Currency conversion API integration for multi-currency support
 
 ## Architecture Overview
@@ -22,6 +25,7 @@ This document outlines the technical architecture and design decisions for the J
 JustSplit follows a component-based architecture with a focus on modularity and reusability. The application is structured as follows:
 
 ### Directory Structure
+
 ```
 src/
 ├── app/                   # Next.js app router pages
@@ -38,6 +42,7 @@ src/
 ## Component Architecture
 
 ### Dashboard Components
+
 The dashboard is built using a modular approach with smaller, specialized components that can be composed together:
 
 1. **WelcomeScreen**: Displayed for new users with no data
@@ -51,6 +56,7 @@ The dashboard is built using a modular approach with smaller, specialized compon
 9. **UpcomingEvents**: Displays upcoming planned events
 
 This modular approach provides several benefits:
+
 - **Maintainability**: Smaller components are easier to understand and modify
 - **Performance**: Components can be optimized independently
 - **Reusability**: Components can be reused in different parts of the application
@@ -59,6 +65,7 @@ This modular approach provides several benefits:
 ## State Management
 
 The application uses React Context API for global state management. The main state components include:
+
 - **Users**: Information about users/friends
 - **Expenses**: Detailed expense records
 - **Events**: Group events with associated expenses

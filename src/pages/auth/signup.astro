@@ -1,0 +1,54 @@
+---
+import { withBase } from '@/lib/href';
+import { SITE } from '@/lib/site-meta';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SignUpIsland from '../../components/islands/SignUpIsland';
+---
+
+<BaseLayout
+  title={`Join ${SITE.name} with an invitation`}
+  description={`${SITE.name} is invite-only for now. Join with an invitation from a friend.`}
+  noindex
+>
+  <main
+    id="main-content"
+    class="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-4 py-12"
+  >
+    <div class="w-full space-y-6">
+      <header class="text-center">
+        <a
+          href={withBase('/')}
+          class="inline-flex items-center gap-2 font-display text-lg font-semibold tracking-tight text-foreground"
+          aria-label={`${SITE.name} — home`}
+        >
+          {SITE.name}
+        </a>
+      </header>
+
+      <div class="rounded-xl border border-border bg-card p-6 shadow-sm">
+        <SignUpIsland signInHref={withBase('/auth/signin/')} client:only="react">
+          <div slot="fallback" class="space-y-4" aria-busy="true">
+            <div class="h-6 w-1/2 animate-pulse rounded bg-muted"></div>
+            <div class="h-9 w-full animate-pulse rounded bg-muted"></div>
+            <div class="h-9 w-full animate-pulse rounded bg-muted"></div>
+            <div class="h-9 w-full animate-pulse rounded bg-muted"></div>
+            <noscript>
+              <h1 class="text-lg font-semibold text-foreground">
+                JustSplit is invite-only for now
+              </h1>
+              <p class="text-sm text-muted-foreground">
+                We're opening it to friends and family first. If someone you know uses JustSplit,
+                ask them for an invitation link. Joining needs JavaScript.
+              </p>
+            </noscript>
+          </div>
+        </SignUpIsland>
+      </div>
+      <p class="text-center text-xs text-muted-foreground">
+        By creating an account you agree to the <a href={withBase('/terms')} class="underline"
+          >Terms</a
+        > and the <a href={withBase('/privacy')} class="underline">Privacy</a> notice.
+      </p>
+    </div>
+  </main>
+</BaseLayout>
