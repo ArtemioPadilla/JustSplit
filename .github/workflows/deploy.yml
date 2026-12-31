@@ -73,11 +73,26 @@ jobs:
       # needs no registry credential and the deploy holds no GH_PACKAGES_TOKEN.
       - run: npm ci
         if: steps.creds.outputs.configured == 'true'
-      - name: Require the public Supabase configuration
+      - name: Require the public configuration for the chosen backend
         if: steps.creds.outputs.configured == 'true'
         # A build without it succeeds and ships an app that cannot sign in.
-        # Reports the variable NAME only, never a value.
+        # The default backend is JustSplit's own Supabase; PUBLIC_JUSTSPLIT_BACKEND=hub
+        # puts groups and sign-in on the CyberEco hub (ADR 0034), which needs no
+        # Supabase project but does need the CyberEco client on (the CSP lets the hub
+        # in only then). Reports variable NAMES only, never a value.
         run: |
+          if [ "${PUBLIC_JUSTSPLIT_BACKEND}" = "hub" ]; then
+            if [ "${PUBLIC_CYBERECO_CONNECT}" != "true" ]; then
+              echo "::error::PUBLIC_JUSTSPLIT_BACKEND is hub, so repository variable PUBLIC_CYBERECO_CONNECT must be true (Settings -> Secrets and variables -> Actions -> Variables)"
+              exit 1
+            fi
+            for name in PUBLIC_CYBERECO_GROUPS_NOTICE_VERSION PUBLIC_CYBERECO_GROUPS_NOTICE_SHA256; do
+              if [ -z "${!name}" ]; then
+                echo "::warning::repository variable ${name} is not set: the app signs in, but creating or joining a group is refused until the CyberEco groups notice is published"
+              fi
+            done
+            exit 0
+          fi
           for name in PUBLIC_SUPABASE_URL PUBLIC_SUPABASE_KEY; do
             if [ -z "${!name}" ]; then
               echo "::error::repository variable ${name} is not set (Settings -> Secrets and variables -> Actions -> Variables)"
@@ -85,6 +100,10 @@ jobs:
             fi
           done
         env:
+          PUBLIC_JUSTSPLIT_BACKEND: ${{ vars.PUBLIC_JUSTSPLIT_BACKEND }}
+          PUBLIC_CYBERECO_CONNECT: ${{ vars.PUBLIC_CYBERECO_CONNECT }}
+          PUBLIC_CYBERECO_GROUPS_NOTICE_VERSION: ${{ vars.PUBLIC_CYBERECO_GROUPS_NOTICE_VERSION }}
+          PUBLIC_CYBERECO_GROUPS_NOTICE_SHA256: ${{ vars.PUBLIC_CYBERECO_GROUPS_NOTICE_SHA256 }}
           PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
           PUBLIC_SUPABASE_KEY: ${{ vars.PUBLIC_SUPABASE_KEY }}
       # No base-path variable: the site is served from the root of its own host. The build
@@ -99,6 +118,13 @@ jobs:
           PUBLIC_SUPABASE_KEY: ${{ vars.PUBLIC_SUPABASE_KEY }}
           # 'true' shows Google sign-in; unset (the default) = email/password only.
           PUBLIC_AUTH_GOOGLE: ${{ vars.PUBLIC_AUTH_GOOGLE }}
+          # The data backend and the CyberEco client (ADR 0033, ADR 0034). Unset = JustSplit's
+          # own Supabase and no CyberEco; `hub` + CONNECT `true` = groups and sign-in on the hub.
+          PUBLIC_JUSTSPLIT_BACKEND: ${{ vars.PUBLIC_JUSTSPLIT_BACKEND }}
+          PUBLIC_CYBERECO_CONNECT: ${{ vars.PUBLIC_CYBERECO_CONNECT }}
+          PUBLIC_CYBERECO_HUB_URL: ${{ vars.PUBLIC_CYBERECO_HUB_URL }}
+          PUBLIC_CYBERECO_GROUPS_NOTICE_VERSION: ${{ vars.PUBLIC_CYBERECO_GROUPS_NOTICE_VERSION }}
+          PUBLIC_CYBERECO_GROUPS_NOTICE_SHA256: ${{ vars.PUBLIC_CYBERECO_GROUPS_NOTICE_SHA256 }}
       - name: Pick the Pages branch (main = production, anything else = preview)
         if: steps.creds.outputs.configured == 'true'
         id: target

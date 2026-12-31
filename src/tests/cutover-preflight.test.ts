@@ -158,6 +158,21 @@ describe('evaluateSecrets / evaluateVariables (names only, values never printed)
     expect(statusOf(bad, 'github.variable.PUBLIC_SUPABASE_URL.https')).toBe('FAIL');
     expect(JSON.stringify(bad)).not.toContain('zzsecretzz');
   });
+
+  it('on the hub backend needs no Supabase pair, only the CyberEco client on and the notice (ADR 0034)', async () => {
+    const { evaluateVariables } = await load();
+    const ok = evaluateVariables([
+      { name: 'PUBLIC_JUSTSPLIT_BACKEND', value: 'hub' },
+      { name: 'PUBLIC_CYBERECO_CONNECT', value: 'true' },
+      { name: 'PUBLIC_CYBERECO_GROUPS_NOTICE_VERSION', value: 'grupos-2027-01-01' },
+      { name: 'PUBLIC_CYBERECO_GROUPS_NOTICE_SHA256', value: 'a'.repeat(64) },
+    ]);
+    expect(ok.every((r) => r.status === 'PASS')).toBe(true);
+    expect(ok.some((r) => r.id.startsWith('github.variable.PUBLIC_SUPABASE'))).toBe(false);
+    const off = evaluateVariables([{ name: 'PUBLIC_JUSTSPLIT_BACKEND', value: 'hub' }]);
+    expect(statusOf(off, 'github.variable.PUBLIC_CYBERECO_CONNECT')).toBe('FAIL');
+    expect(statusOf(off, 'github.variable.PUBLIC_CYBERECO_GROUPS_NOTICE_SHA256')).toBe('FAIL');
+  });
 });
 
 describe('evaluateProtection (main)', () => {
