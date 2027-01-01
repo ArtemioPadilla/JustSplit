@@ -6,7 +6,7 @@ import { REPO_URL, SITE } from '@/lib/site-meta';
 // Privacy notice (B21j). A plain static marketing page: no island, no React.
 // DRAFT FOR OWNER REVIEW: it states what the code does today, in plain words;
 // it has not been reviewed by a lawyer (see the B21j notes in the PR).
-const updated = '29 November 2026';
+const updated = '31 December 2026';
 const issuesHref = `${REPO_URL}/issues`;
 const advisoryHref = `${REPO_URL}/security/advisories/new`;
 ---
@@ -20,15 +20,17 @@ const advisoryHref = `${REPO_URL}/security/advisories/new`;
     <h1 class="font-display text-4xl font-semibold tracking-tight text-foreground">Privacy</h1>
     <p class="mt-2 text-sm text-muted-foreground">Last updated {updated}</p>
     <p class="mt-6 text-muted-foreground">
-      {SITE.name} is run by Artemio Padilla. This page says what the app stores, who handles it for us
-      and what you can ask for. It is written in plain language on purpose.
+      {SITE.name} is an app of CyberEco. CyberEco, based in Mexico City, is responsible for your data.
+      This page says what the app stores, who handles it for us and what you can ask for. It is written
+      in plain language on purpose.
     </p>
 
     <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">What we store</h2>
     <ul class="mt-3 list-disc space-y-2 pl-6 text-muted-foreground">
       <li>
-        <strong class="text-foreground">Your account:</strong> email address, a password hash (we never
-        see your password), and your display name and avatar if you set them.
+        <strong class="text-foreground">Your account:</strong> you sign in with your CyberEco account.
+        {SITE.name} receives your email address, your name and your avatar from it, and never sees your
+        password.
       </li>
       <li>
         <strong class="text-foreground">What you record:</strong> groups, events, expenses (amounts, currencies,
@@ -59,8 +61,9 @@ const advisoryHref = `${REPO_URL}/security/advisories/new`;
     <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">Who processes it</h2>
     <ul class="mt-3 list-disc space-y-2 pl-6 text-muted-foreground">
       <li>
-        <strong class="text-foreground">Supabase:</strong> database, sign-in and file storage for your
-        account and records.
+        <strong class="text-foreground">CyberEco:</strong> your account, sign-in and the records you keep
+        in {SITE.name}. CyberEco stores them with Supabase (database) and serves its site with
+        Cloudflare.
       </li>
       <li>
         <strong class="text-foreground">Cloudflare:</strong> hosts this website and delivers it to you;

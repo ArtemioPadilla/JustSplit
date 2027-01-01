@@ -6,6 +6,10 @@ plan's milestones.
 
 ## [Unreleased]
 
+### Privacy notice names CyberEco
+
+- **CyberEco, based in Mexico City, is responsible for your data** (owner decision, 31 Dec 2026). `/privacy` no longer names a person, says you sign in with your CyberEco account, and lists CyberEco (which stores with Supabase and serves with Cloudflare) in place of Supabase. Still a draft a lawyer has not reviewed.
+
 ### Move to the CyberEco hub, step 6
 
 - **The deploy can build the hub backend** (ADR 0034). `deploy.yml` passes `PUBLIC_JUSTSPLIT_BACKEND`, `PUBLIC_CYBERECO_CONNECT`, `PUBLIC_CYBERECO_HUB_URL` and the groups notice's version and sha256 from repository variables. With `PUBLIC_JUSTSPLIT_BACKEND=hub` it needs no Supabase pair, fails fast unless `PUBLIC_CYBERECO_CONNECT=true`, and warns while the groups notice is not set; the cutover preflight checks the same. SETUP.md lists the variables. The default backend and its checks are unchanged.
