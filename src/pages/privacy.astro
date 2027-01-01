@@ -7,7 +7,6 @@ import { REPO_URL, SITE } from '@/lib/site-meta';
 // DRAFT FOR OWNER REVIEW: it states what the code does today, in plain words;
 // it has not been reviewed by a lawyer (see the B21j notes in the PR).
 const updated = '31 December 2026';
-const issuesHref = `${REPO_URL}/issues`;
 const advisoryHref = `${REPO_URL}/security/advisories/new`;
 ---
 
@@ -34,19 +33,19 @@ const advisoryHref = `${REPO_URL}/security/advisories/new`;
       </li>
       <li>
         <strong class="text-foreground">What you record:</strong> groups, events, expenses (amounts, currencies,
-        descriptions, dates, who paid and how it is split), settlements, friend requests and receipt images
-        you upload.
+        descriptions, dates, who paid and how it is split) and settlements. They are kept in CyberEco
+        as the records of a group.
       </li>
       <li>
         <strong class="text-foreground">Your preferences:</strong> for example your preferred currency
-        and theme.
+        and theme. They stay on your device.
       </li>
     </ul>
     <p class="mt-3 text-muted-foreground">
-      Other people can see what they are part of: members of a group or event see its expenses, and
-      friends see your name and avatar. Database row-level security enforces this; nobody else can
-      read your rows. Receipt images are in a private bucket, shown through short-lived links to the
-      people on that expense.
+      Everything you record belongs to a group, and the members of that group see its records, its
+      history and its members. Inside a group you are known by a member number that is different in
+      every group. A change to a record is saved as a new version, so the group can see what
+      changed; deleting an expense, settlement or event hides it and keeps its history.
     </p>
 
     <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">
@@ -74,10 +73,6 @@ const advisoryHref = `${REPO_URL}/security/advisories/new`;
         carries a currency code, not your account.
       </li>
       <li>
-        <strong class="text-foreground">Google, only if you choose it:</strong> to sign in with Google,
-        if that option is offered.
-      </li>
-      <li>
         <strong class="text-foreground">GitHub:</strong> if you file a report, it is a public GitHub issue
         under your GitHub account.
       </li>
@@ -86,20 +81,20 @@ const advisoryHref = `${REPO_URL}/security/advisories/new`;
 
     <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">How long we keep it</h2>
     <p class="mt-3 text-muted-foreground">
-      Until you ask us to delete your account. Expenses you share with other people are part of
-      their records too, so settle balances before you leave; we remove your account and personal
-      details, and shared entries may remain for the others, without your profile.
+      Until you delete your CyberEco account. What you record for a group is part of the group's
+      accounts, so it stays with the group when you leave it. If you delete your CyberEco account,
+      it stays without your name or your member number.
     </p>
 
     <h2 class="mt-10 font-display text-2xl font-semibold text-foreground">
       Your choices and contact
     </h2>
     <p class="mt-3 text-muted-foreground">
-      You can change your password from your profile. There is no delete button yet: to have your
-      account and data deleted, or to ask what we hold about you,
-      <a href={issuesHref} rel="noopener" class="text-primary hover:underline">open an issue</a> with
-      only the email address you signed up with. Issues are public, so leave out anything personal or
-      financial. For a security problem use GitHub's <a
+      You change your password, name and picture in your CyberEco account. On its Data page you can
+      download your data or delete your account. To ask what we hold about you, or for anything else
+      about your data, write to
+      <a href="mailto:info@cybere.co" class="text-primary hover:underline">info@cybere.co</a> from the
+      email address of your account. For a security problem use GitHub's <a
         href={advisoryHref}
         rel="noopener"
         class="text-primary hover:underline">private advisory form</a
