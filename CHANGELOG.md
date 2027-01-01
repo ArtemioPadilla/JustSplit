@@ -8,6 +8,7 @@ plan's milestones.
 
 ### Privacy notice names CyberEco
 
+- **The notice describes the app on the hub** (owner, 31 Dec 2026). Receipts, friends and the row-level-security sentence are gone; it says records belong to a group, are kept as versions and stay with the group, that preferences stay on the device, and that password, name, picture, data download and account deletion are at CyberEco, with `info@cybere.co` for anything else. Google sign-in is no longer listed, and deletion no longer goes through a public GitHub issue.
 - **CyberEco, based in Mexico City, is responsible for your data** (owner decision, 31 Dec 2026). `/privacy` no longer names a person, says you sign in with your CyberEco account, and lists CyberEco (which stores with Supabase and serves with Cloudflare) in place of Supabase. Still a draft a lawyer has not reviewed.
 
 ### Move to the CyberEco hub, step 6
